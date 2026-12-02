@@ -49,6 +49,8 @@ class TurnPlan:
     # Retrieve stage only queues the task; Hermes answers later.
     ask_hermes: bool = False
     hermes_query: str = ""
+    hermes_cancel: bool = False
+    hermes_cancel_target: str = ""
     # A post Vanessa schedules for herself (add / list / cancel). The
     # Retrieve stage applies it; compose confirms it in her voice.
     schedule: ScheduleRequest | None = None
@@ -81,6 +83,8 @@ class TurnPlan:
             "detail": self.detail,
             "ask_hermes": self.ask_hermes,
             "hermes_query": self.hermes_query,
+            "hermes_cancel": self.hermes_cancel,
+            "hermes_cancel_target": self.hermes_cancel_target,
             "schedule": self.schedule.to_trace_dict() if self.schedule else None,
             "reason": self.reason,
         }

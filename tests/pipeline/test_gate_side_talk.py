@@ -76,16 +76,18 @@ class ScriptedPlanner:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("message", "reply_to_other_user"),
+    ("message", "reply_to_other_user", "mentions_other_user", "should_reply"),
     [
-        ("Личь не делает карты по героям", True),
-        ("@ebashit_nado_bot тут?", False),
+        ("Саша не делает карты по героям", True, False, True),
+        ("@someone тут?", False, True, False),
     ],
 )
-async def test_gate_stage_blocks_other_addressee_via_decision_engine(
+async def test_gate_stage_respects_explicit_replies_and_the_planner_addressee_verdict(
     message: str,
     *,
     reply_to_other_user: bool,
+    mentions_other_user: bool,
+    should_reply: bool,
 ):
     engine = _build_engine()
     gate = GateStage(
@@ -94,7 +96,7 @@ async def test_gate_stage_blocks_other_addressee_via_decision_engine(
                 original="x",
                 text="",
                 skip_search=True,
-                should_reply=True,
+                should_reply=should_reply,
                 humor_ok=False,
             )
         ),  # type: ignore[arg-type]
@@ -116,6 +118,7 @@ async def test_gate_stage_blocks_other_addressee_via_decision_engine(
             message=message,
             sender_telegram_id=1,
             reply_to_other_user=reply_to_other_user,
+            mentions_other_user=mentions_other_user,
         ),
         user_msg=StoredMessage(id=1, role="user", content="x"),
         session=ChatSessionState(
@@ -127,6 +130,12 @@ async def test_gate_stage_blocks_other_addressee_via_decision_engine(
         ),
     )
 
+    ctx.recent = [
+        ContextMessage(
+            id=1, role="user", content="Ванесса, какой статус?", sender_telegram_id=1
+        ),
+        ContextMessage(id=2, role="assistant", content="Пока в работе."),
+    ]
     should_continue = await gate.run(ctx)
 
     assert should_continue is False

@@ -1,11 +1,8 @@
 """Wait for a Hermes run to finish, with deny-and-stop for human prompts.
 
-The result says *why* a run ended without an answer (``failure``), so the
-follow-up can name the reason instead of shrugging. ``on_progress`` fires
-again every ``progress_after_seconds``: a ten-minute job keeps telling the
-chat it is alive instead of going quiet after one line. A run that crosses
-``max_wait_seconds`` gets one final look before it is stopped, because a
-poll can answer ``running`` a moment before the reply lands.
+The result includes a failure code when a run ends without an answer. A run
+that crosses ``max_wait_seconds`` gets one final look before it is stopped,
+because a poll can answer ``running`` a moment before the reply lands.
 """
 
 from __future__ import annotations
@@ -28,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 Sleep = Callable[[float], Awaitable[None]]
 Clock = Callable[[], float]
-Progress = Callable[[float], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,31 +37,12 @@ class HermesWaitResult:
 
 @dataclass(frozen=True, slots=True)
 class _Poll:
-    """One wait's budget: since when, until when, and how often."""
+    """One wait's deadline and polling interval."""
 
-    started: float
     deadline: float
     interval: float
     sleep: Sleep
     clock: Clock
-
-
-class _Progress:
-    """Fires the progress callback again every ``after_seconds``."""
-
-    def __init__(self, on_progress: Progress | None, after_seconds: float) -> None:
-        self._cb = on_progress
-        self._after = after_seconds
-        self._next = after_seconds
-
-    async def maybe(self, elapsed: float) -> None:
-        if not self._wanted(elapsed):
-            return
-        self._next = elapsed + self._after
-        await self._cb(elapsed)
-
-    def _wanted(self, elapsed: float) -> bool:
-        return self._after > 0 and self._cb is not None and elapsed >= self._next
 
 
 async def _stop_quietly(client: HermesClient, run_id: str) -> None:
@@ -98,7 +75,7 @@ async def _stop_run(
 
 
 async def _poll_once(
-    client: HermesClient, run_id: str, progress: _Progress, poll: _Poll
+    client: HermesClient, run_id: str, poll: _Poll
 ) -> HermesWaitResult | None:
     """One look at the run; None means keep waiting."""
     run = await client.get_run(run_id)
@@ -108,7 +85,6 @@ async def _poll_once(
     failure = _stop_failure(run, now, poll.deadline)
     if failure:
         return await _stop_run(client, run_id, failure, poll)
-    await progress.maybe(now - poll.started)
     return None
 
 
@@ -118,8 +94,6 @@ async def wait_for_output(
     *,
     poll_seconds: float,
     max_wait_seconds: float,
-    progress_after_seconds: float = 0.0,
-    on_progress: Progress | None = None,
     sleep: Sleep = asyncio.sleep,
     clock: Clock = time.monotonic,
 ) -> HermesWaitResult:
@@ -129,17 +103,14 @@ async def wait_for_output(
     group chat may approve actions on the owner's PC. A run past
     ``max_wait_seconds`` is stopped too.
     """
-    started = clock()
     poll = _Poll(
-        started=started,
-        deadline=started + max_wait_seconds,
+        deadline=clock() + max_wait_seconds,
         interval=poll_seconds,
         sleep=sleep,
         clock=clock,
     )
-    progress = _Progress(on_progress, progress_after_seconds)
     while True:
-        outcome = await _poll_once(client, run_id, progress, poll)
+        outcome = await _poll_once(client, run_id, poll)
         if outcome is not None:
             return outcome
         await sleep(poll_seconds)

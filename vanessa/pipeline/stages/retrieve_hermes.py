@@ -51,6 +51,7 @@ def hermes_task_payload(
         "channel": "telegram",
         "telegram_chat_id": chat_id,
         "telegram_message_id": ctx.turn.telegram_message_id,
+        "sender_telegram_id": ctx.turn.sender_telegram_id,
         "user_message": ctx.turn.message,
         # The addressee is another agent: one reply, and it is the late one.
         "bot_peer": ctx.turn.sender_is_bot,

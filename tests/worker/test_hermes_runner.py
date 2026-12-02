@@ -107,66 +107,29 @@ async def test_unknown_failure_code_keeps_the_generic_line(monkeypatch) -> None:
     assert get_hermes_content().undelivered_task.strip() in prompt
 
 
-async def test_long_run_publishes_a_progress_line(monkeypatch) -> None:
-    seen: dict = {}
-
-    async def fake_wait(client, run_id, **kwargs):
-        seen.update(kwargs)
-        await kwargs["on_progress"](95.0)
-        return HermesWaitResult(answer=ANSWER)
-
-    monkeypatch.setattr(runner_module, "wait_for_output", fake_wait)
+async def test_long_run_only_publishes_final_answer(monkeypatch) -> None:
     broker = FakeBroker()
-    completer = FakeCompleter("[answer]\nготово")
-    runner = make_runner(
-        FakeClient(output=ANSWER),
-        completer,
-        broker,
-        progress_seconds=120.0,
-        progress_line="Ещё копаюсь.",
-    )
-    await runner.run(make_ask())
-    assert seen["progress_after_seconds"] == 120.0
-    progress = [m for _stream, m in broker.published if m.source == "hermes_progress"]
-    assert [m.text for m in progress] == ["Ещё копаюсь."]
-    assert broker.published[-1][1].source == "hermes"
+    sleep_calls = []
+    wait_for_output = runner_module.wait_for_output
 
+    async def fake_sleep(seconds):
+        assert broker.published == []
+        sleep_calls.append(seconds)
 
-async def test_progress_line_carries_the_elapsed_minutes(monkeypatch) -> None:
-    async def fake_wait(client, run_id, **kwargs):
-        await kwargs["on_progress"](275.0)
-        return HermesWaitResult(answer=ANSWER)
+    async def wait_on_test_clock(client, run_id, **kwargs):
+        # Cross the former progress interval without reaching the run deadline.
+        kwargs.update(poll_seconds=121.0, max_wait_seconds=600.0, clock=lambda: sum(sleep_calls))
+        return await wait_for_output(client, run_id, **kwargs, sleep=fake_sleep)
 
-    monkeypatch.setattr(runner_module, "wait_for_output", fake_wait)
-    broker = FakeBroker()
-    runner = make_runner(
-        FakeClient(output=ANSWER),
-        FakeCompleter("[answer]\nготово"),
-        broker,
-        progress_seconds=120.0,
-        progress_line="Ещё копаюсь ({minutes} мин).",
-    )
-    await runner.run(make_ask())
-    progress = [m for _stream, m in broker.published if m.source == "hermes_progress"]
-    assert [m.text for m in progress] == ["Ещё копаюсь (4 мин)."]
+    monkeypatch.setattr(runner_module, "wait_for_output", wait_on_test_clock)
+    pending_polls = 3
+    client = FakeClient(output=ANSWER, statuses=["running"] * pending_polls + ["completed"])
+    await make_runner(client, FakeCompleter("[answer]\nготово"), broker).run(make_ask())
 
-
-async def test_bot_peer_gets_no_progress_line(monkeypatch) -> None:
-    async def fake_wait(client, run_id, **kwargs):
-        await kwargs["on_progress"](95.0)
-        return HermesWaitResult(answer=ANSWER)
-
-    monkeypatch.setattr(runner_module, "wait_for_output", fake_wait)
-    broker = FakeBroker()
-    runner = make_runner(
-        FakeClient(output=ANSWER),
-        FakeCompleter("[answer]\nготово"),
-        broker,
-        progress_seconds=120.0,
-        progress_line="Ещё копаюсь.",
-    )
-    await runner.run(make_ask(bot_peer=True))
-    assert [m.source for _s, m in broker.published] == ["hermes"]
+    assert len(sleep_calls) == pending_polls
+    message = _only_message(broker)
+    assert message.source == "hermes"
+    assert message.text == "готово"
 
 
 async def test_unavailable_publishes_short_line_without_error_text(caplog) -> None:

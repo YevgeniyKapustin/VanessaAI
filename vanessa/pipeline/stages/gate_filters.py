@@ -19,7 +19,8 @@ class _GateFilterMixin:
         # and the reaction classifier are built for "was Vanessa addressed?".
         if ctx.proxy.active:
             return False
-        if await self._prefilter_should_stop(ctx):
+        # A tag may be an addressee or part of a request to the bot.
+        if not ctx.turn.mentions_other_user and await self._prefilter_should_stop(ctx):
             return True
         return await self._reaction_gate_should_stop(ctx)
 
@@ -62,7 +63,8 @@ class _GateFilterMixin:
         reaction = await self._reaction_gate.evaluate(
             ctx.turn.message,
             ctx.recent,
-            mentions_bot=ctx.turn.mentions_bot or ctx.bot_mentions_name,
+            mentions_bot=ctx.turn.mentions_bot,
+            mentions_other_user=ctx.turn.mentions_other_user,
             reply_to_bot=ctx.turn.reply_to_bot,
             reply_to_other_user=ctx.turn.reply_to_other_user,
             in_listen_window=pipeline_in_listen_window(ctx),

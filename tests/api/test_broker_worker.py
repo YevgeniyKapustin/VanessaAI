@@ -36,11 +36,13 @@ def test_turn_mapper_copies_request_fields() -> None:
         telegram_chat_id=telegram_chat_id,
         message="hi",
         sender_telegram_id=sender_telegram_id,
+        mentions_other_user=True,
     )
     turn = TurnMapper().to_turn(request)
     assert turn.telegram_chat_id == telegram_chat_id
     assert turn.message == "hi"
     assert turn.sender_telegram_id == sender_telegram_id
+    assert turn.mentions_other_user is True
     assert turn.channel == "telegram"
     assert turn.scene_image is None
     assert turn.images == ()

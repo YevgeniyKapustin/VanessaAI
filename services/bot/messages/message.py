@@ -29,6 +29,7 @@ class IncomingMessage:
     sender_last_name: str | None = None
     sender_is_bot: bool = False
     mentions_bot: bool = False
+    mentions_other_user: bool = False
     reply_to_bot: bool = False
     reply_to_other_user: bool = False
     reply_to_sender_telegram_id: int | None = None
@@ -67,6 +68,7 @@ class IncomingMessage:
             sender_last_name=message.from_user.last_name,
             sender_is_bot=message.from_user.is_bot is True,
             mentions_bot=addressing.mentions_bot,
+            mentions_other_user=addressing.mentions_other_user,
             reply_to_bot=addressing.reply_to_bot,
             reply_to_other_user=addressing.reply_to_other_user,
             reply_to_sender_telegram_id=addressing.reply_to_sender_telegram_id,
@@ -89,6 +91,7 @@ class IncomingMessage:
             "sender_last_name": self.sender_last_name,
             "sender_is_bot": self.sender_is_bot,
             "mentions_bot": self.mentions_bot,
+            "mentions_other_user": self.mentions_other_user,
             "reply_to_bot": self.reply_to_bot,
             "reply_to_other_user": self.reply_to_other_user,
             "reply_to_sender_telegram_id": self.reply_to_sender_telegram_id,

@@ -5,6 +5,7 @@ import pytest
 
 from vanessa.config.content import get_photo_placeholder
 from vanessa.config.settings import settings
+from vanessa.contracts.messages import TaskKind
 from vanessa.core.generate_request import as_generate_request
 from vanessa.core.messages import (
     ContextBlock,
@@ -261,6 +262,7 @@ def _build_orchestrator(
     photo_captioner=None,
     compose_refuse_enabled: bool = True,
     retrieve=None,
+    dispatcher=None,
 ) -> ConversationOrchestrator:
     llm = llm or FakeLLM()
     metrics = TurnMetrics()
@@ -274,6 +276,7 @@ def _build_orchestrator(
         compose=ComposeStage(llm, refuse_enabled=compose_refuse_enabled),
         finalize=FinalizeStage(messages, decision, metrics),
         photo_captioner=photo_captioner,
+        dispatcher=dispatcher,
     )
 
 
@@ -284,6 +287,36 @@ def _config() -> OrchestratorConfig:
         post_reply_listen_count=5,
         planner_prefilter_enabled=False,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("broker_available", [True, False])
+async def test_cancel_replies_only_if_it_fails_to_reach_the_worker(monkeypatch, broker_available):
+    monkeypatch.setattr(settings, "hermes_enabled", True)
+    dispatcher = AsyncMock()
+    if not broker_available:
+        dispatcher.publish.side_effect = RuntimeError("offline")
+    orchestrator = _build_orchestrator(
+        messages=FakeMessageRepo(),
+        decision=FakeDecisionEngine(DecisionAction.IGNORE),
+        dispatcher=dispatcher,
+    )
+    result = await orchestrator.handle_incoming(
+        ChatTurnInput(
+            telegram_chat_id=-1001,
+            telegram_message_id=73,
+            sender_telegram_id=101,
+            chat_type="supergroup",
+            reply_to_bot=True,
+            reply_to_message_id=72,
+            message="не надо, пожалуйста",
+        )
+    )
+    dispatcher.publish.assert_awaited_once()
+    assert dispatcher.publish.call_args.args[0] == TaskKind.HERMES_CANCEL
+    assert dispatcher.publish.call_args.args[1]["sender_telegram_id"] == 101
+    expected = None if broker_available else "Не удалось передать Hermes команду остановки."
+    assert result.reply == expected
 
 
 def _gate(

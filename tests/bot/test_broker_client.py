@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 
 import fakeredis.aioredis
 import pytest
@@ -53,6 +54,7 @@ async def test_client_process_roundtrip(broker) -> None:
     async def agent_side(delivery: Delivery) -> None:
         req = delivery.message
         assert req.channel == "telegram"
+        assert req.mentions_other_user is True
         await broker.publish(
             req.reply_to,
             TurnStarted(correlation_id=req.correlation_id),
@@ -81,7 +83,8 @@ async def test_client_process_roundtrip(broker) -> None:
     async def on_started() -> None:
         started_calls.append("started")
 
-    result = await client.process(_incoming(), on_started=on_started)
+    incoming = replace(_incoming(), mentions_other_user=True)
+    result = await client.process(incoming, on_started=on_started)
     agent_task.cancel()
     await asyncio.gather(agent_task, return_exceptions=True)
 

@@ -98,6 +98,7 @@ class TurnRequest(BrokerMessage):
     sender_is_bot: bool = False
     sender_is_owner: bool = False
     mentions_bot: bool = False
+    mentions_other_user: bool = False
     reply_to_bot: bool = False
     reply_to_other_user: bool = False
     reply_to_sender_telegram_id: int | None = None
@@ -156,6 +157,7 @@ class TaskKind(StrEnum):
     PHOTO_CAPTION = "photo_caption"
     INBOX_NOTE = "inbox_note"
     HERMES_ASK = "hermes_ask"
+    HERMES_CANCEL = "hermes_cancel"
     #: A chat reaction someone put on / removed from a message — recorded as a
     #: ``reaction`` row so the composer sees it in the session history.
     REACTION = "reaction"

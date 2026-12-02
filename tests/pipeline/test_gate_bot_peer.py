@@ -1,3 +1,6 @@
+from dataclasses import replace
+from unittest.mock import AsyncMock
+
 import pytest
 
 from vanessa.core.messages import ContextMessage, StoredMessage
@@ -5,6 +8,7 @@ from vanessa.core.session.chat_session_state import ChatSessionState
 from vanessa.core.turn import ChatTurnInput
 from vanessa.pipeline.context import TurnPipelineContext
 from vanessa.pipeline.decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
+from vanessa.pipeline.decision.gate.reaction.reaction_gate import ReactionGateResult
 from vanessa.pipeline.decision.models import DecisionAction, DecisionReason
 from vanessa.pipeline.orchestrator.orchestrator_config import OrchestratorConfig
 from vanessa.pipeline.stages import GateStage
@@ -70,7 +74,7 @@ def _ctx(
     return ctx
 
 
-def _gate(planner: FakePlanner, budget: BotPeerBudget) -> GateStage:
+def _gate(planner: FakePlanner, budget: BotPeerBudget, *, reaction_gate=None) -> GateStage:
     return GateStage(
         planner,  # type: ignore[arg-type]
         None,  # type: ignore[arg-type]
@@ -79,6 +83,7 @@ def _gate(planner: FakePlanner, budget: BotPeerBudget) -> GateStage:
         TurnMetrics(),
         None,  # type: ignore[arg-type]
         None,  # type: ignore[arg-type]
+        reaction_gate=reaction_gate,
         bot_budget=budget,
     )
 
@@ -184,6 +189,47 @@ async def test_bot_status_remark_without_her_name_stays_side_talk():
 def test_her_name_in_plain_text_needs_no_mention_entity():
     assert bot_names_vanessa("ванесса, глянь пожалуйста") is True
     assert bot_names_vanessa("макет обновил") is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("chat_type", "mentions_bot", "reply_to_bot", "message", "expects_planner"),
+    [
+        ("supergroup", False, False, "@someone, готово?", False),
+        ("group", False, False, "@someone, Ванесса уже проверила?", False),
+        ("supergroup", True, False, "@vanessa_bot, спроси @someone", True),
+        ("supergroup", False, True, "проверь у @someone", True),
+        ("supergroup", False, False, "Ванесса, спроси @someone", True),
+        ("private", False, False, "спроси @someone", True),
+    ],
+)
+async def test_tagging_another_user_respects_the_reaction_classifier(
+    chat_type, mentions_bot, reply_to_bot, message, expects_planner
+):
+    planner = FakePlanner()
+    ctx = _ctx(sender=HUMAN, is_bot=False, listen=True, message=message)
+    ctx.turn = replace(
+        ctx.turn,
+        chat_type=chat_type,
+        mentions_bot=mentions_bot,
+        reply_to_bot=reply_to_bot,
+        mentions_other_user=True,
+    )
+    reaction_gate = AsyncMock()
+    reaction_gate.evaluate.return_value = ReactionGateResult(respond=expects_planner)
+    gate = _gate(planner, _budget(), reaction_gate=reaction_gate)
+
+    if expects_planner:
+        with pytest.raises(PlannerCalledError):
+            await gate.run(ctx)
+        assert planner.calls == 1
+    else:
+        assert await gate.run(ctx) is False
+        assert planner.calls == 0
+        assert ctx.result is not None
+        assert ctx.result.reason == DecisionReason.REACTION_GATE.value
+    reaction_gate.evaluate.assert_awaited_once()
+    assert reaction_gate.evaluate.call_args.kwargs["mentions_other_user"] is True
 
 
 def test_hermes_follow_up_counts_as_second_reply():

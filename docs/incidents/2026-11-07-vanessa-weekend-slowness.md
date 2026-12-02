@@ -122,9 +122,8 @@ by-design тишина (`bot_peer_side` ×19, `prefilter` ×11), плюс два
 
 Отдельно: задача, ради которой он писал в субботу, теперь решаема.
 Заведён свой QA-ящик (`/root/qa-mail.json`), код забирается скриптом
-`/root/qa-code.py`, вход на next-stage проверен настоящим Chromium до
-экрана приложения (`/root/qa-obscura/qa_browser2.mjs`). Рецепт —
-навык `lifeos/qa-next-stage-login` в Hermes на сервере. Читать
+`/root/qa-code.py`, вход на тестовый стенд проверен настоящим Chromium до
+экрана приложения (`/root/qa-obscura/qa_browser2.mjs`). Инструкция по входу есть в навыках Hermes на сервере. Читать
 `OTP_PEPPER` для этого не нужно.
 
 ## Где лежат доказательства

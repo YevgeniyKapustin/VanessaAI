@@ -23,6 +23,7 @@ class HermesAsk:
     proxy: bool = False
     #: The addressee is another agent: exactly one reply, never a thread.
     bot_peer: bool = False
+    sender_telegram_id: int | None = None
 
 
 def _as_int(value: object) -> int | None:
@@ -58,4 +59,5 @@ def parse_hermes_ask(task: TaskMessage) -> HermesAsk | None:
         idempotency_key=_idempotency_key(task, chat_id, message_id),
         proxy=payload.get("proxy") is True,
         bot_peer=payload.get("bot_peer") is True,
+        sender_telegram_id=_as_int(payload.get("sender_telegram_id")),
     )

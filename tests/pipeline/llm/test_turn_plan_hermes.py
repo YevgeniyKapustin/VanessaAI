@@ -26,6 +26,16 @@ def test_hermes_off_by_default() -> None:
     assert plan.hermes_query == ""
 
 
+def test_hermes_cancellation_cannot_start_another_run() -> None:
+    plan = _parse(
+        ', "hermes_cancel": true, "hermes_cancel_target": " MR 42 ",'
+        ' "ask_hermes": true, "hermes_query": "Смержи MR 42"'
+    )
+    assert plan.hermes_cancel is True
+    assert plan.hermes_cancel_target == "MR 42"
+    assert plan.ask_hermes is False
+
+
 def test_ask_hermes_dropped_without_query() -> None:
     plan = _parse(', "ask_hermes": true, "hermes_query": "  "')
     assert plan.ask_hermes is False

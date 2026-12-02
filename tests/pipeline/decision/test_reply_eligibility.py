@@ -82,14 +82,11 @@ def test_prefilter_defers_question_to_reaction_gate(eligibility: ReplyEligibilit
         "@another_user, помоги с задачей",
     ],
 )
-def test_prefilter_blocks_other_username_in_listen_window(
+def test_leading_username_does_not_trigger_a_hard_ignore(
     eligibility: ReplyEligibility,
     text: str,
 ):
-    verdict = eligibility.evaluate_prefilter(text, [], force_listen_window=True)
-
-    assert verdict.run_planner is False
-    assert verdict.reason == "side_talk"
+    assert eligibility.hard_ignore(_ctx(text)) is None
 
 
 @pytest.mark.parametrize(

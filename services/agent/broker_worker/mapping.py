@@ -43,6 +43,7 @@ class TurnMapper:
             sender_is_bot=source.sender_is_bot,
             sender_is_owner=source.sender_is_owner,
             mentions_bot=source.mentions_bot,
+            mentions_other_user=source.mentions_other_user,
             reply_to_bot=source.reply_to_bot,
             reply_to_other_user=source.reply_to_other_user,
             reply_to_sender_telegram_id=source.reply_to_sender_telegram_id,

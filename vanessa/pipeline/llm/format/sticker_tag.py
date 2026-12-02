@@ -2,12 +2,12 @@ import logging
 import re
 
 from vanessa.config.content import get_content
+from vanessa.core.text.code_fences import (
+    map_outside_fences as _map_outside_fences,
+)
 from vanessa.infrastructure.observability.metrics import (
     sticker_tagged_total,
     sticker_unknown_tags_total,
-)
-from vanessa.core.text.code_fences import (
-    map_outside_fences as _map_outside_fences,
 )
 
 logger = logging.getLogger(__name__)

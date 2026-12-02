@@ -148,6 +148,7 @@ class ReactionGate:
         recent_messages: list[ContextMessage],
         *,
         mentions_bot: bool = False,
+        mentions_other_user: bool = False,
         reply_to_bot: bool = False,
         reply_to_other_user: bool = False,
         in_listen_window: bool = False,
@@ -155,9 +156,9 @@ class ReactionGate:
     ) -> ReactionGateResult:
         bypassed = gate_bypass_result(
             enabled=self._enabled,
-            bypass_reply_to_bot=self._bypass_reply_to_bot,
+            bypass_reply_to_bot=self._bypass_reply_to_bot and not mentions_other_user,
             reply_to_bot=reply_to_bot,
-            bypass_listen_window=self._bypass_listen_window,
+            bypass_listen_window=self._bypass_listen_window and not mentions_other_user,
             in_listen_window=in_listen_window,
         )
         if bypassed is not None:
@@ -169,7 +170,7 @@ class ReactionGate:
             text,
             recent_messages,
             sender_telegram_id,
-            heuristics_enabled=self._heuristics_enabled,
+            heuristics_enabled=self._heuristics_enabled and not mentions_other_user,
             noise_filter=self._noise_filter,
             bot_names=self._bot_names,
             question_patterns=self._question_patterns,
@@ -191,6 +192,7 @@ class ReactionGate:
             max_tokens=self._max_tokens,
             recent_window=self._recent_window,
             mentions_bot=mentions_bot,
+            mentions_other_user=mentions_other_user,
             reply_to_bot=reply_to_bot,
             reply_to_other_user=reply_to_other_user,
             in_listen_window=in_listen_window,

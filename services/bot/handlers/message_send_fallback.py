@@ -4,8 +4,8 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Message as TelegramMessage
 
-from vanessa.infrastructure.observability.metrics import record_telegram
 from vanessa.core.text.dashes import plain_dashes
+from vanessa.infrastructure.observability.metrics import record_telegram
 
 logger = logging.getLogger("services.bot.handlers.messages")
 

@@ -1,6 +1,8 @@
 # Intentional Cyrillic chat fixtures — not lookalike Latin.
 from dataclasses import dataclass
 
+from aiogram.types import MessageEntity
+
 from services.bot.addressing import _bot_username, extract_addressing
 
 
@@ -136,6 +138,28 @@ def test_extract_addressing_mention_in_text():
 
     assert signals.mentions_bot is True
     assert signals.directly_addressed is True
+
+
+def test_extract_addressing_reads_caption_tags_after_emoji():
+    message = type(
+        "Message",
+        (),
+        {
+            "bot": FakeBot(id=1, _me=FakeUser(id=1, username="VanessaBot")),
+            "text": None,
+            "caption": "👋 @VanessaBot @someone",
+            "caption_entities": [
+                MessageEntity(type="mention", offset=3, length=11),
+                MessageEntity(type="mention", offset=15, length=8),
+            ],
+            "reply_to_message": None,
+        },
+    )()
+
+    signals = extract_addressing(message)
+
+    assert signals.mentions_bot is True
+    assert signals.mentions_other_user is True
 
 
 def test_bot_username_from_bot_username_attr():

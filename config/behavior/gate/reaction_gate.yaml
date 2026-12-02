@@ -3,7 +3,8 @@
 # finalizes the turn instantly (the bot stays silent) so the heavy LLM planner
 # is never invoked for people chatting among themselves, a bot name mentioned
 # in passing, status remarks or small talk. Placeholders: {message}, {recent},
-# {mentions_bot}, {reply_to_bot}, {reply_to_other_user}, {listen_window}.
+# {mentions_bot}, {mentions_other_user}, {reply_to_bot}, {reply_to_other_user},
+# {listen_window}.
 # Empty string falls back to the built-in DEFAULT_REACTION_GATE_PROMPT.
 reaction_gate_prompt: |
   You are a lightweight decision gate for a chat bot "Ванесса" in a group chat.
@@ -12,7 +13,7 @@ reaction_gate_prompt: |
   and the message does not actually require the bot's reaction.
 
   Answer with exactly one word — YES or NO — nothing else.
-  YES — the message is addressed to the bot, asks a question, requests help,
+  YES — the message is addressed to the bot, asks her a question, requests her help,
         clearly expects the bot's reaction (a reply), or is a short follow-up
         right after the bot's own reply demanding more (e.g. "а ещё",
         «ну чет мало», «а про текстуры?») — especially when
@@ -30,6 +31,13 @@ reaction_gate_prompt: |
         («чего и следовало ожидать», «ну вот», «ага»), or a bare agreement
         («это правда», «верно», «именно», «точно»).
 
+  Infer who is expected to answer from the wording, Telegram signals, and
+  recent messages. A question mark or an active listen window does not make
+  a question for someone else a question for Vanessa. A tagged person may
+  be the addressee or simply the subject of a request to Vanessa.
+  «@alex, когда будет готово?» → NO, even after Vanessa just spoke.
+  «Ванесса, что думаешь о предложении @alex?» → YES.
+
   Current message:
   {message}
 
@@ -37,7 +45,8 @@ reaction_gate_prompt: |
   {recent}
 
   Flags:
-  - the message mentions the bot's name: {mentions_bot}
+  - the message tags the bot: {mentions_bot}
+  - the message tags another participant: {mentions_other_user}
   - the message is a reply to the bot's message: {reply_to_bot}
   - the message is a reply to another user: {reply_to_other_user}
   - the bot is inside a post-reply window: {listen_window}

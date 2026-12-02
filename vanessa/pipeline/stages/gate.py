@@ -39,6 +39,10 @@ from vanessa.pipeline.stages.gate_decision import (
 )
 from vanessa.pipeline.stages.gate_filters import _GateFilterMixin
 from vanessa.pipeline.stages.gate_vision import _GateVisionMixin
+from vanessa.pipeline.stages.hermes_cancel import (
+    accept_cancel_plan,
+    explicit_cancel_plan,
+)
 
 logger = logging.getLogger("vanessa.pipeline.stages")
 
@@ -78,6 +82,12 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
         await apply_owner_ignore_if_needed(self._ignore_registry, ctx)
         if await self._bot_peer_should_stop(ctx):
             return False
+        ctx.turn_plan = explicit_cancel_plan(ctx)
+        if accept_cancel_plan(ctx):
+            return True
+        return await self._run_gates(ctx)
+
+    async def _run_gates(self, ctx: TurnPipelineContext) -> bool:
         photo_done = await self._gate_bare_photo(ctx)
         if photo_done is not None:
             return photo_done
@@ -92,7 +102,8 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
             ctx.turn.message,
             # The planner also sees the thread before the idle gap.
             recent_messages=ctx.session.prompt_messages,
-            mentions_bot=ctx.turn.mentions_bot or ctx.bot_mentions_name,
+            mentions_bot=ctx.turn.mentions_bot,
+            mentions_other_user=ctx.turn.mentions_other_user,
             reply_to_bot=ctx.turn.reply_to_bot,
             reply_to_other_user=ctx.turn.reply_to_other_user,
             in_listen_window=pipeline_in_listen_window(ctx),
@@ -102,6 +113,8 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
             owner_dm=ctx.proxy.owner_dm,
         )
         ctx.plan_ms = (time.perf_counter() - rewrite_started) * 1000
+        if accept_cancel_plan(ctx):
+            return True
         await self._load_sender_profile(ctx)
         self._apply_loop_signal(ctx)
 

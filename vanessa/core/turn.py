@@ -25,6 +25,7 @@ class ChatTurnInput:
     sender_is_bot: bool = False
     sender_is_owner: bool = False
     mentions_bot: bool = False
+    mentions_other_user: bool = False
     reply_to_bot: bool = False
     reply_to_other_user: bool = False
     reply_to_sender_telegram_id: int | None = None

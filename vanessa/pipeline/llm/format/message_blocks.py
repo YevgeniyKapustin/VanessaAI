@@ -19,6 +19,7 @@ and every block is hard-capped at ``max_chars`` (Telegram's 4096-char limit).
 
 from __future__ import annotations
 
+from vanessa.core.text.code_fences import FENCED_CODE as _FENCED_CODE
 from vanessa.pipeline.llm.format.block_fallback import _sentence_fallback
 from vanessa.pipeline.llm.format.block_markers import (
     DEFAULT_BLOCK_MARKER,
@@ -27,7 +28,6 @@ from vanessa.pipeline.llm.format.block_markers import (
     _strip_marker_tokens,
     strip_block_markers,
 )
-from vanessa.core.text.code_fences import FENCED_CODE as _FENCED_CODE
 
 
 def _flush_current_block(blocks: list[str], current: list[str]) -> None:

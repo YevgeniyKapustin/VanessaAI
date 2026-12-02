@@ -1,9 +1,11 @@
 from types import SimpleNamespace
 
+from aiogram.types import MessageEntity, User
+
 from services.bot.addressing_mentions import (
     entity_mentions_bot,
     mention_fragment_is_bot,
-    message_mentions_bot,
+    mention_targets,
     text_mention_user_is_bot,
     text_mentions_username,
 )
@@ -11,6 +13,8 @@ from services.bot.addressing_mentions import (
 
 def test_text_mentions_username() -> None:
     assert text_mentions_username("@vanessa hi", "vanessa") is True
+    assert text_mentions_username("@vanessa_work hi", "vanessa") is False
+    assert text_mentions_username("hello@vanessa", "vanessa") is False
     assert text_mentions_username("hi", "") is False
     assert text_mentions_username("hi", "vanessa") is False
 
@@ -23,7 +27,7 @@ def test_text_mention_user_is_bot() -> None:
 
 
 def test_mention_fragment_and_entity() -> None:
-    entity = SimpleNamespace(type="mention", offset=0, length=8, user=None)
+    entity = MessageEntity(type="mention", offset=0, length=8)
     assert mention_fragment_is_bot(entity, "@vanessa", bot_username="vanessa") is True
     assert mention_fragment_is_bot(entity, "@vanessa", bot_username="") is False
     assert entity_mentions_bot(entity, "@vanessa", bot_id=1, bot_username="vanessa")
@@ -38,12 +42,15 @@ def test_mention_fragment_and_entity() -> None:
     assert entity_mentions_bot(mention, "x", bot_id=3, bot_username="v") is True
 
 
-def test_message_mentions_bot_entities() -> None:
-    message = SimpleNamespace(
-        entities=[SimpleNamespace(type="mention", offset=0, length=8, user=None)]
+def test_text_mention_belongs_to_the_tagged_user_id() -> None:
+    tagged_user = User(id=3, is_bot=False, first_name="Vanessa")
+    mention = MessageEntity(type="text_mention", offset=0, length=8, user=tagged_user)
+
+    assert mention_targets("@vanessa", [mention], bot_id=1, bot_username="vanessa") == (
+        False,
+        True,
     )
-    assert message_mentions_bot(
-        message, "@vanessa", bot_id=1, bot_username="vanessa"
+    assert mention_targets("@vanessa", [mention], bot_id=3, bot_username="vanessa") == (
+        True,
+        False,
     )
-    empty = SimpleNamespace(entities=None)
-    assert message_mentions_bot(empty, "hi", bot_id=1, bot_username="vanessa") is False

@@ -12,6 +12,7 @@ TEST_PROMPT = (
     "Recent:\n{recent}\n"
     "mentions_bot={mentions_bot} reply_to_bot={reply_to_bot} "
     "reply_to_other_user={reply_to_other_user} listen_window={listen_window}\n"
+    "mentions_other_user={mentions_other_user}\n"
     "Answer YES or NO."
 )
 
@@ -61,6 +62,23 @@ def _recent() -> list[ContextMessage]:
         ContextMessage(id=1, role="user", content="кто в дуо завтра", sender_name="Личь"),
         ContextMessage(id=2, role="user", content="я наверное", sender_name="Краб"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "verdict", "expected"),
+    [
+        ("@someone, готово?", "NO", False),
+        ("Ванесса, что думаешь о предложении @someone?", "YES", True),
+    ],
+)
+async def test_other_mention_uses_contextual_verdict(text, verdict, expected):
+    completer = FakeCompleter(verdict)
+    result = await _gate(completer).evaluate(
+        text, _recent(), mentions_other_user=True, in_listen_window=True
+    )
+    assert result.respond is expected
+    [call] = completer.calls
+    assert "mentions_other_user=yes" in call[1][0]["content"]
 
 
 def _follow_up_recent(sender: int = 1) -> list[ContextMessage]:

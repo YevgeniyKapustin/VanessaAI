@@ -26,6 +26,7 @@ class DecisionContext:
     relevance_score: float = 0.0
     should_reply: bool | None = None
     mentions_bot: bool = False
+    mentions_other_user: bool = False
     reply_to_bot: bool = False
     reply_to_other_user: bool = False
     in_listen_window: bool = False

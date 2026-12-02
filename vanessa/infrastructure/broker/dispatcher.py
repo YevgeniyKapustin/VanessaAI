@@ -22,6 +22,10 @@ class TaskDispatcher(Protocol):
         dedup_key: str | None = None,
     ) -> None: ...
 
+    async def publish(
+        self, task: TaskKind, payload: dict, *, dedup_key: str | None = None
+    ) -> None: ...
+
 
 class BrokerTaskDispatcher:
     """Publishes tasks to the worker's stream as ``TaskMessage``s."""
@@ -32,12 +36,15 @@ class BrokerTaskDispatcher:
         self._pending: set[asyncio.Task] = set()
 
     def submit(self, task, payload, *, dedup_key=None) -> None:
-        message = TaskMessage(task=task, payload=payload, dedup_key=dedup_key)
         task_handle = asyncio.create_task(
-            self._broker.publish(self._tasks_stream, message)
+            self.publish(task, payload, dedup_key=dedup_key)
         )
         self._pending.add(task_handle)
         task_handle.add_done_callback(self._pending.discard)
+
+    async def publish(self, task, payload, *, dedup_key=None) -> None:
+        message = TaskMessage(task=task, payload=payload, dedup_key=dedup_key)
+        await self._broker.publish(self._tasks_stream, message)
 
 
 class NoopTaskDispatcher:
@@ -46,3 +53,7 @@ class NoopTaskDispatcher:
     def submit(self, task, payload, *, dedup_key=None) -> None:
         del payload, dedup_key
         logger.debug("task_dropped task=%s", task)
+
+    async def publish(self, task, payload, *, dedup_key=None) -> None:
+        del task, payload, dedup_key
+        raise RuntimeError("The task broker is disabled")

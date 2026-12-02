@@ -22,6 +22,7 @@ def decision_context_from_pipeline(ctx: TurnPipelineContext) -> DecisionContext:
         recent_messages=ctx.recent,
         should_reply=None if plan is None else plan.should_reply,
         mentions_bot=ctx.turn.mentions_bot or ctx.bot_mentions_name,
+        mentions_other_user=ctx.turn.mentions_other_user,
         reply_to_bot=ctx.turn.reply_to_bot,
         reply_to_other_user=ctx.turn.reply_to_other_user,
         in_listen_window=pipeline_in_listen_window(ctx),

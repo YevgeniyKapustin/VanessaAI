@@ -189,10 +189,6 @@ failure_meanings:
   failed: "прогон упал с ошибкой"
   empty: "прогон закончился без результата"
 
-# One line in the chat while a long lookup is still running, sent again every
-# HERMES_PROGRESS_SECONDS. {minutes} becomes the whole minutes elapsed. Empty = off.
-progress_line: "Ещё копаюсь в этом, вернусь с ответом ({minutes} мин)."
-
 answered_task: |
   <!-- Task -->
   You started a work lookup (Hermes, an internal tool) about the

@@ -37,14 +37,12 @@ def _run(status: str, output: str = "") -> HermesRun:
     return HermesRun(run_id="run_1", status=status, output=output)
 
 
-async def _wait(client, *, clock=lambda: 0.0, max_wait=60.0, progress=None):
+async def _wait(client, *, clock=lambda: 0.0, max_wait=60.0):
     return await wait_for_output(
         client,
         "run_1",
         poll_seconds=1.0,
         max_wait_seconds=max_wait,
-        progress_after_seconds=10.0,
-        on_progress=progress,
         sleep=_no_sleep,
         clock=clock,
     )
@@ -110,47 +108,3 @@ async def test_answer_landing_at_the_deadline_is_kept():
 
     assert result == HermesWaitResult(answer="late but here")
     assert client.stopped == []
-
-
-async def test_progress_repeats_while_the_run_is_long():
-    ticks = iter([0.0, 11.0, 21.0, 31.0])
-    told: list[float] = []
-
-    async def on_progress(elapsed: float) -> None:
-        told.append(elapsed)
-
-    client = _FakeClient(
-        [_run("running"), _run("running"), _run("running"), _run("completed", "ok")]
-    )
-
-    result = await _wait(
-        client, clock=lambda: next(ticks), max_wait=120.0, progress=on_progress
-    )
-
-    assert result.answer == "ok"
-    assert told == [11.0, 21.0, 31.0]
-
-
-async def test_progress_does_not_fire_before_the_threshold():
-    told: list[float] = []
-
-    async def on_progress(elapsed: float) -> None:
-        told.append(elapsed)
-
-    ticks = iter([0.0, 5.0, 9.0, 9.0])
-    client = _FakeClient(
-        [_run("running"), _run("running"), _run("completed", "ok")]
-    )
-
-    await _wait(client, clock=lambda: next(ticks), progress=on_progress)
-
-    assert told == []
-
-
-async def test_progress_is_off_without_a_callback():
-    ticks = iter([0.0, 50.0])
-    client = _FakeClient([_run("running"), _run("completed", "ok")])
-
-    result = await _wait(client, clock=lambda: next(ticks))
-
-    assert result.answer == "ok"

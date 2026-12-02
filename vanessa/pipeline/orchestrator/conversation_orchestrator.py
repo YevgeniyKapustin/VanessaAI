@@ -12,12 +12,14 @@ from vanessa.infrastructure.observability.tracing import get_tracer, hash_identi
 from vanessa.knowledge.memory import MemoryStage
 from vanessa.knowledge.metrics.pipeline import MetricsPipeline
 from vanessa.pipeline.background import BackgroundExecutor
+from vanessa.pipeline.context import TurnPipelineContext
 from vanessa.pipeline.orchestrator.orchestrator_config import OrchestratorConfig
 from vanessa.pipeline.orchestrator.post_reply import _PostReplyMixin
 from vanessa.pipeline.orchestrator.scene_join import join_retrieve_and_scene
 from vanessa.pipeline.orchestrator.turn_ingress import _TurnIngressMixin
 from vanessa.pipeline.orchestrator.turn_logging import _preview, _TurnLoggingMixin
 from vanessa.pipeline.protocols import FinalizeStageProtocol, PipelineStage
+from vanessa.pipeline.stages.hermes_cancel import dispatch_cancel, is_hermes_cancel
 
 
 class ConversationOrchestrator(
@@ -90,6 +92,9 @@ class ConversationOrchestrator(
             assert ctx.result is not None
             return ctx.result
 
+        if is_hermes_cancel(ctx):
+            return await self._handle_hermes_cancel(ctx)
+
         # The decision gate has passed and Vanessa is committing to an actual
         # reply: notify the caller (the API chat route streams this to the bot)
         # so the "typing..." indicator starts only now — never for messages
@@ -102,12 +107,15 @@ class ConversationOrchestrator(
             scene=self._scene,
             run_stage=self._run_stage,
         )
+        return await self._complete_reply(ctx)
+
+    async def _complete_reply(self, ctx: TurnPipelineContext) -> ConversationTurnResult:
         # The addressee is another agent and the answer is still being looked
         # up: agents get one reply, so say nothing now and let the worker's
         # late answer be the only message.
         if ctx.hermes_status == "deferred":
             await self._finalize.skip(ctx, reason="hermes_deferred")
-            self._log_processed(turn, ctx)
+            self._log_processed(ctx.turn, ctx)
             assert ctx.result is not None
             return ctx.result
         await self._run_stage("compose", self._compose.run(ctx))
@@ -120,13 +128,23 @@ class ConversationOrchestrator(
         # same shape as a gate-level ignore.
         if ctx.refuse_reason is not None:
             await self._finalize.skip(ctx, reason=ctx.refuse_reason)
-            self._log_processed(turn, ctx)
+            self._log_processed(ctx.turn, ctx)
             assert ctx.result is not None
             return ctx.result
 
         await self._run_stage("finalize", self._finalize.run(ctx))
         await self._run_post_reply(ctx)
-        self._log_processed(turn, ctx)
+        self._log_processed(ctx.turn, ctx)
+        assert ctx.result is not None
+        return ctx.result
+
+    async def _handle_hermes_cancel(self, ctx: TurnPipelineContext) -> ConversationTurnResult:
+        if await dispatch_cancel(ctx, self._dispatcher):
+            await self._finalize.skip(ctx, reason="hermes_cancel_dispatched")
+        else:
+            ctx.reply = "Не удалось передать Hermes команду остановки."
+            await self._finalize.run(ctx)
+        self._log_processed(ctx.turn, ctx)
         assert ctx.result is not None
         return ctx.result
 

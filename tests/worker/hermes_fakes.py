@@ -7,7 +7,6 @@ from dataclasses import replace
 
 from services.worker.hermes.compose import FollowupComposer
 from services.worker.hermes.payload import HermesAsk
-from services.worker.hermes.progress import ProgressLine
 from services.worker.hermes.runner import HermesRunner
 from vanessa.config.content_hermes import get_hermes_content
 from vanessa.contracts.messages import TaskKind, TaskMessage
@@ -31,7 +30,7 @@ def ask_task(**payload_overrides) -> TaskMessage:
     return TaskMessage(
         task=TaskKind.HERMES_ASK,
         payload=payload,
-        dedup_key=f"hermes:{CHAT_ID}:{MESSAGE_ID}",
+        dedup_key=f"hermes:{payload['telegram_chat_id']}:{payload['telegram_message_id']}",
     )
 
 
@@ -126,7 +125,8 @@ class BlockingRunner:
         self.active = 0
         self.peak = 0
 
-    async def run(self, ask: HermesAsk) -> None:
+    async def run(self, ask: HermesAsk, *, control=None) -> None:
+        del control
         self.started.append(ask)
         self.active += 1
         self.peak = max(self.peak, self.active)
@@ -153,15 +153,7 @@ def make_runner(
     client: FakeClient,
     completer: FakeCompleter,
     broker: FakeBroker,
-    *,
-    progress_seconds: float = 0.0,
-    progress_line: str = "",
 ):
-    progress = (
-        ProgressLine(broker, stream="vanessa:outbound", line=progress_line)
-        if progress_line
-        else None
-    )
     return HermesRunner(
         client,
         make_composer(completer),
@@ -170,6 +162,4 @@ def make_runner(
         instructions="work only",
         poll_seconds=0.0,
         max_wait_seconds=60.0,
-        progress=progress,
-        progress_seconds=progress_seconds,
     )

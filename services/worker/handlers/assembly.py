@@ -54,10 +54,11 @@ class WorkerTaskHandler(Protocol):
 
 
 def with_hermes(assembly: WorkerAssembly, hermes: HermesAskHandler | None) -> WorkerAssembly:
-    """Register ``hermes_ask`` only when Hermes is configured."""
+    """Register Hermes tasks only when Hermes is configured."""
     if hermes is None:
         return assembly
     assembly.handlers[TaskKind.HERMES_ASK] = hermes
+    assembly.handlers[TaskKind.HERMES_CANCEL] = hermes
     assembly.hermes = hermes
     return assembly
 

@@ -1,8 +1,5 @@
 from vanessa.pipeline.decision.context import DecisionContext
 from vanessa.pipeline.decision.detectors.intent import IntentResult
-from vanessa.pipeline.decision.gate.addressing.addressing_rules import (
-    has_leading_username,
-)
 from vanessa.pipeline.decision.gate.addressing.quote_echo import is_recursive_quote_loop
 from vanessa.pipeline.decision.gate.eligibility.eligibility_types import (
     HardIgnoreResult,
@@ -57,7 +54,7 @@ def _unaddressed_other_participant(
     detected_mentions_bot: bool,
 ) -> bool:
     return (
-        (context.reply_to_other_user or has_leading_username(context.text))
+        context.reply_to_other_user
         and not directly_addressed
         and not detected_mentions_bot
     )
@@ -73,6 +70,8 @@ def _unaddressed_side_talk(
     directly_addressed: bool,
     detected_mentions_bot: bool,
 ) -> HardIgnoreResult | None:
+    if context.mentions_other_user and context.should_reply is False:
+        return HardIgnoreResult("side_talk", DecisionReason.NOT_EXPECTED)
     if _unaddressed_third_party(
         context.text,
         directly_addressed=directly_addressed,

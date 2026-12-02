@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from vanessa.config.settings import settings
 from vanessa.pipeline.decision.turn_plan import TurnPlan
 from vanessa.pipeline.llm.format.llm_json import normalize_llm_json
 from vanessa.pipeline.llm.planner.turn_plan_build import (
@@ -44,6 +45,19 @@ def parse_llm_response(original: str, raw: str) -> TurnPlan:
             reason,
             repeated_topic=repeated_topic,
             loop_level=loop_level,
+        )
+
+    if payload.get("hermes_cancel") is True and payload.get("should_reply") is True:
+        target = payload.get("hermes_cancel_target")
+        return TurnPlan(
+            original=original,
+            text="",
+            skip_search=True,
+            should_reply=True,
+            hermes_cancel=True,
+            hermes_cancel_target=(
+                target[:settings.hermes_query_max_chars].strip() if isinstance(target, str) else ""
+            ),
         )
 
     if payload.get("needs_clarification") is True:

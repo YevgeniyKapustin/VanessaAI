@@ -73,6 +73,7 @@ class BrokerTurnClient:
             sender_is_bot=message.sender_is_bot,
             sender_is_owner=is_owner(message.sender_telegram_id),
             mentions_bot=message.mentions_bot,
+            mentions_other_user=message.mentions_other_user,
             reply_to_bot=message.reply_to_bot,
             reply_to_other_user=message.reply_to_other_user,
             reply_to_sender_telegram_id=message.reply_to_sender_telegram_id,

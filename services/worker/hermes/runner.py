@@ -10,10 +10,10 @@ import logging
 import time
 
 from services.worker.hermes.blocks import followup_blocks
+from services.worker.hermes.cancel import HermesCancellation, RunControl
 from services.worker.hermes.compose import FollowupComposer, truncate_message
 from services.worker.hermes.html_file import HtmlFile, SplitAnswer, split_html_file
 from services.worker.hermes.payload import HermesAsk
-from services.worker.hermes.progress import ProgressLine
 from services.worker.hermes.report_style import styled_file
 from services.worker.hermes.trace import bind_job, trace_answer, trace_query, trace_sent
 from vanessa.contracts.outbound import (
@@ -42,7 +42,7 @@ _STYLE_TAGS_CHARS = 32
 
 
 class HermesRunner:
-    """Runs one ask end to end. Every outcome publishes exactly one message."""
+    """Run a Hermes request and deliver its result."""
 
     def __init__(
         self,
@@ -56,28 +56,25 @@ class HermesRunner:
         max_wait_seconds: float,
         file_max_bytes: int = 262_144,
         report_css: str = "",
-        progress: ProgressLine | None = None,
-        progress_seconds: float = 0.0,
     ) -> None:
         self._client = client
         self._composer = composer
         self._broker = broker
         self._stream = outbound_stream
+        self.cancellation = HermesCancellation(client, broker, outbound_stream)
         self._instructions = instructions.strip() or None
         self._poll_seconds = poll_seconds
         self._max_wait_seconds = max_wait_seconds
         self._css = report_css
-        self._progress = progress
-        self._progress_seconds = progress_seconds
         # Bytes >= chars, so the file plus our stylesheet stays under the
         # wire cap.
         room = DOCUMENT_MAX_CHARS - len(report_css) - _STYLE_TAGS_CHARS
         self._file_max_bytes = max(0, min(file_max_bytes, room))
 
-    async def run(self, ask: HermesAsk) -> None:
+    async def run(self, ask: HermesAsk, *, control: RunControl | None = None) -> None:
         bind_job(ask)
         started = time.monotonic()
-        answer, outcome, failure = await self._ask_hermes(ask)
+        answer, outcome, failure = await self._ask_hermes(ask, control)
         trace_answer(answer, outcome)
         split = split_html_file(answer or "", max_bytes=self._file_max_bytes)
         file_task = self._composer.file_task(
@@ -98,25 +95,34 @@ class HermesRunner:
         else:
             blocks = followup_blocks(text) or [self._composer.fallback_line()]
         file = styled_file(split.file, self._css)
+        if control is not None:
+            await control.may_publish.wait()
         trace_sent(blocks, file)
         await self._broker.publish(self._stream, _outbound(ask, blocks, file))
         seconds = time.monotonic() - started
         record_hermes_job(outcome, seconds)
         _log_done(ask, outcome, failure, seconds, blocks, split)
 
-    async def _ask_hermes(self, ask: HermesAsk) -> tuple[str | None, str, str]:
+    async def _ask_hermes(
+        self, ask: HermesAsk, control: RunControl | None
+    ) -> tuple[str | None, str, str]:
         """Answer, outcome for metrics, and why there is no answer."""
         try:
-            result = await self._run_and_wait(ask)
+            result = await self._run_and_wait(ask, control)
         except HermesUnavailableError:
             # The error text may carry the tunnel URL; log the fact only.
             logger.warning("hermes_unavailable chat_id=%s", ask.telegram_chat_id)
             return None, "unavailable", ""
+        finally:
+            if control is not None:
+                control.ready.set()
         if not result.answer:
             return None, "no_answer", result.failure
         return result.answer, "answered", ""
 
-    async def _run_and_wait(self, ask: HermesAsk) -> HermesWaitResult:
+    async def _run_and_wait(
+        self, ask: HermesAsk, control: RunControl | None
+    ) -> HermesWaitResult:
         run_started = time.monotonic()
         trace_query(ask, self._instructions)
         run_id = await self._client.start_run(
@@ -125,6 +131,8 @@ class HermesRunner:
             idempotency_key=ask.idempotency_key,
             instructions=self._instructions,
         )
+        if control is not None:
+            control.started(run_id)
         logger.info(
             "hermes_run_started run_id=%s chat_id=%s", run_id, ask.telegram_chat_id
         )
@@ -133,8 +141,6 @@ class HermesRunner:
             run_id,
             poll_seconds=self._poll_seconds,
             max_wait_seconds=self._max_wait_seconds,
-            progress_after_seconds=self._progress_seconds,
-            on_progress=self._progress_callback(ask),
         )
         logger.info(
             "hermes_run_finished run_id=%s answered=%s failure=%s seconds=%.1f",
@@ -144,17 +150,6 @@ class HermesRunner:
             time.monotonic() - run_started,
         )
         return result
-
-    def _progress_callback(self, ask: HermesAsk):
-        """One heartbeat per progress window; None when progress is off."""
-        if self._progress is None or self._progress_seconds <= 0:
-            return None
-
-        async def tell(elapsed_seconds: float) -> None:
-            await self._progress.tell(ask, elapsed_seconds)
-
-        return tell
-
 
 def _log_done(
     ask: HermesAsk,

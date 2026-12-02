@@ -126,6 +126,7 @@ async def test_online_dispatches_exact_task() -> None:
             "channel": "telegram",
             "telegram_chat_id": _CHAT_ID,
             "telegram_message_id": _MESSAGE_ID,
+            "sender_telegram_id": 2,
             "user_message": "ванесса, что с пайплайном в MR 42?",
             "bot_peer": False,
             "proxy": False,

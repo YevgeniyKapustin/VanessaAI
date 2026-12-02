@@ -147,7 +147,6 @@ def _settings(*, enabled: bool) -> SimpleNamespace:
         hermes_timeout_seconds=5.0,
         hermes_poll_seconds=5.0,
         hermes_max_wait_seconds=600.0,
-        hermes_progress_seconds=90.0,
         hermes_file_max_bytes=262_144,
         hermes_max_parallel=2,
         knowledge_model="",
@@ -162,6 +161,7 @@ def test_handler_not_registered_when_hermes_is_off() -> None:
     assert handler is None
     assembly = with_hermes(WorkerAssembly(handlers={}), handler)
     assert TaskKind.HERMES_ASK not in assembly.handlers
+    assert TaskKind.HERMES_CANCEL not in assembly.handlers
     assert assembly.hermes is None
 
 
@@ -178,4 +178,5 @@ def test_handler_registered_when_hermes_is_on() -> None:
     assert isinstance(handler, HermesAskHandler)
     assembly = with_hermes(WorkerAssembly(handlers={}), handler)
     assert assembly.handlers[TaskKind.HERMES_ASK] is handler
+    assert assembly.handlers[TaskKind.HERMES_CANCEL] is handler
     assert assembly.hermes is handler

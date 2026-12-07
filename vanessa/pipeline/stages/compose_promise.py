@@ -1,7 +1,7 @@
 """Compose guard: no promise of a later result when no lookup runs.
 
-Only a queued work lookup (``hermes_status == "asked"``) sends a later
-message. Any other reply that says «ща гляну… скину» is a false promise:
+Only a queued work lookup (``hermes_status`` "asked", or "pending" for the
+sender's earlier one that still runs) sends a later message. Any other reply that says «ща гляну… скину» is a false promise:
 regenerate it once with a strict note. Fail-open: a failed retry keeps the
 first reply.
 """
@@ -16,10 +16,12 @@ from vanessa.infrastructure.observability.trace_log import trace_event
 from vanessa.pipeline.llm.format.later_promise import promises_later_result
 
 logger = logging.getLogger("vanessa.pipeline.stages")
+#: Statuses with a result still to come: a promise of it is true.
+LATER_RESULT = frozenset({"asked", "pending"})
 
 
 def is_false_promise(request: GenerateRequest, reply: str) -> bool:
-    return request.hermes_status != "asked" and promises_later_result(reply)
+    return request.hermes_status not in LATER_RESULT and promises_later_result(reply)
 
 
 async def without_false_promise(

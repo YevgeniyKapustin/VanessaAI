@@ -50,6 +50,7 @@ class OrchestratorFactory:
             metrics_retriever=engines.metrics_retriever,
             reaction_gate=decision.reaction_gate,
             bot_budget=decision.bot_budget,
+            hermes_pending=graph.hermes_pending,
         )
         retrieve = RetrieveStage(
             uow,
@@ -61,6 +62,7 @@ class OrchestratorFactory:
             reminders=engines.reminders,
             pinned_notes=engines.pinned_notes,
             hermes_answers=graph.hermes_answers,
+            hermes_pending=graph.hermes_pending,
         )
         compose = ComposeStage(
             engines.llm,

@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from vanessa.core.hermes_answers import RecentAnswers
+from vanessa.core.hermes_pending import PendingLookups
 from vanessa.core.protocols import (
     HermesHealthProtocol,
     PinnedNotesProtocol,
@@ -37,6 +38,7 @@ class RetrieveStage(_RetrieveExtrasMixin):
         reminders: ReminderStoreProtocol | None = None,
         pinned_notes: PinnedNotesProtocol | None = None,
         hermes_answers: RecentAnswers | None = None,
+        hermes_pending: PendingLookups | None = None,
     ) -> None:
         self._uow = uow
         self._meme_catalog = meme_catalog
@@ -48,6 +50,8 @@ class RetrieveStage(_RetrieveExtrasMixin):
         self._dispatcher = dispatcher
         # Lookup results posted lately: a reaction to one asks no new lookup.
         self._hermes_answers = hermes_answers
+        # Queued lookups without a result: a new ask is noted there.
+        self._hermes_pending = hermes_pending
         # Posts Vanessa schedules for herself; None disables the skill.
         self._reminders = reminders
         # Vault notes Vanessa sees on every reply; None disables them.
@@ -64,7 +68,11 @@ class RetrieveStage(_RetrieveExtrasMixin):
         await asyncio.gather(
             self._run_web_search(ctx),
             run_hermes_step(
-                ctx, self._hermes, self._dispatcher, self._hermes_answers
+                ctx,
+                self._hermes,
+                self._dispatcher,
+                self._hermes_answers,
+                self._hermes_pending,
             ),
             run_schedule_step(ctx, self._reminders),
             run_pinned_step(ctx, self._pinned_notes),

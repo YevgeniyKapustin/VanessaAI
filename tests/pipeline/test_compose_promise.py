@@ -43,8 +43,9 @@ def test_promise_without_lookup_is_false(status: str | None) -> None:
     assert is_false_promise(_request(status), _PROMISE) is True
 
 
-def test_promise_with_lookup_is_fine() -> None:
-    assert is_false_promise(_request("asked"), _PROMISE) is False
+@pytest.mark.parametrize("status", ["asked", "pending"])
+def test_promise_with_lookup_is_fine(status: str) -> None:
+    assert is_false_promise(_request(status), _PROMISE) is False
 
 
 @pytest.mark.asyncio

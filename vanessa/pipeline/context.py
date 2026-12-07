@@ -4,6 +4,7 @@ from typing import Literal
 
 from vanessa.config.channels import ChannelProfile, load_channel_profile
 from vanessa.config.content import MemeDefContent
+from vanessa.core.hermes_pending import PendingLookup
 from vanessa.core.messages import ContextBlock, ContextMessage, StoredMessage, WebResult
 from vanessa.core.session.chat_session_state import ChatSessionState
 from vanessa.core.turn import ChatTurnInput, ConversationTurnResult
@@ -37,8 +38,14 @@ class TurnPipelineContext:
     # worker, Vanessa promises a later answer), "deferred" (the same task, but
     # the addressee is an agent: the late answer is the ONLY reply), "offline"
     # (health check failed), "answered" (a result posted lately already answers
-    # it, nothing queued), None (not requested).
-    hermes_status: Literal["asked", "deferred", "offline", "answered"] | None = None
+    # it, nothing queued), "pending" (no new ask, but the sender's earlier
+    # lookup still runs), None (not requested).
+    hermes_status: (
+        Literal["asked", "deferred", "offline", "answered", "pending"] | None
+    ) = None
+    # The sender's lookups that still run in this chat (set by the gate):
+    # the planner decides whether this message stops one.
+    hermes_pending: tuple[PendingLookup, ...] = ()
     # Compose directive for a schedule request (add / list / cancel a post
     # Vanessa schedules for herself); None when the turn has none.
     schedule_note: str | None = None

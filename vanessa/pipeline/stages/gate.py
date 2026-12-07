@@ -3,6 +3,7 @@ import time
 
 from vanessa.config.owners import is_owner
 from vanessa.config.settings import settings
+from vanessa.core.hermes_pending import PendingLookups
 from vanessa.core.protocols import (
     MessageRepositoryProtocol,
     TurnMetricsProtocol,
@@ -41,7 +42,9 @@ from vanessa.pipeline.stages.gate_filters import _GateFilterMixin
 from vanessa.pipeline.stages.gate_vision import _GateVisionMixin
 from vanessa.pipeline.stages.hermes_cancel import (
     accept_cancel_plan,
-    explicit_cancel_plan,
+    forget_pending,
+    format_pending,
+    load_pending,
 )
 
 logger = logging.getLogger("vanessa.pipeline.stages")
@@ -61,6 +64,7 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
         reaction_gate: ReactionGateProtocol | None = None,
         loop_registry: LoopRegistry | None = None,
         bot_budget: BotPeerBudget | None = None,
+        hermes_pending: PendingLookups | None = None,
     ) -> None:
         self._planner = query_rewriter
         self._decision = decision_engine
@@ -76,15 +80,15 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
         self._ignore_registry = ignore_registry
         self._metrics_retriever = metrics_retriever
         self._bot_budget = bot_budget or BotPeerBudget()
+        # Lookups still running: the planner decides whether a message stops one.
+        self._hermes_pending = hermes_pending
 
     async def run(self, ctx: TurnPipelineContext) -> bool:
         ctx.proxy = detect_proxy_mode(ctx.turn)
         await apply_owner_ignore_if_needed(self._ignore_registry, ctx)
         if await self._bot_peer_should_stop(ctx):
             return False
-        ctx.turn_plan = explicit_cancel_plan(ctx)
-        if accept_cancel_plan(ctx):
-            return True
+        load_pending(ctx, self._hermes_pending)
         return await self._run_gates(ctx)
 
     async def _run_gates(self, ctx: TurnPipelineContext) -> bool:
@@ -111,9 +115,11 @@ class GateStage(_GateVisionMixin, _GateFilterMixin, _GateBotPeerMixin):
             sender_is_owner=is_owner(ctx.turn.sender_telegram_id),
             proxy_question=ctx.proxy.proxy_question,
             owner_dm=ctx.proxy.owner_dm,
+            pending_lookups=format_pending(ctx.hermes_pending),
         )
         ctx.plan_ms = (time.perf_counter() - rewrite_started) * 1000
         if accept_cancel_plan(ctx):
+            forget_pending(ctx, self._hermes_pending)
             return True
         await self._load_sender_profile(ctx)
         self._apply_loop_signal(ctx)

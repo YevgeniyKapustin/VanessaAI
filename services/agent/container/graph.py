@@ -8,6 +8,7 @@ from services.agent.container.retrieval import KnowledgeGraph, MemeStack
 from services.agent.container.role import ProcessRole
 from vanessa.config.settings import settings
 from vanessa.core.hermes_answers import RecentAnswers
+from vanessa.core.hermes_pending import PendingLookups
 
 
 class ProcessGraph:
@@ -22,6 +23,7 @@ class ProcessGraph:
         metrics: Metrics | None = None,
         role: ProcessRole | None = None,
         hermes_answers: RecentAnswers | None = None,
+        hermes_pending: PendingLookups | None = None,
     ) -> None:
         self.role = role or ProcessRole.from_settings()
         self.decision = decision or DecisionStack()
@@ -35,4 +37,8 @@ class ProcessGraph:
         # One per process: the turns read it, posted follow-ups fill it.
         self.hermes_answers = hermes_answers or RecentAnswers(
             window_seconds=settings.hermes_recent_answer_seconds
+        )
+        # Queued lookups without a posted result: the planner may stop one.
+        self.hermes_pending = hermes_pending or PendingLookups(
+            window_seconds=settings.hermes_pending_seconds
         )

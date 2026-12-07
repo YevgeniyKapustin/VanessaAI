@@ -24,3 +24,6 @@ class HermesMixin:
     # A lookup result posted less than this long ago answers a reaction to
     # it: the planner's repeat of the same question is not sent (agent).
     hermes_recent_answer_seconds: float = 600.0
+    # A queued lookup without a posted result counts as running this long:
+    # the worker stops a run after 600 s, the result follows (agent).
+    hermes_pending_seconds: float = 720.0

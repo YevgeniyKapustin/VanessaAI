@@ -92,6 +92,7 @@ class TurnPlanner(_TurnPlanLlmMixin):
         sender_is_owner: bool = False,
         proxy_question: bool = False,
         owner_dm: bool = False,
+        pending_lookups: str = "",
     ) -> TurnPlan:
         if not self._use_llm:
             result = apply_detail(fallback_plan(message), message)
@@ -129,6 +130,7 @@ class TurnPlanner(_TurnPlanLlmMixin):
                 sender_is_owner=sender_is_owner,
                 proxy_question=proxy_question,
                 owner_dm=owner_dm,
+                pending_lookups=pending_lookups,
             )
         except Exception:
             logger.exception(
@@ -143,7 +145,7 @@ class TurnPlanner(_TurnPlanLlmMixin):
                 "knowledge=%s knowledge_query=%r knowledge_detail=%s "
                 "web_search=%s web_query=%r needs_clarification=%s "
                 "detail=%s ask_hermes=%s hermes_query=%r "
-                "reason=%r",
+                "hermes_cancel=%s reason=%r",
                 result.text,
                 result.skip_search,
                 result.should_reply,
@@ -160,6 +162,7 @@ class TurnPlanner(_TurnPlanLlmMixin):
                 result.detail,
                 result.ask_hermes,
                 result.hermes_query,
+                result.hermes_cancel,
                 result.reason,
             )
         result = apply_detail(result, message)

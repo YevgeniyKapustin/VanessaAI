@@ -9,6 +9,7 @@ from vanessa.pipeline.gate_support import (
     finish_ignore_turn,
 )
 from vanessa.pipeline.stages.gate_decision import pipeline_in_listen_window
+from vanessa.pipeline.stages.hermes_cancel import replies_to_pending
 
 logger = logging.getLogger("vanessa.pipeline.stages")
 
@@ -18,6 +19,10 @@ class _GateFilterMixin:
         # Proxy questions and the owner's DM are explicit turns: the prefilter
         # and the reaction classifier are built for "was Vanessa addressed?".
         if ctx.proxy.active:
+            return False
+        # A reply to the sender's own request whose lookup still runs is about
+        # that lookup: the planner decides whether it stops it.
+        if replies_to_pending(ctx):
             return False
         # A tag may be an addressee or part of a request to the bot.
         if not ctx.turn.mentions_other_user and await self._prefilter_should_stop(ctx):

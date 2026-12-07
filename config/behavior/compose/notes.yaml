@@ -93,6 +93,16 @@ hermes_answered_note: |
   helper, a basement or a homunculus as doing this work lookup for you.
   Discussing Hermes as a chat-agent platform is allowed when that is the topic.
 
+# No new lookup for this message, but the sender's earlier one still runs.
+hermes_pending_note: |
+  Your earlier work lookup for this person still runs: its result comes
+  later in a separate message. This message did not stop it. Do NOT say
+  that you stopped, paused or cancelled it («тормознула», «остановила»,
+  «отменила»). If the person seems to want it stopped, say plainly that it
+  still runs. Do not start or promise another lookup. Never present
+  Hermes, an agent or a helper as doing a work lookup for you. Discussing
+  Hermes as a chat-agent platform is allowed when that is the topic.
+
 # No work lookup was started for this message (the planner did not ask).
 hermes_none_note: |
   No work lookup runs for this message: nothing will come later. Do NOT

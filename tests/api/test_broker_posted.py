@@ -8,6 +8,7 @@ from services.agent.broker_worker.worker import TurnDeliveryHandler
 from vanessa.contracts.messages import TaskKind, TaskMessage
 from vanessa.contracts.posted import PostedMessages
 from vanessa.core.hermes_answers import RecentAnswers
+from vanessa.core.hermes_pending import PendingLookups
 from vanessa.infrastructure.broker.backends import Delivery
 
 CHAT_ID = -100
@@ -71,6 +72,19 @@ async def test_rows_keep_order_and_time() -> None:
         POSTED_AT + 2 * PART_STEP,
     ]
     assert session.committed is True
+
+
+async def test_posted_result_ends_its_running_lookup() -> None:
+    pending = PendingLookups(window_seconds=600)
+    pending.note(CHAT_ID, message_id=REPLY_TO, sender_id=1, question=QUESTION)
+    pending.note(CHAT_ID, message_id=REPLY_TO + 1, sender_id=1, question=QUESTION)
+    recorder = PostedRecorder(
+        FakeSession, None, repository=FakeMessages, pending=pending
+    )
+    FakeMessages.rows = []
+    await recorder.record(_posted(source="reminder", reply_to_message_id=REPLY_TO + 1))
+    await recorder.record(_posted())
+    assert [item.message_id for item in pending.for_sender(CHAT_ID, 1)] == [REPLY_TO + 1]
 
 
 async def test_reply_target_only_on_the_first_row() -> None:

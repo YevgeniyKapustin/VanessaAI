@@ -39,6 +39,7 @@ class _TurnPlanLlmMixin:
         sender_is_owner: bool = False,
         proxy_question: bool = False,
         owner_dm: bool = False,
+        pending_lookups: str = "",
     ) -> TurnPlan:
         client = self._client or create_chat_completer()
         participants = await self._participants_digest(
@@ -59,6 +60,7 @@ class _TurnPlanLlmMixin:
             proxy_question=_yes_no(enabled=proxy_question),
             owner_dm=_yes_no(enabled=owner_dm),
             now=planner_now_text(),
+            pending_lookups=pending_lookups or "(none)",
         )
         raw = (
             await client.complete(

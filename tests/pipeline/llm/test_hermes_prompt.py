@@ -97,3 +97,11 @@ def test_answered_note_rendered() -> None:
     assert llm.hermes_answered_note.strip() in prompt
     assert llm.hermes_asked_note.strip() not in prompt
     assert llm.hermes_none_note.strip() not in prompt
+
+
+def test_pending_note_replaces_nothing_will_come() -> None:
+    llm = get_content().llm
+    prompt = _prompt("pending")
+    assert llm.hermes_pending_note.strip()
+    assert llm.hermes_pending_note.strip() in prompt
+    assert llm.hermes_none_note.strip() not in prompt

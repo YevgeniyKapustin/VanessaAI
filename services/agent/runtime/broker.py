@@ -33,7 +33,9 @@ def _start_turn_worker(
         handlers=TurnHandlerFactory(container),
         dedup=broker.dedup_guard(),
         posted=PostedRecorder(
-            async_session_factory, container.graph.hermes_answers
+            async_session_factory,
+            container.graph.hermes_answers,
+            pending=container.graph.hermes_pending,
         ),
     )
     # Supervised: a dead turn worker is a bot that answers nothing, so restart

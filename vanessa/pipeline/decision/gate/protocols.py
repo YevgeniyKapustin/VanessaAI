@@ -65,6 +65,7 @@ class TurnPlannerProtocol(Protocol):
         in_listen_window: bool = False,
         sender_name: str = "",
         sender_is_owner: bool = False,
+        pending_lookups: str = "",
     ) -> TurnPlan: ...
 
 

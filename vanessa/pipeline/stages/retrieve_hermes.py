@@ -5,7 +5,9 @@ Hermes is the owner's PC agent behind an SSH tunnel; a run can take up to
 and queues a ``hermes_ask`` task. The worker posts the late answer.
 Fail-open: an offline PC or any error only changes the compose directive.
 A result posted lately that already answers the question (``RecentAnswers``)
-skips the ask: status "answered", nothing is queued.
+skips the ask: status "answered", nothing is queued. A queued ask is noted
+in ``PendingLookups`` until its result is posted. A turn without a new ask
+while the sender's earlier lookup still runs gets status "pending".
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import time
 from vanessa.config.settings import settings
 from vanessa.contracts.messages import TaskKind
 from vanessa.core.hermes_answers import RecentAnswers
+from vanessa.core.hermes_pending import PendingLookups
 from vanessa.core.protocols import HermesHealthProtocol
 from vanessa.core.request_context import get_request_id
 from vanessa.infrastructure.broker.dispatcher import TaskDispatcher
@@ -113,21 +116,46 @@ async def run_hermes_step(
     hermes: HermesHealthProtocol | None,
     dispatcher: TaskDispatcher | None,
     answers: RecentAnswers | None = None,
+    pending: PendingLookups | None = None,
 ) -> None:
     """Ask Hermes when the planner flagged the turn; set ``ctx.hermes_status``."""
     chat_id = _telegram_chat_id(ctx)
-    if not _ready(hermes, dispatcher) or chat_id is None or not hermes_question(ctx):
+    if not _ready(hermes, dispatcher) or chat_id is None:
         return
-    if _answered(ctx, answers, chat_id):
-        # The result is already in the chat: the planner repeats the lookup
-        # for a reaction to it. A second report would repeat the first one.
-        ctx.hermes_status = "answered"
-        record_hermes_answered()
-        logger.info(
-            "turn_stage hermes request_id=%s status=answered", get_request_id()
+    if not hermes_question(ctx):
+        _mark_still_running(ctx)
+    elif _answered(ctx, answers, chat_id):
+        _mark_answered(ctx)
+    else:
+        await _dispatch(ctx, hermes, dispatcher, chat_id)
+        _note_running(ctx, pending, chat_id)
+
+
+def _mark_still_running(ctx: TurnPipelineContext) -> None:
+    # No new lookup, but the sender's earlier one still runs: compose must
+    # not say it stopped or that nothing will come.
+    if ctx.hermes_pending:
+        ctx.hermes_status = "pending"
+
+
+def _mark_answered(ctx: TurnPipelineContext) -> None:
+    # The result is already in the chat: the planner repeats the lookup for
+    # a reaction to it. A second report would repeat the first one.
+    ctx.hermes_status = "answered"
+    record_hermes_answered()
+    logger.info("turn_stage hermes request_id=%s status=answered", get_request_id())
+
+
+def _note_running(
+    ctx: TurnPipelineContext, pending: PendingLookups | None, chat_id: int
+) -> None:
+    if ctx.hermes_status == "asked" and pending is not None:
+        pending.note(
+            chat_id,
+            message_id=ctx.turn.telegram_message_id,
+            sender_id=ctx.turn.sender_telegram_id,
+            question=hermes_question(ctx),
         )
-        return
-    await _dispatch(ctx, hermes, dispatcher, chat_id)
 
 
 async def _dispatch(

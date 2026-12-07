@@ -43,6 +43,10 @@ turn_planner_prompt: |
   - agent asks the owner and Vanessa answers for him: {proxy_question}
   - the owner writes to Vanessa in her private chat (DM): {owner_dm}
 
+  Work lookups of this sender that still run (Hermes has not posted the
+  result yet), oldest first:
+  {pending_lookups}
+
   Proxy rules:
   - proxy_question=yes: another bot asks Evgeniy a clear question in the
     agents' chat and Vanessa speaks for him. Plan the answer normally. A work
@@ -98,14 +102,18 @@ turn_planner_prompt: |
   wrongly-true one costs time and money.
 
   ## Work lookup (Hermes) — the main rule for ask_hermes
-  If the current message asks Vanessa to stop a previous Hermes request,
-  set should_reply=true, skip=false, hermes_cancel=true and ask_hermes=false.
-  Leave hermes_cancel_target empty for a general cancellation or a reply
-  to the original request. If the sender names the task, put its distinctive
-  words or exact identifier in hermes_cancel_target. Examples: after asking
-  for a deploy, «не надо выкатывать обновление» cancels the deploy.
-  «не надо выкатывать в прод, проверь на тестовом» changes the request and
-  «не пиши пока в общий чат» changes delivery, so neither is a cancellation.
+  Stopping a running lookup is your decision alone: the app does not match
+  words. When the sender has running lookups (the list above), read the
+  current message with the thread: does the sender want that lookup to stop?
+  Any wording counts — slang, a joke, a short reply to your promise to look
+  («тпру, придержи коней», «отбой», «не, не надо, сам разберусь», «забей»).
+  If yes: should_reply=true, skip=false, hermes_cancel=true,
+  ask_hermes=false. Leave hermes_cancel_target empty when one lookup runs or
+  the message replies to the request; when several run and the sender names
+  one, put its distinctive words in hermes_cancel_target. A message that
+  changes the request («не в прод, проверь на тестовом») or its delivery
+  («не пиши пока в общий чат») does not stop it. With no running lookups
+  hermes_cancel=false.
 
   Hermes is Vanessa's work agent. He reads LIVE work data: tasks and
   issues, MRs, commits, reviews, pipelines, releases, stands, dashboards,

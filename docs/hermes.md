@@ -20,10 +20,19 @@ worker (background job): POST /v1/runs → poll GET /v1/runs/{id}
 - A run longer than `HERMES_MAX_WAIT_SECONDS` is stopped: the poller takes one
   last look first, so an answer that lands on the deadline is kept.
 - The worker posts the result or reports a failure when the run ends.
-- A Telegram cancellation targets the sender's pending Hermes request in
-  the same chat. A reply to the original request identifies it directly.
-  The worker removes a queued request or calls the Hermes stop endpoint
-  and checks the run status before confirming the stop.
+- The agent keeps the sender's running lookups per chat (`PendingLookups`,
+  this process only): an ask is noted when it is queued and ends when its
+  result is posted, on a stop, or after `HERMES_PENDING_SECONDS`.
+- The planner sees the sender's running lookups. The model alone decides
+  whether a message stops one (`hermes_cancel`), in any wording; no word
+  list decides it. A reply to the sender's own running request skips the
+  prefilter and the reaction gate, so the planner judges it.
+- A stop targets the sender's running Hermes request in the same chat. A
+  reply to the original request identifies it directly. The worker removes
+  a queued request or calls the Hermes stop endpoint and checks the run
+  status before confirming the stop.
+- A turn without a new ask while the sender's lookup still runs gets the
+  compose note `hermes_pending_note`: Vanessa never says she stopped it.
 - A run that ends with nothing names why: the poller reports `blocked`,
   `timeout`, `interrupted`, `failed` or `empty`, and the follow-up task
   says it in one line from `failure_meanings` instead of shrugging.

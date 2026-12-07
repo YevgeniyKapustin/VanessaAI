@@ -263,6 +263,7 @@ def _build_orchestrator(
     compose_refuse_enabled: bool = True,
     retrieve=None,
     dispatcher=None,
+    planner=None,
 ) -> ConversationOrchestrator:
     llm = llm or FakeLLM()
     metrics = TurnMetrics()
@@ -271,7 +272,7 @@ def _build_orchestrator(
         messages=messages,
         users=FakeUserRepo(),
         config=config,
-        gate=_gate(decision, config, metrics, messages),
+        gate=_gate(decision, config, metrics, messages, planner),
         retrieve=retrieve or RetrieveStage(None),
         compose=ComposeStage(llm, refuse_enabled=compose_refuse_enabled),
         finalize=FinalizeStage(messages, decision, metrics),
@@ -289,6 +290,16 @@ def _config() -> OrchestratorConfig:
     )
 
 
+class _CancelPlanner:
+    """The planner model decided that the message stops the running lookup."""
+
+    async def prepare(self, message: str, *_args, **_kwargs) -> TurnPlan:
+        return TurnPlan(
+            original=message, text="", skip_search=True, should_reply=True,
+            hermes_cancel=True,
+        )
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("broker_available", [True, False])
 async def test_cancel_replies_only_if_it_fails_to_reach_the_worker(monkeypatch, broker_available):
@@ -300,6 +311,7 @@ async def test_cancel_replies_only_if_it_fails_to_reach_the_worker(monkeypatch, 
         messages=FakeMessageRepo(),
         decision=FakeDecisionEngine(DecisionAction.IGNORE),
         dispatcher=dispatcher,
+        planner=_CancelPlanner(),
     )
     result = await orchestrator.handle_incoming(
         ChatTurnInput(
@@ -309,7 +321,7 @@ async def test_cancel_replies_only_if_it_fails_to_reach_the_worker(monkeypatch, 
             chat_type="supergroup",
             reply_to_bot=True,
             reply_to_message_id=72,
-            message="не надо, пожалуйста",
+            message="тпррррр, придержи коней",
         )
     )
     dispatcher.publish.assert_awaited_once()
@@ -324,9 +336,10 @@ def _gate(
     config: OrchestratorConfig,
     metrics: TurnMetrics,
     messages: FakeMessageRepo,
+    planner=None,
 ) -> GateStage:
     return GateStage(
-        TurnPlanner(use_llm=False),
+        planner or TurnPlanner(use_llm=False),
         decision,
         None,
         config,

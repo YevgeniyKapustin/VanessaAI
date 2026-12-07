@@ -3,7 +3,8 @@
 The Retrieve stage sets ``hermes_status``: "asked" (a worker task is queued,
 Hermes answers later in a separate message), "offline" (the PC is off,
 nothing is queued), "answered" (a result posted lately already answers it,
-nothing is queued) or None (no lookup this turn). Every status gets a note,
+nothing is queued), "pending" (no new ask, the sender's earlier lookup still
+runs) or None (no lookup this turn). Every status gets a note,
 so compose always knows whether a later result can come. The text lives in
 ``config/behavior/compose/notes.yaml``.
 """
@@ -19,6 +20,7 @@ def _hermes_note(content: AppContent, hermes_status: str | None) -> str:
         "asked": llm.hermes_asked_note,
         "offline": llm.hermes_offline_note,
         "answered": llm.hermes_answered_note,
+        "pending": llm.hermes_pending_note,
     }
     return notes.get(hermes_status or "", llm.hermes_none_note).strip()
 

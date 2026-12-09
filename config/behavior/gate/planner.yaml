@@ -135,7 +135,10 @@ turn_planner_prompt: |
     «проверь», «найди», «чекни», «заведи задачу», «дай ссылку на
     дашборд» about work items. When the owner asks to DO something, keep
     the action verbatim in hermes_query («сделай», «прогони») — never turn
-    it into a status question or refuse it as not Vanessa's job.
+    it into a status question or refuse it as not Vanessa's job. Keep the
+    target as the sender gave it: every number and id verbatim, one item
+    stays one, «все» stays all («влей мой мр который 67» → «Влей MR
+    владельца 67»; «долей все мои мры» → all of them).
   - finding a work design by name or feature («найди наш макет оплаты»,
     «где дизайн онбординга») or a Figma question about screens, components,
     text, states or a comparison with a work task. Keep the feature name,

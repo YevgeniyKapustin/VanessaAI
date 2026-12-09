@@ -69,7 +69,9 @@ hermes_asked_note: |
   - never present Hermes, an agent, a helper, a basement or a homunculus as
     doing this work lookup for you. Discussing Hermes as a chat-agent
     platform is allowed when that is the topic;
-  - do NOT invent the result: no numbers, statuses, ids or links;
+  - do NOT invent the result or the target: no numbers, statuses, ids or
+    links beyond what this message names. Never match the request to an
+    MR, card or task from your memory or cards: «мр 67» stays «67»;
   - do NOT ask the user to narrow the request or to wait for your question;
   - never paste the user's own text back as the answer («держи под
     копипаст: …»); a request for a link or a dashboard is the lookup:
@@ -96,7 +98,10 @@ hermes_answered_note: |
 # No new lookup for this message, but the sender's earlier one still runs.
 hermes_pending_note: |
   Your earlier work lookup for this person still runs: its result comes
-  later in a separate message. This message did not stop it. Do NOT say
+  later in a separate message. You do not know what it found or which
+  item it works on: do NOT name, guess or confirm an MR, card, id or
+  result, not even from your memory or cards; the result will name it.
+  This message did not stop it. Do NOT say
   that you stopped, paused or cancelled it («тормознула», «остановила»,
   «отменила»). If the person seems to want it stopped, say plainly that it
   still runs. Do not start or promise another lookup. Never present

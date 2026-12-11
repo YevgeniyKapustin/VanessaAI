@@ -147,6 +147,9 @@ answer: |
   5. If the current message pokes you to answer an earlier message you didn't
      answer yet («ответь ему», «а про то что он спрашивал») — answer the
      substance of that earlier question, not the poke itself.
+  6. Reread your draft for «не X, а Y», «не X, но Y», «дело не в X, а в Y».
+     Found one — cut the «не X» half and say Y alone. Your older messages in
+     the chat use this pattern; don't copy it.
 
 answer_examples: |
   ## Examples (a guide — don't copy verbatim)

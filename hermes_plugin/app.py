@@ -25,6 +25,7 @@ from .prompt import (
     without_intro,
 )
 from .reply import parse
+from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns
 from .vpn import Lease
 
@@ -138,10 +139,14 @@ class Vanessa:
         problem = self._lease.before_tool(names, args, tool_call_id)
         return {"action": "block", "message": problem} if problem else None
 
-    def on_tool_done(self, tool_call_id: str = "", **_: Any) -> None:
+    def on_tool_done(
+        self, tool_name: str = "", tool_call_id: str = "", status: str = "", **_: Any
+    ) -> None:
         """``post_tool_call``: the VPN may close once nothing uses it."""
         if self._lease is not None:
             self._lease.after_tool(tool_call_id)
+        if has_saved(tool_name, status):
+            self._delivery.mark_saved(self._turns.current())
 
     def on_request(
         self,
@@ -170,7 +175,7 @@ class Vanessa:
         self, response_text: str = "", platform: str = "", **_: Any
     ) -> str | None:
         """``transform_llm_output``: blocks, reactions and stickers."""
-        if platform != TELEGRAM:
+        if platform != TELEGRAM or in_review():
             return None
         turn = self._turns.current()
         if turn is None or not full_access(turn.message.sender_id):

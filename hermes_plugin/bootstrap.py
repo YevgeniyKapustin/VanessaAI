@@ -25,6 +25,11 @@ _QUIET: dict[str, Any] = {
     "display.platforms.telegram.busy_ack_detail": False,
     "display.platforms.telegram.suppress_warning_notifications": True,
     "onboarding.profile_build": "off",
+    # What she saved shows as a reaction, see `review.py`.
+    "display.memory_notifications": "off",
+    # A helper works on its own and she is free to talk. With interim messages off
+    # Hermes would keep her waiting for it inside the turn.
+    "delegation.gateway_mode": "background",
     # A new message reaches the running work, the stock mode would replace it.
     "display.busy_input_mode": "steer",
     "display.busy_ack_enabled": False,

@@ -15,7 +15,7 @@ from .files import without_paths
 from .humor.stickers import Stickers
 from .journal import Journal
 from .photos import Album
-from .reply import SILENT, Reply, parse
+from .reply import SILENT, parse
 from .text_format import polish
 from .turns import Turn
 
@@ -26,6 +26,7 @@ _SEND_TIMEOUT = 6.0
 _PHOTO_TIMEOUT = 12.0
 _PAUSE_SECONDS = 0.9
 _STICKER_DELAY = 1.5
+_SAVED = "✍"
 _NO_PHOTO = "Картинка не отправилась."
 
 
@@ -43,7 +44,7 @@ class Delivery:
         turn.done = True
         chat_id = turn.message.chat_id
         index = self._stickers.pick(chat_id, reply.sticker, only=not reply.blocks)
-        self._side_effects(turn, reply, index)
+        self._side_effects(turn, reply.reaction, index)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO
         if not reply.blocks:
@@ -52,6 +53,11 @@ class Delivery:
         blocks = [polish(block, name) for block in reply.blocks]
         self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
         return self._send_blocks(turn, blocks)
+
+    def mark_saved(self, turn: Turn | None) -> None:
+        """Her memory or skills changed: a reaction, never over her own one."""
+        if turn is not None and not turn.reacted:
+            self._side_effects(turn, _SAVED, None)
 
     def _send_photo(self, turn: Turn, number: int) -> bool:
         """Before the text, so that «держи» is never said about nothing."""
@@ -102,11 +108,11 @@ class Delivery:
             logger.warning("chat block was not sent", exc_info=True)
             return False
 
-    def _side_effects(self, turn: Turn, reply: Reply, index: int | None) -> None:
-        if reply.reaction or index is not None:
-            asyncio.run_coroutine_threadsafe(
-                self._react(turn, reply.reaction, index), turn.loop
-            )
+    def _side_effects(self, turn: Turn, emoji: str | None, index: int | None) -> None:
+        if emoji:
+            turn.reacted = True
+        if emoji or index is not None:
+            asyncio.run_coroutine_threadsafe(self._react(turn, emoji, index), turn.loop)
 
     async def _react(self, turn: Turn, emoji: str | None, index: int | None) -> None:
         bot, message = turn.event.raw_message.get_bot(), turn.message

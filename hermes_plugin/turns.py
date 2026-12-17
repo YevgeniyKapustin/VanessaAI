@@ -31,6 +31,8 @@ class Turn:
     acked: bool = False
     # Answered already: what comes next is the result of background work.
     done: bool = False
+    # Her reaction is on this message; Telegram keeps only one.
+    reacted: bool = False
 
 
 class Turns:

@@ -17,10 +17,12 @@ from .decision import (
     TriggerKeywordChecker,
 )
 from .decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
+from .decision.gate.addressing.bot_names import opens_with_bot_name
 from .decision.gate.eligibility.reply_eligibility import ReplyEligibility
 from .decision.gate.reaction.reaction_gate import ReactionGate
 from .decision.repeated_loop import LoopRegistry
 from .ignored import IgnoreList
+from .inbound import Inbound
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,12 +31,21 @@ class GateParts:
     ignored: IgnoreList
     prefilter: PlannerPrefilter
     engine: DecisionEngine
-    # String heuristics are trusted only for a message addressed to her:
-    # «кто идёт?» between people is a clear question, but not to Vanessa.
+    # String heuristics are trusted only for a message that clearly calls her:
+    # «кто идёт?» or «Боря, видел, что Ванесса написала?» is a question, but
+    # not to Vanessa.
     addressed: ReactionGate
     ambient: ReactionGate
     loops: LoopRegistry
     bots: BotPeerBudget
+
+    def classifier(self, message: Inbound) -> ReactionGate:
+        called = (
+            message.mentions_bot
+            or message.reply_to_bot
+            or opens_with_bot_name(message.text, get_bot_name_aliases())
+        )
+        return self.addressed if called else self.ambient
 
 
 def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:

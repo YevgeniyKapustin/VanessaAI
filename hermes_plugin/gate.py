@@ -143,8 +143,7 @@ class Gate:
 
     async def _classify(self, message: Inbound, session: ChatSessionState) -> Verdict:
         addressed = self._named(message) or message.reply_to_bot
-        classifier = self._parts.addressed if addressed else self._parts.ambient
-        result = await classifier.evaluate(
+        result = await self._parts.classifier(message).evaluate(
             message.text,
             session.recent_messages,
             mentions_bot=message.mentions_bot,

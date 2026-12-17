@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 
 from .files import has_file
+
+logger = logging.getLogger(__name__)
 
 MAX_BLOCKS = 5
 SILENT = "[SILENT]"
@@ -18,6 +21,13 @@ _STICKER = re.compile(r"\[sticker:\s*([\w-]+)\s*\]", re.IGNORECASE)
 _PHOTO = re.compile(r"\[photo:\s*(\d{1,9})\s*\]", re.IGNORECASE)
 _SILENCE = re.compile(r"^\s*\[(?:silent|ignore)\]", re.IGNORECASE)
 _ANSWER = re.compile(r"^\s*\[answer\]\s*", re.IGNORECASE)
+# A tool call the model wrote as text (DeepSeek's own markup and the common
+# tags), up to the end of the answer. Hermes did not run it.
+_RAW_CALL = re.compile(
+    r"<[|\uff5c\s]*DSML.*|^[ \t]*<(?:tool_calls?|function_calls|invoke)\b.*",
+    re.IGNORECASE | re.DOTALL | re.MULTILINE,
+)
+_BROKEN = "Сорвалось на полпути, напиши ещё раз."
 _VARIATION = "\ufe0f"
 REACTIONS = frozenset(
     [
@@ -101,11 +111,19 @@ def _blocks(text: str) -> tuple[str, ...]:
     return tuple(parts)
 
 
+def _without_raw_call(text: str) -> str:
+    """Nobody should read the markup or think that the thing was done."""
+    if "```" in text or not _RAW_CALL.search(text):
+        return text
+    logger.warning("the model wrote a tool call as text, it did not run")
+    return f"{_RAW_CALL.sub('', text).strip()}\n[next]\n{_BROKEN}"
+
+
 def parse(raw: str) -> Reply:
     """Empty ``Reply`` means silence."""
     if _SILENCE.match(raw):
         return Reply()
-    body = _ANSWER.sub("", raw)
+    body = _without_raw_call(_ANSWER.sub("", raw))
     reaction = _allowed_reaction(_first(_REACTION, body))
     sticker, photo = _first(_STICKER, body), _first(_PHOTO, body)
     for marker in (_REACTION, _STICKER, _PHOTO):

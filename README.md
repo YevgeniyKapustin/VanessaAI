@@ -84,7 +84,7 @@ Ruff looks like this: [linting](docs/linting.md).
 
 Before December 2026 Vanessa was a separate service with Postgres, Redis
 and her own pipeline. That version is in the git history, up to commit
-`fba3715`.
+`bf66c51`.
 
 ## What's weak
 

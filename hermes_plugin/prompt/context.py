@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta, tzinfo
 from html import escape
 
@@ -15,26 +16,12 @@ from ..people import Archive, Person
 from ..photos import Album
 from ..policy import full_access
 from ..proxy import is_proxy_question
+from .notes import FOLLOW_UP, PROXY, SEVERAL
 
 _TEXT_LIMIT = 1500
 _MAX_AGE = timedelta(hours=3)
 # The sender and the person they reply to; others get the portrait only.
 _FULL_CARDS = 2
-_PROXY = """<proxy_question>
-An agent asks the owner, and you answer in your own name on his behalf: «он
-решил…», «у него в планах…». Never write as if he sent it. State only what you
-know from the log, your memory or a tool. A card id in the question means: check
-the real state with your tools, never promise to look later. His own decision or
-something you don't know: call vanessa_ask_owner with one short question and say
-that you passed it on.
-</proxy_question>"""
-
-_FOLLOW_UP = """<follow_up>
-You already answered `<current_message>` with a short line. Now the background work
-for it has ended, and its result is the message you read. Tell this person the
-result as your own finding. It brought nothing new or the person no longer needs
-it: `[SILENT]`.
-</follow_up>"""
 
 
 def _clean(text: str) -> str:
@@ -87,13 +74,15 @@ class TurnContext:
         self._zone = zone
         self._album = album
 
-    def build(self, message: Inbound, *, follow_up: bool = False) -> str:
+    def build(self, messages: Sequence[Inbound], *, follow_up: bool = False) -> str:
         """``follow_up``: background work for this message has just ended."""
+        message = messages[-1]
+        asked = {item.message_id for item in messages}
         now = datetime.now(self._zone)
         log = [
             item
             for item in self._journal.log(message.chat_id, settings.session_window_size)
-            if (not item.id or item.id != message.message_id)
+            if (not item.id or item.id not in asked)
             and (item.created_at is None or now - item.created_at < _MAX_AGE)
         ]
         parts = [
@@ -105,9 +94,10 @@ class TurnContext:
                 "\n".join(_line(item, self._zone) for item in log) or "(empty)"
             ),
             self._photos(message),
-            _PROXY if is_proxy_question(message) else "",
-            self._current(message),
-            _FOLLOW_UP if follow_up else "",
+            PROXY if is_proxy_question(message) else "",
+            *map(self._current, messages),
+            SEVERAL if len(messages) > 1 else "",
+            FOLLOW_UP if follow_up else "",
         ]
         return "\n".join(part for part in parts if part)
 

@@ -26,7 +26,7 @@ from .prompt import (
 )
 from .reply import parse
 from .review import has_saved, in_review
-from .turns import SUBAGENT, TELEGRAM, Turn, Turns
+from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
 from .vpn import Lease
 
 logger = logging.getLogger(__name__)
@@ -115,10 +115,11 @@ class Vanessa:
         if platform != TELEGRAM:
             return None
         self._turns.bind_sender(session_id, sender_id)
-        turn = self._turns.current()
-        if turn is None:
+        messages = [turn.message for turn in self._turns.waiting()]
+        if not messages:
             return None
-        return {"context": self._context.build(turn.message, follow_up=turn.done)}
+        follow_up = is_background_result()
+        return {"context": self._context.build(messages, follow_up=follow_up)}
 
     def on_tool(
         self,

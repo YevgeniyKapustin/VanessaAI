@@ -30,6 +30,12 @@ _SAVED = "✍"
 _NO_PHOTO = "Картинка не отправилась."
 
 
+def _quote(turn: Turn) -> None:
+    """Hermes sends the answer to a late message as one to the first message."""
+    if turn.opener is not None and not turn.event.source.thread_id:
+        turn.opener.reply_anchor_override = str(turn.message.message_id)
+
+
 class Delivery:
     def __init__(self, journal: Journal, stickers: Stickers, album: Album) -> None:
         self._journal = journal
@@ -42,6 +48,7 @@ class Delivery:
         if turn is None:
             return reply.text or raw
         turn.done = True
+        _quote(turn)
         chat_id = turn.message.chat_id
         index = self._stickers.pick(chat_id, reply.sticker, only=not reply.blocks)
         self._side_effects(turn, reply.reaction, index)
@@ -83,7 +90,7 @@ class Delivery:
             blocks.pop(0)
             anchor = None
             # The first block already quotes the question.
-            turn.event.reply_anchor_override = ""
+            (turn.opener or turn.event).reply_anchor_override = ""
         return "\n\n".join(blocks)
 
     async def _send(self, turn: Turn, text: str, anchor: str | None) -> bool:

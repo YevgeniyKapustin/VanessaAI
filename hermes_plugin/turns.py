@@ -7,12 +7,14 @@ event. This registry keeps the event, the live adapter and the sender.
 from __future__ import annotations
 
 import asyncio
+import re
 import sys
 from collections import OrderedDict
 from dataclasses import dataclass
 from types import ModuleType
 from typing import Any
 
+from gateway import session_context
 from gateway.session_context import get_session_env
 
 from .inbound import Inbound
@@ -22,6 +24,10 @@ _MAX_SESSIONS = 2048
 _SHELF = "vanessa_turns"
 TELEGRAM = "telegram"
 SUBAGENT = "subagent"
+# Hermes puts this above every message it hands over late.
+_LATE_ID = re.compile(
+    r'^Gateway message origin .*\n\{.*?"message_id": "(\d+)"', re.MULTILINE
+)
 
 
 @dataclass(slots=True)
@@ -32,10 +38,12 @@ class Turn:
     loop: asyncio.AbstractEventLoop
     # She said «гляну» already.
     acked: bool = False
-    # Answered already: what comes next is the result of background work.
+    # Answered already: no «гляну» any more.
     done: bool = False
     # Her reaction is on this message; Telegram keeps only one.
     reacted: bool = False
+    # A message that came during another answer: the event of that first one.
+    opener: Any = None
 
 
 type _Open = OrderedDict[tuple[int, int | None], Turn]
@@ -62,7 +70,42 @@ class Turns:
             self._turns.popitem(last=False)
 
     def current(self) -> Turn | None:
-        """The turn whose agent run is calling, from the gateway's context."""
+        """The turn whose agent run is calling; the last one of several."""
+        waiting = self.waiting()
+        return waiting[-1] if waiting else None
+
+    def waiting(self) -> list[Turn]:
+        """The messages this run answers.
+
+        What a person writes while she answers comes as one follow-up run. Its
+        context still names the first message, only its event knows the others.
+        """
+        opener = self._opener()
+        if opener is None:
+            return []
+        return self._late(opener, _running_event()) or [opener]
+
+    def _late(self, opener: Turn, event: Any) -> list[Turn]:
+        if event is None or event.internal:
+            return []
+        own_id = _number(event.message_id)
+        ids = [own_id] if own_id else map(int, _LATE_ID.findall(event.text or ""))
+        chat_id, sender_id = opener.message.chat_id, opener.message.sender_id
+        found = [self._turns.get((chat_id, number)) for number in ids]
+        late = [
+            turn
+            for turn in found
+            if turn is not None
+            and turn is not opener
+            # Anybody can type such a header with the number of the owner's message.
+            and (own_id or turn.message.sender_id == sender_id)
+        ]
+        for turn in late:
+            turn.opener = opener.event
+        return late
+
+    def _opener(self) -> Turn | None:
+        """The turn named by the gateway's context."""
         if get_session_env("HERMES_SESSION_PLATFORM") != TELEGRAM:
             return None
         chat_id = _number(get_session_env("HERMES_SESSION_CHAT_ID"))
@@ -103,6 +146,16 @@ class Turns:
         return _number(get_session_env("HERMES_SESSION_USER_ID")) or 0
 
 
-def _number(value: str) -> int | None:
+def _running_event() -> Any:
+    bound = getattr(session_context, "_SESSION_TURN_EVENT", None)
+    return bound.get() if bound is not None else None
+
+
+def is_background_result() -> bool:
+    """Work she handed over reports back; nobody wrote to her."""
+    return bool(getattr(_running_event(), "internal", False))
+
+
+def _number(value: str | None) -> int | None:
     text = (value or "").strip()
     return int(text) if text.lstrip("-").isdigit() else None

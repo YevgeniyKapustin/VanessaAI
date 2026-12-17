@@ -47,7 +47,7 @@ class Heart:
     def on_connect(self, application: Any, adapter: Any) -> None:
         """Runs on the gateway loop at every Telegram connect."""
         self._adapter = adapter
-        open_groups(adapter, self._journal.groups())
+        self._open_groups()
         from telegram.ext import MessageReactionHandler
 
         self._outbox.connect(application.bot)
@@ -70,7 +70,11 @@ class Heart:
 
     async def _keep_groups_open(self) -> None:
         """Hermes forgets them when it reads an edited config again."""
-        open_groups(self._adapter, self._journal.groups())
+        self._open_groups()
+
+    def _open_groups(self) -> None:
+        opened = open_groups(self._adapter, self._journal.enabled_groups())
+        self._journal.set_configured_groups(opened)
 
     async def _hide_group_menu(self) -> None:
         """Hermes lists its own commands in every chat; groups don't need them."""

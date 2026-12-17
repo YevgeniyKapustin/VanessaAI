@@ -102,8 +102,8 @@ def use_owner_chat_as_home(owner_ids: Iterable[int]) -> None:
         os.environ.setdefault(_HOME_ENV, str(owner))
 
 
-def open_groups(adapter: Any, chat_ids: Iterable[int]) -> None:
-    """Let every member of these groups reach the gate.
+def open_groups(adapter: Any, chat_ids: Iterable[int]) -> set[int]:
+    """Let every member of these groups reach the gate; returns all open groups.
 
     Only the live adapter changes, on purpose. The config file would keep a
     group open after the plugin is gone, with nobody left to stop a guest from
@@ -121,3 +121,5 @@ def open_groups(adapter: Any, chat_ids: Iterable[int]) -> None:
     # Hermes drops a message that tags another bot before any plugin sees it.
     # She keeps quiet there by her own gate, but the talk belongs in her journal.
     extra.setdefault(_EXCLUSIVE_KEY, False)
+    everything = {str(item) for item in (*known, *added)}
+    return {int(item) for item in everything if item.lstrip("-").isdigit()}

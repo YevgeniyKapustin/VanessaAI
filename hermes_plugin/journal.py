@@ -25,6 +25,7 @@ _TALK = ("user", "assistant")
 class Journal:
     def __init__(self, db: Database) -> None:
         self._db = db
+        self._configured: set[int] = set()
 
     def add_user(self, message: Inbound) -> None:
         self._insert(
@@ -91,8 +92,16 @@ class Journal:
     def enable_group(self, chat_id: int, title: str) -> None:
         self._db.write("INSERT OR REPLACE INTO groups VALUES (?, ?)", chat_id, title)
 
-    def groups(self) -> dict[int, str]:
+    def enabled_groups(self) -> dict[int, str]:
+        """On since the owner's first word there."""
         return dict(self._db.rows("SELECT chat_id, title FROM groups"))
+
+    def set_configured_groups(self, chat_ids: set[int]) -> None:
+        """Opened in the Hermes config. Not stored: closed there is closed here."""
+        self._configured = chat_ids
+
+    def groups(self) -> dict[int, str]:
+        return dict.fromkeys(self._configured, "") | self.enabled_groups()
 
     def _select(
         self, chat_id: int, limit: int, roles: tuple[str, ...]

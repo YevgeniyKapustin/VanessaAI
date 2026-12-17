@@ -46,10 +46,7 @@ def soft_prefilter(
     )
     for verdict in (
         prefilter_addressed(
-            text,
-            directly_addressed=directly_addressed,
-            reply_to_bot=context.reply_to_bot,
-            intent=context.intent,
+            directly_addressed=directly_addressed, intent=context.intent
         ),
         prefilter_continuation(
             text,

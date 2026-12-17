@@ -12,26 +12,18 @@ from ....decision.gate.eligibility.eligibility_types import (
 from ....decision.gate.expectation.reply_expectation import (
     is_conversation_closure,
     is_unsolicited_remark,
-    mention_warrants_reply,
 )
 from ....decision.protocols import NoiseFilterProtocol
 
 
 def prefilter_addressed(
-    text: str,
     *,
     directly_addressed: bool,
-    reply_to_bot: bool,
     intent: IntentResult,
 ) -> PrefilterVerdict | None:
+    """With her name in it only the classifier may say that it is side talk."""
     if not (directly_addressed or intent.mentions_bot):
         return None
-    if not mention_warrants_reply(
-        text,
-        should_reply=None,
-        reply_to_bot=reply_to_bot,
-    ):
-        return _drop("side_talk")
     return _allow("direct_address" if directly_addressed else "bot_name")
 
 

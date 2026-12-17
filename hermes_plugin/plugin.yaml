@@ -29,7 +29,7 @@ config_schema:
   owner_names:
     type: list
     default: []
-    description: Имена хозяина в чате, чтобы узнавать вопросы агентов к нему.
+    description: Имена хозяина. Так она его называет и узнаёт вопросы агентов к нему.
   bot_names:
     type: list
     default: []

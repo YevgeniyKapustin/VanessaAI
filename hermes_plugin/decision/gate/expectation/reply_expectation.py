@@ -29,6 +29,8 @@ def is_conversation_closure(text: str) -> bool:
     normalized = text.strip()
     if not normalized:
         return True
+    if "?" in normalized:
+        return False
     return bool(CLOSURE_RE.search(normalized))
 
 

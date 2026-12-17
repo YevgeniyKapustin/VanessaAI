@@ -7,7 +7,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from ..config.settings import settings
+
 _DIR = Path(__file__).parent
+_UNNAMED_OWNER = "the person who installed you"
 _STOCK_OPENING = "You are Hermes Agent"
 # Hermes asks its model to greet the first person ever and to mention /help.
 _INTRO = re.compile(
@@ -15,11 +18,19 @@ _INTRO = re.compile(
 )
 
 
-@lru_cache(maxsize=4)
 def identity(
     sticker_tags: str, manual: str = "", work_rules: str = "", *, chat: bool
 ) -> str:
+    owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
+    return _identity(owner, sticker_tags, manual, work_rules, chat=chat)
+
+
+@lru_cache(maxsize=4)
+def _identity(
+    owner: str, sticker_tags: str, manual: str, work_rules: str, *, chat: bool
+) -> str:
     persona = (_DIR / "persona.md").read_text(encoding="utf-8").strip()
+    persona = persona.replace("{owner}", owner)
     if not chat:
         return persona
     rules = (_DIR / "chat.md").read_text(encoding="utf-8").strip()

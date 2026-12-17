@@ -37,6 +37,8 @@ _QUIET: dict[str, Any] = {
 _STOCK: dict[str, Any] = {
     "display.busy_input_mode": "interrupt",
     "display.busy_ack_enabled": True,
+    "gateway.bot_loop_guard.bot_replies_expect_reply": False,
+    "gateway.bot_loop_guard.max_hops": 4,
 }
 
 

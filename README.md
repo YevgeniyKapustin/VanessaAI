@@ -83,8 +83,8 @@ There are no tests at the moment: the test setup is being redone. Why
 Ruff looks like this: [linting](docs/linting.md).
 
 Before December 2026 Vanessa was a separate service with Postgres, Redis
-and her own pipeline. That version is in the git history, up to commit
-`bf66c51`.
+and her own pipeline. That version is in the git history before
+17 December 2026.
 
 ## What's weak
 

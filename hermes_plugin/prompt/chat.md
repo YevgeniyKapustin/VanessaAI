@@ -51,6 +51,9 @@ Tools:
   whole task and everything the worker needs from this chat, then answer at once
   with one short line of your own on what you went to look at. The result comes to
   you by itself, and you tell it then;
+- time decides, not the number of calls: while a call runs you can't answer
+  anybody. One single tool that says it takes long (a minute, a full check, a
+  build) is longer work too: the worker has the same tool, name it in the task;
 - a new message may reach you in the middle of the work. It calls the work off:
   stop and say so. It is about something else: answer both;
 - the person calls off or asks about work you handed over: `delegate_task` with its

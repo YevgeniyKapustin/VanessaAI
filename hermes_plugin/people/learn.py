@@ -77,7 +77,7 @@ class Learner:
             return
         self._busy.add(chat_id)
         try:
-            await self._learn(talk[-_MAX_TRANSCRIPT:])
+            await self._learn(chat_id, talk[-_MAX_TRANSCRIPT:])
         except Exception:
             # The mark still moves: a bad batch must not be paid for again.
             logger.warning("learning pass failed: chat=%s", chat_id, exc_info=True)
@@ -85,7 +85,7 @@ class Learner:
             self._db.set_mark(mark, newest)
             self._busy.discard(chat_id)
 
-    async def _learn(self, talk: list[ContextMessage]) -> None:
+    async def _learn(self, chat_id: int, talk: list[ContextMessage]) -> None:
         humans = {
             item.sender_telegram_id
             for item in talk
@@ -93,7 +93,7 @@ class Learner:
             and item.sender_telegram_id
             and not (item.sender_name or "").startswith("[бот ")
         }
-        cards = "\n".join(self._card(user_id) for user_id in sorted(humans))
+        cards = "\n".join(self._card(user_id, chat_id) for user_id in sorted(humans))
         prompt = (
             _template()
             .replace("{cards}", cards)
@@ -101,24 +101,28 @@ class Learner:
         )
         data = _parse(await self._ask(prompt, purpose="learn"))
         for item in _dicts(data.get("people")):
-            self._apply_person(item, humans)
+            self._apply_person(item, humans, chat_id)
         for item in _dicts(data.get("notes")):
             self._archive.add(
                 str(item.get("kind") or ""),
                 str(item.get("text") or ""),
+                chat_id=chat_id,
                 title=str(item.get("title") or ""),
             )
 
-    def _card(self, user_id: int) -> str:
+    def _card(self, user_id: int, chat_id: int) -> str:
         person = self._archive.person(user_id)
         if person is None:
             return f"- id:{user_id}"
-        facts = "; ".join(note.body for note in self._archive.facts(user_id, 15))
+        known = self._archive.facts(user_id, chat_id, 15)
+        facts = "; ".join(note.body for note in known)
         return (
             f"- {person.name} (id:{user_id}). {person.portrait} Known: {facts or '—'}"
         )
 
-    def _apply_person(self, item: dict[str, Any], humans: set[int | None]) -> None:
+    def _apply_person(
+        self, item: dict[str, Any], humans: set[int | None], chat_id: int
+    ) -> None:
         raw_id = str(item.get("id") or "")
         user_id = int(raw_id) if raw_id.isdigit() else None
         if user_id is None or user_id not in humans:
@@ -134,4 +138,4 @@ class Learner:
         for kind, key in (("fact", "facts"), ("quote", "quotes")):
             values = item.get(key)
             for text in values if isinstance(values, list) else ():
-                self._archive.add(kind, str(text), user_id=user_id)
+                self._archive.add(kind, str(text), chat_id=chat_id, user_id=user_id)

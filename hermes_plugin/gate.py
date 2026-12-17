@@ -18,6 +18,7 @@ from .decision import DecisionAction
 from .decision.context import DecisionContext
 from .decision.gate.eligibility.user_ignore import apply_owner_ignore_command
 from .gate_parts import build_parts
+from .ignored import IgnoreList
 from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
@@ -38,11 +39,15 @@ def _silent(reason: str) -> Verdict:
 
 class Gate:
     def __init__(
-        self, journal: Journal, archive: Archive, completer: LLMChatCompleter
+        self,
+        journal: Journal,
+        archive: Archive,
+        completer: LLMChatCompleter,
+        ignored: IgnoreList,
     ) -> None:
         self._archive = archive
         self._journal = journal
-        self._parts = build_parts(completer)
+        self._parts = build_parts(completer, ignored)
 
     async def judge(self, message: Inbound) -> Verdict:
         """Record the message, then decide. Only a reply verdict reaches Hermes."""

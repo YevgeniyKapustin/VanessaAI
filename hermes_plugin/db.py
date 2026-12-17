@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS notes (
     kind TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL,
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    chat_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS notes_user ON notes (user_id, kind);
 CREATE TABLE IF NOT EXISTS posts (
@@ -50,7 +51,17 @@ CREATE TABLE IF NOT EXISTS posts (
     next_run REAL NOT NULL,
     created_by INTEGER
 );
+CREATE TABLE IF NOT EXISTS ignored (
+    chat_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (chat_id, user_id)
+);
 """
+
+
+def _upgrade(connection: sqlite3.Connection) -> None:
+    """Databases made before notes had a chat: an old note keeps an unknown one."""
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
+    if "chat_id" not in columns:
+        connection.execute("ALTER TABLE notes ADD COLUMN chat_id INTEGER")
 
 
 class Database:
@@ -61,6 +72,7 @@ class Database:
         self._lock = threading.Lock()
         with self._lock:
             connection.executescript(_SCHEMA)
+            _upgrade(connection)
             connection.commit()
 
     def rows(self, sql: str, *params: Any) -> list[tuple]:

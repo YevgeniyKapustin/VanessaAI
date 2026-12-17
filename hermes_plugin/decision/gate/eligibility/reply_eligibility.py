@@ -25,7 +25,9 @@ from ....decision.gate.eligibility.eligibility_types import (
     _drop,
     prefilter_tag_to_decision_reason,
 )
-from ....decision.gate.eligibility.user_ignore import ChatIgnoreRegistry
+from ....decision.gate.eligibility.ignore_registry_protocol import (
+    ChatIgnoreRegistryProtocol,
+)
 
 __all__ = [
     "HardIgnoreResult",
@@ -41,7 +43,7 @@ class ReplyEligibility:
         intent_detector: IntentDetector,
         trigger_checker: TriggerKeywordChecker,
         noise_filter: NoiseFilter,
-        ignore_registry: ChatIgnoreRegistry,
+        ignore_registry: ChatIgnoreRegistryProtocol,
         *,
         post_reply_listen_count: int = 4,
         post_reply_listen_idle_seconds: float = 0,

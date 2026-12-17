@@ -80,7 +80,7 @@ class Tools:
     def _on_archive(self, turn: Turn, args: dict[str, Any]) -> Any:
         action, text = args.get("action"), str(args.get("text") or "")
         if action == "search":
-            return self._found(text)
+            return self._found(turn, text)
         if action == "add":
             return {"saved": self._remember(turn, text, args)}
         if action == "delete":
@@ -90,9 +90,9 @@ class Tools:
     def _forget(self, turn: Turn, args: dict[str, Any]) -> bool:
         if not is_owner(turn.message.sender_id):
             raise ToolError("only the owner can delete notes")
-        return self._archive.forget(int(args.get("id") or 0))
+        return self._archive.forget(int(args.get("id") or 0), turn.message.chat_id)
 
-    def _found(self, text: str) -> list[dict[str, Any]]:
+    def _found(self, turn: Turn, text: str) -> list[dict[str, Any]]:
         names = {person.user_id: person.name for person in self._archive.people()}
         return [
             {
@@ -102,7 +102,7 @@ class Tools:
                 "title": note.title,
                 "text": note.body,
             }
-            for note in self._archive.search(text)
+            for note in self._archive.search(text, turn.message.chat_id)
         ]
 
     def _remember(self, turn: Turn, text: str, args: dict[str, Any]) -> bool:
@@ -110,7 +110,9 @@ class Tools:
         # A person can only add facts about themselves, not about others.
         about = turn.message.sender_id if kind in ("fact", "quote") else None
         title = str(args.get("title") or "")
-        return self._archive.add(kind, text, user_id=about, title=title)
+        return self._archive.add(
+            kind, text, chat_id=turn.message.chat_id, user_id=about, title=title
+        )
 
     def _on_schedule(self, turn: Turn, args: dict[str, Any]) -> Any:
         chat_id, action = turn.message.chat_id, args.get("action")

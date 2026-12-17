@@ -18,15 +18,15 @@ from .decision import (
 )
 from .decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from .decision.gate.eligibility.reply_eligibility import ReplyEligibility
-from .decision.gate.eligibility.user_ignore import ChatIgnoreRegistry
 from .decision.gate.reaction.reaction_gate import ReactionGate
 from .decision.repeated_loop import LoopRegistry
+from .ignored import IgnoreList
 
 
 @dataclass(frozen=True, slots=True)
 class GateParts:
     intent: IntentDetector
-    ignored: ChatIgnoreRegistry
+    ignored: IgnoreList
     prefilter: PlannerPrefilter
     engine: DecisionEngine
     # String heuristics are trusted only for a message addressed to her:
@@ -37,12 +37,11 @@ class GateParts:
     bots: BotPeerBudget
 
 
-def build_parts(completer: LLMChatCompleter) -> GateParts:
+def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:
     content = get_content()
     intent = IntentDetector(bot_names=get_bot_name_aliases())
     triggers = TriggerKeywordChecker(keywords=get_trigger_keywords())
     noise = NoiseFilter()
-    ignored = ChatIgnoreRegistry()
     eligibility = ReplyEligibility(
         intent,
         triggers,

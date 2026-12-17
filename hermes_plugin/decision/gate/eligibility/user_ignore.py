@@ -20,8 +20,8 @@ _IGNORE_CMD = re.compile(
 
 _UNIGNORE_CMD = re.compile(
     r"\b(?:"
-    r"перестань\s+игнорировать|"
-    r"не\s+игнорируй|"
+    r"(?:перестань|хватит|не\s+надо)\s+игнорировать|"
+    r"не\s+игнор(?:ируй|ь)|"
     r"можешь\s+отвечать"
     r")\b",
     re.IGNORECASE,
@@ -107,10 +107,11 @@ def _is_owner_sender(owner_id: int, sender_id: int) -> bool:
 
 
 def _ignore_or_unignore(text: str) -> bool | None:
-    if is_ignore_user_command(text):
-        return True
+    # «не игнорируй» contains «игнорируй», so the negation is checked first.
     if is_unignore_user_command(text):
         return False
+    if is_ignore_user_command(text):
+        return True
     return None
 
 

@@ -1,4 +1,8 @@
-"""Cards of people plus chat notes: memes, events, recommendations, quotes."""
+"""Cards of people plus chat notes: memes, events, recommendations, quotes.
+
+A note belongs to the chat it was made in and is not seen from another one. The
+owner's private chat sees them all, also old notes whose chat is unknown.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +21,7 @@ _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400
 _WORD = re.compile(r"\w{3,}")
+_NOTE = "id, user_id, kind, title, body"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +40,11 @@ class Note:
     kind: str
     title: str
     body: str
+
+
+def _visible(chat_id: int) -> tuple[str, tuple[int, ...]]:
+    """The SQL condition, with its values, for the notes a chat may see."""
+    return ("1", ()) if is_owner(chat_id) else ("chat_id = ?", (chat_id,))
 
 
 def _person(row: tuple) -> Person:
@@ -85,53 +95,70 @@ class Archive:
         )
 
     def add(
-        self, kind: str, body: str, *, user_id: int | None = None, title: str = ""
+        self,
+        kind: str,
+        body: str,
+        *,
+        chat_id: int,
+        user_id: int | None = None,
+        title: str = "",
     ) -> bool:
         """False when the note is empty, of an unknown kind or already known."""
         text = " ".join(body.split())[:_BODY_LIMIT]
         if not text or kind not in KINDS:
             return False
         known = self._db.rows(
-            "SELECT 1 FROM notes WHERE body = ? AND user_id IS ?", text, user_id
+            "SELECT 1 FROM notes WHERE body = ? AND user_id IS ? AND chat_id = ?",
+            text,
+            user_id,
+            chat_id,
         )
         if known:
             return False
         self._db.write(
-            "INSERT INTO notes (user_id, kind, title, body, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO notes (user_id, kind, title, body, created_at, chat_id) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             user_id,
             kind,
             title.strip()[:120],
             text,
             time.time(),
+            chat_id,
         )
         limit = _MAX_FACTS if user_id is not None else _MAX_NOTES
         self._db.write(
-            "DELETE FROM notes WHERE user_id IS ? AND id <= (SELECT id FROM notes "
-            "WHERE user_id IS ? ORDER BY id DESC LIMIT 1 OFFSET ?)",
+            "DELETE FROM notes WHERE user_id IS ?1 AND chat_id = ?2 AND id <= ("
+            "SELECT id FROM notes WHERE user_id IS ?1 AND chat_id = ?2 "
+            "ORDER BY id DESC LIMIT 1 OFFSET ?3)",
             user_id,
-            user_id,
+            chat_id,
             limit,
         )
         return True
 
-    def forget(self, note_id: int) -> bool:
-        return self._db.write("DELETE FROM notes WHERE id = ?", note_id) > 0
+    def forget(self, note_id: int, chat_id: int) -> bool:
+        seen, values = _visible(chat_id)
+        sql = f"DELETE FROM notes WHERE id = ? AND {seen}"  # noqa: S608 - constants only
+        return self._db.write(sql, note_id, *values) > 0
 
-    def facts(self, user_id: int, limit: int = 8) -> list[Note]:
+    def facts(self, user_id: int, chat_id: int, limit: int = 8) -> list[Note]:
+        seen, values = _visible(chat_id)
         rows = self._db.rows(
-            "SELECT id, user_id, kind, title, body FROM notes WHERE user_id = ? "
+            f"SELECT {_NOTE} FROM notes WHERE user_id = ? AND {seen} "  # noqa: S608 - constants only
             "ORDER BY id DESC LIMIT ?",
             user_id,
+            *values,
             limit,
         )
         return [Note(*row) for row in reversed(rows)]
 
-    def search(self, query: str, limit: int = 6) -> list[Note]:
+    def search(self, query: str, chat_id: int, limit: int = 6) -> list[Note]:
         """Notes that share the most word stems with the query, best first."""
         stems = {word[:5] for word in _WORD.findall(query.casefold())}
         scored = []
-        for row in self._db.rows("SELECT id, user_id, kind, title, body FROM notes"):
+        seen, values = _visible(chat_id)
+        sql = f"SELECT {_NOTE} FROM notes WHERE {seen}"  # noqa: S608 - constants only
+        for row in self._db.rows(sql, *values):
             words = {
                 word[:5] for word in _WORD.findall(f"{row[3]} {row[4]}".casefold())
             }

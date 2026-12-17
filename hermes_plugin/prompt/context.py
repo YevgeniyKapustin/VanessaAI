@@ -163,24 +163,25 @@ class TurnContext:
             if user_id and (person := self._archive.person(user_id))
         ]
         lines = [
-            self._card(person, full=index < _FULL_CARDS)
+            self._card(person, message.chat_id, full=index < _FULL_CARDS)
             for index, person in enumerate(people[:8])
         ]
         lines += [
             f"- [{note.kind}] {escape(note.title)}: {_clean(note.body)}"
-            for note in self._archive.search(message.text, 5)
+            for note in self._archive.search(message.text, message.chat_id, 5)
             if note.user_id is None
         ]
         if not lines:
             return ""
         return "<your_memory>\n{}\n</your_memory>".format("\n".join(lines))
 
-    def _card(self, person: Person, *, full: bool) -> str:
+    def _card(self, person: Person, chat_id: int, *, full: bool) -> str:
         names = ", ".join((person.name, *person.aliases))
         text = f"- {escape(names)}: {_clean(person.portrait)}"
         if not full:
             return text
-        facts = "; ".join(note.body for note in self._archive.facts(person.user_id))
+        known = self._archive.facts(person.user_id, chat_id)
+        facts = "; ".join(note.body for note in known)
         return f"{text} Facts: {_clean(facts or '—')}{_relation(person)}"
 
 

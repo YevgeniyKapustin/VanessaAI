@@ -37,7 +37,7 @@ class Heart:
         self._outbox = outbox
         self._jobs = jobs
         self._scope = scope
-        self._task: asyncio.Task | None = None
+        self._tasks: list[asyncio.Task] = []
         self._fresh_bot: Any = None
         self._adapter: Any = None
 
@@ -55,18 +55,22 @@ class Heart:
         application.add_handler(
             MessageReactionHandler(self._on_reaction), group=_HANDLER_GROUP
         )
-        if self._task is None or self._task.done():
-            self._task = self._ctx.spawn_task(self._beat(), name="vanessa:heart")
+        if all(task.done() for task in self._tasks):
+            jobs = (self._hide_group_menu, self._keep_groups_open, *self._jobs)
+            self._tasks = [
+                self._ctx.spawn_task(self._beat(job), name="vanessa:heart")
+                for job in jobs
+            ]
 
-    async def _beat(self) -> None:
+    async def _beat(self, job: Job) -> None:
+        """One loop per job: learning takes minutes, a reminder must not wait."""
         while True:
             await asyncio.sleep(_BEAT_SECONDS)
-            for job in (self._hide_group_menu, self._keep_groups_open, *self._jobs):
-                try:
-                    async with self._scope():
-                        await job()
-                except Exception:
-                    logger.exception("background job failed")
+            try:
+                async with self._scope():
+                    await job()
+            except Exception:
+                logger.exception("background job failed")
 
     async def _keep_groups_open(self) -> None:
         """Hermes forgets them when it reads an edited config again."""

@@ -37,25 +37,6 @@ _TARGET_PRONOUN = re.compile(
 )
 
 
-class ChatIgnoreRegistry:
-    def __init__(self) -> None:
-        self._ignored: dict[int, set[int]] = {}
-
-    def ignore(self, chat_id: int, user_id: int) -> None:
-        if user_id <= 0:
-            return
-        self._ignored.setdefault(chat_id, set()).add(user_id)
-
-    def unignore(self, chat_id: int, user_id: int) -> None:
-        if chat_id in self._ignored:
-            self._ignored[chat_id].discard(user_id)
-            if not self._ignored[chat_id]:
-                del self._ignored[chat_id]
-
-    def is_ignored(self, chat_id: int, user_id: int) -> bool:
-        return user_id in self._ignored.get(chat_id, set())
-
-
 def is_owner_directed_command(text: str) -> bool:
     return text_mentions_bot_name(text, get_bot_name_aliases())
 

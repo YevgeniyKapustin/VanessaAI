@@ -11,10 +11,8 @@ from ....decision.gate.eligibility.reply_eligibility import (
     ReplyEligibility,
     prefilter_tag_to_decision_reason,
 )
-from ....decision.gate.eligibility.user_ignore import ChatIgnoreRegistry
 
 __all__ = [
-    "ChatIgnoreRegistry",
     "ChatIgnoreRegistryProtocol",
     "HardIgnoreResult",
     "PlannerPrefilter",

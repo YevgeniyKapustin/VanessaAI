@@ -64,7 +64,6 @@ def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:
         noise_filter=noise,
         reply_eligibility=eligibility,
         block_consecutive_replies=content.decision.block_consecutive_replies,
-        ignore_registry=ignored,
     )
     return GateParts(
         intent=intent,

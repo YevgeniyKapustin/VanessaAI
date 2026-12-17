@@ -59,8 +59,8 @@ class Settings:
     decision_annoyance_ignore_threshold: float = 0.6
     decision_low_attitude_trust_threshold: float = 25.0
     decision_low_attitude_sympathy_threshold: float = -0.3
-    decision_bot_peer_max_in_row: int = 3
-    decision_bot_peer_cooldown_seconds: float = 10.0
+    decision_bot_peer_max_in_row: int = 0
+    decision_bot_peer_cooldown_seconds: float = 0.0
     decision_bot_peer_max_per_hour: int = 20
 
 

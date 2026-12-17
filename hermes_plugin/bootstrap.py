@@ -28,6 +28,10 @@ _QUIET: dict[str, Any] = {
     # A new message reaches the running work, the stock mode would replace it.
     "display.busy_input_mode": "steer",
     "display.busy_ack_enabled": False,
+    # Bots are part of her chats: an exchange with one does not end at her first
+    # reply. The hourly cap of her own gate stops an endless loop.
+    "gateway.bot_loop_guard.bot_replies_expect_reply": True,
+    "gateway.bot_loop_guard.max_hops": 20,
 }
 # Written by the Hermes installer, so not somebody's choice.
 _STOCK: dict[str, Any] = {

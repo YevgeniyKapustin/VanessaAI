@@ -1,0 +1,73 @@
+# Pack positions, not file ids: an id works only for the bot that read it.
+pack: VanessaBot
+# At most one sticker per this many answers in a chat.
+min_messages_between: 3
+probability: 0.6
+stickers:
+  love:
+    index: 0
+    probability: 0.8
+    description: 'тепло и одобрение, «согласна / спасибо»'
+  greeting:
+    index: 1
+    probability: 0.6
+    description: 'машет рукой — только приветствие («привет», «здарова», «хай»)'
+  farewell:
+    index: 2
+    probability: 0.6
+    description: 'машет рукой — только прощание («пока», «бывай», «до связи»)'
+  delight:
+    index: 3
+    probability: 0.75
+    description: 'восторг, радость'
+  irritation:
+    index: 4
+    probability: 0.5
+    description: 'раздражение, «горит», выдох под нагрузкой'
+  thinking:
+    index: 5
+    probability: 0.4
+    description: 'задумчивость, раздумья'
+  embarrassment:
+    index: 6
+    probability: 0.6
+    description: 'смущение, «ладно, виновата»'
+  bemused:
+    index: 7
+    probability: 0.5
+    description: 'сказали что-то странное, но ты всё равно отвечаешь — нейтрально-озадаченная реакция'
+  tease:
+    index: 8
+    probability: 0.6
+    description: 'ироничная ухмылка, лёгкий флирт, подкол'
+  weary:
+    index: 9
+    probability: 0.4
+    description: 'собеседник утомляет ерундой или повторными просьбами — устала, не впечатлена'
+aliases:
+  angry: irritation
+  upset: irritation
+  annoyed: irritation
+  facepalm: irritation
+  happy: delight
+  lol: delight
+  laugh: delight
+  haha: delight
+  hooray: delight
+  bye: farewell
+  bye_bye: farewell
+  hi: greeting
+  hello: greeting
+  hey: greeting
+  thanks: love
+  thx: love
+  thank_you: love
+  sorry: embarrassment
+  confused: bemused
+  shrug: thinking
+  unsure: thinking
+  hmm: thinking
+  smirk: tease
+  flirty: tease
+  tired: weary
+  bored: weary

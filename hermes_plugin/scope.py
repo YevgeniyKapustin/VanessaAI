@@ -1,0 +1,35 @@
+"""What Hermes binds for a chat turn and the plugin must bind for its own work."""
+
+from __future__ import annotations
+
+import contextlib
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def profile_scope(home: Path) -> Any:
+    """Whose keys a background job uses; without it Hermes refuses them.
+
+    Only a gateway that serves several profiles asks for that, and this is the
+    stock mode of a fresh install.
+    """
+    from agent.secret_scope import is_multiplex_active
+
+    if not is_multiplex_active():
+        return contextlib.nullcontext()
+    from gateway.run import _async_profile_runtime_scope
+
+    return _async_profile_runtime_scope(home)
+
+
+def settle_gates(adapter: Any) -> None:
+    """Let Hermes read an edited config now, not at the next message.
+
+    That reading drops every group that is not in the file, so it must come
+    before the groups are opened, not after.
+    """
+    module = sys.modules.get(type(adapter).__module__)
+    refresh = getattr(module, "refresh_telegram_gates", None)
+    if refresh is not None:
+        refresh(adapter)

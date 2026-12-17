@@ -1,0 +1,170 @@
+"""Vanessa's own tools. Who may call which one is decided in ``policy``."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+from .config.owners import is_owner
+from .config.settings import settings
+from .journal import Journal
+from .outbox import Outbox
+from .people import Archive
+from .proxy import is_proxy_question
+from .schedule import Posts
+from .schedule.posts import ScheduleError
+from .tool_schemas import SCHEMAS, VPN_SCHEMA
+from .turns import Turn, Turns
+from .vpn import Lease
+
+logger = logging.getLogger(__name__)
+
+_SEND_TIMEOUT = 20.0
+
+
+class ToolError(ValueError):
+    """Told to the model as the tool result."""
+
+
+class Tools:
+    def __init__(
+        self,
+        turns: Turns,
+        journal: Journal,
+        archive: Archive,
+        posts: Posts,
+        outbox: Outbox,
+        lease: Lease | None = None,
+    ) -> None:
+        self._turns = turns
+        self._journal = journal
+        self._archive = archive
+        self._posts = posts
+        self._outbox = outbox
+        self._lease = lease
+        self.schemas = {**SCHEMAS, **({"vanessa_vpn": VPN_SCHEMA} if lease else {})}
+        self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
+            "vanessa_archive": self._on_archive,
+            "vanessa_schedule": self._on_schedule,
+            "vanessa_post": self._on_post,
+            "vanessa_ask_owner": self._on_ask_owner,
+            "vanessa_vpn": self._on_vpn,
+        }
+
+    def register(self, ctx: Any) -> None:
+        for name, schema in self.schemas.items():
+            ctx.register_tool(
+                name=name,
+                toolset="vanessa",
+                schema={"name": name, **schema},
+                handler=self._wrap(name),
+                default_platforms=("telegram",),
+            )
+
+    def _wrap(self, name: str) -> Callable[..., str]:
+        def run(args: dict[str, Any], **_: Any) -> str:
+            turn = self._turns.current()
+            if turn is None:
+                return json.dumps({"error": "works only in a Telegram chat"})
+            try:
+                result = self._handlers[name](turn, args or {})
+            except ValueError as exc:  # ToolError, ScheduleError, bad numbers
+                result = {"error": str(exc)}
+            return json.dumps(result, ensure_ascii=False)
+
+        return run
+
+    def _on_archive(self, turn: Turn, args: dict[str, Any]) -> Any:
+        action, text = args.get("action"), str(args.get("text") or "")
+        if action == "search":
+            return self._found(text)
+        if action == "add":
+            return {"saved": self._remember(turn, text, args)}
+        if action == "delete":
+            return {"deleted": self._forget(turn, args)}
+        raise ToolError("unknown action")
+
+    def _forget(self, turn: Turn, args: dict[str, Any]) -> bool:
+        if not is_owner(turn.message.sender_id):
+            raise ToolError("only the owner can delete notes")
+        return self._archive.forget(int(args.get("id") or 0))
+
+    def _found(self, text: str) -> list[dict[str, Any]]:
+        names = {person.user_id: person.name for person in self._archive.people()}
+        return [
+            {
+                "id": note.id,
+                "about": names.get(note.user_id, "chat"),
+                "kind": note.kind,
+                "title": note.title,
+                "text": note.body,
+            }
+            for note in self._archive.search(text)
+        ]
+
+    def _remember(self, turn: Turn, text: str, args: dict[str, Any]) -> bool:
+        kind = str(args.get("kind") or "fact")
+        # A person can only add facts about themselves, not about others.
+        about = turn.message.sender_id if kind in ("fact", "quote") else None
+        title = str(args.get("title") or "")
+        return self._archive.add(kind, text, user_id=about, title=title)
+
+    def _on_schedule(self, turn: Turn, args: dict[str, Any]) -> Any:
+        chat_id, action = turn.message.chat_id, args.get("action")
+        if action == "list":
+            return [
+                post.describe(self._posts.zone) for post in self._posts.of_chat(chat_id)
+            ]
+        if action == "cancel":
+            return {"cancelled": self._posts.cancel(chat_id, int(args.get("id") or 0))}
+        if action != "add":
+            raise ScheduleError("unknown action")
+        post = self._posts.add(
+            chat_id,
+            str(args.get("text") or ""),
+            cron=str(args.get("cron") or "").strip(),
+            at=str(args.get("at") or ""),
+            created_by=turn.message.sender_id,
+        )
+        return post.describe(self._posts.zone)
+
+    def _on_post(self, turn: Turn, args: dict[str, Any]) -> Any:
+        chat_id = int(args.get("chat_id") or 0)
+        if chat_id not in self._journal.groups():
+            raise ToolError("unknown chat, use an id from the list of your groups")
+        return {"sent": self._send(turn, chat_id, str(args.get("text") or ""))}
+
+    def _on_ask_owner(self, turn: Turn, args: dict[str, Any]) -> Any:
+        if not is_proxy_question(turn.message):
+            raise ToolError("works only for an agent's question to the owner")
+        title = self._journal.groups().get(turn.message.chat_id) or "чат агентов"
+        question = str(args.get("question") or "").strip()
+        text = f"Вопрос из «{title}» от {turn.message.sender_name}:\n{question}"
+        owners = sorted(settings.owner_ids)
+        return {"sent": bool(question and owners) and self._send(turn, owners[0], text)}
+
+    def _on_vpn(self, _turn: Turn, args: dict[str, Any]) -> Any:
+        if self._lease is None:
+            raise ToolError("no VPN is set up")
+        action = args.get("action")
+        if action == "on":
+            problem = self._lease.switch_on(int(args.get("minutes") or 0))
+            return {"error": problem} if problem else self._lease.status()
+        if action == "off":
+            return {"off": self._lease.switch_off()}
+        return self._lease.status()
+
+    def _send(self, turn: Turn, chat_id: int, text: str) -> bool:
+        if not text.strip():
+            raise ToolError("text is empty")
+        future = asyncio.run_coroutine_threadsafe(
+            self._outbox.send(chat_id, text.strip()), turn.loop
+        )
+        try:
+            return future.result(_SEND_TIMEOUT)
+        except TimeoutError:
+            future.cancel()
+            return False

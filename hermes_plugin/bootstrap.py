@@ -1,0 +1,96 @@
+"""Setup the plugin does itself, so that installing it is the whole setup."""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from hermes_cli.config import read_raw_config, save_config
+
+from .scope import settle_gates
+
+logger = logging.getLogger(__name__)
+
+_GROUPS_KEY = "group_allowed_chats"
+_EXCLUSIVE_KEY = "exclusive_bot_mentions"
+_HOME_ENV = "TELEGRAM_HOME_CHANNEL"
+# Hermes' own service chatter would break both silence and character.
+_QUIET: dict[str, Any] = {
+    "display.platforms.telegram.tool_progress": "off",
+    "display.platforms.telegram.interim_assistant_messages": False,
+    "display.platforms.telegram.long_running_notifications": False,
+    "display.platforms.telegram.busy_ack_detail": False,
+    "display.platforms.telegram.suppress_warning_notifications": True,
+    "onboarding.profile_build": "off",
+    # A new message reaches the running work, the stock mode would replace it.
+    "display.busy_input_mode": "steer",
+    "display.busy_ack_enabled": False,
+}
+# Written by the Hermes installer, so not somebody's choice.
+_STOCK: dict[str, Any] = {
+    "display.busy_input_mode": "interrupt",
+    "display.busy_ack_enabled": True,
+}
+
+
+def _lookup(config: Any, path: list[str]) -> Any:
+    for key in path:
+        config = config.get(key) if isinstance(config, dict) else None
+    return config
+
+
+def _nested(path: list[str], value: Any) -> dict[str, Any]:
+    for key in reversed(path):
+        value = {key: value}
+    return value
+
+
+def quiet_hermes() -> None:
+    """Written once, before the gateway connects; user values stay."""
+    config = read_raw_config()
+    for dotted, value in _QUIET.items():
+        path = dotted.split(".")
+        if _lookup(config, path) in (None, _STOCK.get(dotted)):
+            save_config(_nested(path, value), merge_existing=True)
+            logger.info("set %s=%s", dotted, value)
+
+
+def read_rules(path: str) -> str:
+    if not path:
+        return ""
+    try:
+        return Path(path).expanduser().read_text(encoding="utf-8").strip()
+    except OSError:
+        logger.warning("work rules are not readable: %s", path)
+        return ""
+
+
+def use_owner_chat_as_home(owner_ids: Iterable[int]) -> None:
+    """Cron results go to the owner, and no «set a home channel» notice in groups."""
+    owner = next(iter(sorted(owner_ids)), None)
+    if owner is not None:
+        os.environ.setdefault(_HOME_ENV, str(owner))
+
+
+def open_groups(adapter: Any, chat_ids: Iterable[int]) -> None:
+    """Let every member of these groups reach the gate.
+
+    Only the live adapter changes, on purpose. The config file would keep a
+    group open after the plugin is gone, with nobody left to stop a guest from
+    running commands. The process environment is not read for a profile.
+    """
+    settle_gates(adapter)
+    extra = adapter.config.extra
+    known = extra.get(_GROUPS_KEY) or []
+    if isinstance(known, str):
+        known = [item.strip() for item in known.split(",") if item.strip()]
+    added = [str(item) for item in chat_ids if str(item) not in map(str, known)]
+    if added:
+        extra[_GROUPS_KEY] = [*known, *added]
+        logger.info("groups enabled: %s", added)
+    # Hermes drops a message that tags another bot before any plugin sees it.
+    # She keeps quiet there by her own gate, but the talk belongs in her journal.
+    extra.setdefault(_EXCLUSIVE_KEY, False)

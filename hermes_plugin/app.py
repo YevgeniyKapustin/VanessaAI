@@ -1,0 +1,182 @@
+"""Hermes hooks of the plugin. Every failure in the gate means silence."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import Any
+
+from .ack import Ack
+from .bootstrap import open_groups
+from .config.owners import is_owner
+from .delivery import Delivery
+from .files import for_guest
+from .gate import Gate
+from .humor.stickers import Stickers
+from .inbound import BotIdentity, Inbound, from_event
+from .journal import Journal
+from .photos import Album
+from .policy import called_names, check_tool, full_access, hide_tools
+from .prompt import (
+    TurnContext,
+    apply_identity,
+    identity,
+    with_rules,
+    without_intro,
+)
+from .reply import parse
+from .turns import SUBAGENT, TELEGRAM, Turn, Turns
+from .vpn import Lease
+
+logger = logging.getLogger(__name__)
+
+_SKIP = {"action": "skip"}
+
+
+class Vanessa:
+    def __init__(
+        self,
+        turns: Turns,
+        journal: Journal,
+        gate: Gate,
+        context: TurnContext,
+        album: Album,
+        manual: str = "",
+        lease: Lease | None = None,
+        work_rules: str = "",
+    ) -> None:
+        self._turns = turns
+        self._journal = journal
+        self._gate = gate
+        self._context = context
+        self._album = album
+        self._manual = manual
+        self._lease = lease
+        self._work_rules = work_rules
+        self._ack = Ack(journal)
+        self._stickers = Stickers()
+        self._delivery = Delivery(journal, self._stickers, album)
+
+    def register(self, ctx: Any) -> None:
+        ctx.register_hook("pre_gateway_dispatch", self.on_message)
+        ctx.register_hook("pre_llm_call", self.on_turn_start)
+        ctx.register_hook("pre_tool_call", self.on_tool)
+        ctx.register_hook("post_tool_call", self.on_tool_done)
+        ctx.register_hook("transform_llm_output", self.on_reply, hold_stream=True)
+        ctx.register_middleware("llm_request", self.on_request)
+
+    async def on_message(self, event: Any, gateway: Any, **_: Any) -> dict | None:
+        """``pre_gateway_dispatch``: the only place where silence is decided."""
+        if event.source.platform.value != TELEGRAM:
+            return None
+        try:
+            return await self._admit(event, gateway)
+        except Exception:
+            # Without this Hermes would treat the failed hook as "answer".
+            logger.exception("gate failed, staying silent")
+            return {**_SKIP, "reason": "gate_error"}
+
+    async def _admit(self, event: Any, gateway: Any) -> dict | None:
+        bot = event.raw_message.get_bot()
+        message = from_event(event, BotIdentity(bot.id, bot.username or ""))
+        if message is None:
+            return {**_SKIP, "reason": "no_sender"}
+        if not message.is_edit:
+            self._album.add(message, event)
+        verdict = await self._gate.judge(message)
+        logger.info(
+            "gate: reply=%s reason=%s chat=%s message=%s",
+            verdict.reply,
+            verdict.reason,
+            message.chat_id,
+            message.message_id,
+        )
+        if not verdict.reply:
+            return {**_SKIP, "reason": verdict.reason}
+        adapter = gateway.adapters[event.source.platform]
+        self._enable_group(message, event.source.chat_name, adapter)
+        self._album.show(message.chat_id, event)
+        # She may still choose silence after reading the context.
+        event.reply_expected = False
+        self._turns.open(Turn(message, event, adapter, asyncio.get_running_loop()))
+        return None
+
+    def _enable_group(self, message: Inbound, title: str | None, adapter: Any) -> None:
+        """A group is on from the owner's first word to her in it."""
+        if not message.private and is_owner(message.sender_id):
+            self._journal.enable_group(message.chat_id, title or "")
+            open_groups(adapter, [message.chat_id])
+
+    def on_turn_start(
+        self, session_id: str = "", platform: str = "", sender_id: str = "", **_: Any
+    ) -> dict | None:
+        """``pre_llm_call``: the talk she did not answer, people, the time."""
+        if platform != TELEGRAM:
+            return None
+        self._turns.bind_sender(session_id, sender_id)
+        turn = self._turns.current()
+        if turn is None:
+            return None
+        return {"context": self._context.build(turn.message, follow_up=turn.done)}
+
+    def on_tool(
+        self,
+        tool_name: str = "",
+        args: Any = None,
+        session_id: str = "",
+        tool_call_id: str = "",
+        **_: Any,
+    ) -> dict | None:
+        """``pre_tool_call``: no owner's tools for guests, a VPN for work tools."""
+        refused = check_tool(self._turns, tool_name, session_id, args)
+        if refused:
+            return refused
+        names = called_names(tool_name, args)
+        self._ack.on_tool(self._turns.current(), names)
+        if self._lease is None:
+            return None
+        problem = self._lease.before_tool(names, args, tool_call_id)
+        return {"action": "block", "message": problem} if problem else None
+
+    def on_tool_done(self, tool_call_id: str = "", **_: Any) -> None:
+        """``post_tool_call``: the VPN may close once nothing uses it."""
+        if self._lease is not None:
+            self._lease.after_tool(tool_call_id)
+
+    def on_request(
+        self,
+        request: dict[str, Any],
+        platform: str = "",
+        session_id: str = "",
+        **_: Any,
+    ) -> dict[str, Any]:
+        """``llm_request`` middleware: her identity opens the system prompt."""
+        if platform == SUBAGENT:
+            # It works for her and reports to her: the rules, not the character.
+            return {
+                "request": with_rules(request, self._work_rules),
+                "source": "vanessa",
+            }
+        chat = platform == TELEGRAM
+        sender = self._turns.sender(session_id) if chat else None
+        work = self._work_rules if full_access(sender) else ""
+        block = identity(self._stickers.tags(), self._manual, work, chat=chat)
+        request = apply_identity(request, block)
+        if chat:
+            request = hide_tools(self._turns, session_id, without_intro(request))
+        return {"request": request, "source": "vanessa"}
+
+    def on_reply(
+        self, response_text: str = "", platform: str = "", **_: Any
+    ) -> str | None:
+        """``transform_llm_output``: blocks, reactions and stickers."""
+        if platform != TELEGRAM:
+            return None
+        turn = self._turns.current()
+        if turn is None or not full_access(turn.message.sender_id):
+            response_text = for_guest(response_text)
+        try:
+            return self._delivery.deliver(turn, response_text)
+        except Exception:
+            logger.exception("delivery failed, sending the answer in one piece")
+            return parse(response_text).text or response_text

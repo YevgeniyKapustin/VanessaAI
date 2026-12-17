@@ -1,7 +1,5 @@
 .env
 .env.*
-!.env.example
-!.env.defaults
 .ssh/
 *.pem
 *.key
@@ -9,13 +7,10 @@ id_rsa
 id_rsa.pub
 secrets.env
 *.secrets.yaml
-deploy/k8s/secrets.env
 
 plans/
 data/
 /knowledge/
-result.json
-scripts/result.json
 logs/
 *.log
 tmp/

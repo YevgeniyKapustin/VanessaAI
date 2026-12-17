@@ -1,63 +1,18 @@
 [tool.poetry]
 name = "vanessa"
 version = "0.1.0"
-description = "Telegram bot Vanessa with DeepSeek"
+description = "Vanessa, a Hermes Agent plugin for Telegram group chats"
 authors = ["Vanessa Team"]
-packages = [
-  { include = "vanessa" },
-  { include = "services" },
-]
+package-mode = false
 requires-poetry = "==2.1.1"
 
+# Hermes itself brings everything the plugin imports at run time.
 [tool.poetry.dependencies]
 python = ">=3.12,<3.15"
-fastapi = ">=0.115.0"
-uvicorn = { version = ">=0.32.0", extras = ["standard"] }
-aiogram = ">=3.31.0"
-sqlalchemy = { version = ">=2.0.36", extras = ["asyncio"] }
-asyncpg = ">=0.30.0"
-alembic = ">=1.14.0"
-# Async message broker for cross-service transport (Redis Streams).
-redis = ">=5.0"
-anthropic = ">=0.40.0"
-openai = ">=1.0.0"
-# Model Context Protocol — servers (FastMCP) + client (streamable HTTP / stdio).
-# Pinned to 1.x: aiogram 3.x requires pydantic <2.12, while mcp 2.x requires
-# pydantic >=2.12 — only mcp 1.x coexists with the bot in one environment.
-mcp = ">=1.5.0,<2"
-pydantic-settings = ">=2.6.0"
-httpx = ">=0.28.0"
-python-dotenv = ">=1.0.1"
-pyyaml = ">=6.0.2"
-pymorphy3 = "^2.0.6"
-# Observability
-prometheus-client = ">=0.21.0"
-langfuse = ">=2.50.0"
-elevenlabs = ">=1.0.0"
-python-osc = ">=1.8.0"
-# VRChat presence screen capture (host process).
-numpy = ">=1.26"
 
 [tool.poetry.group.dev.dependencies]
-pytest = ">=8.3.0"
-pytest-asyncio = ">=0.24.0"
-pytest-cov = "^7.1.0"
 ruff = ">=0.16.0,<0.17"  # lint rules: ruff.toml
-# In-memory Redis for broker tests (no server required).
-fakeredis = ">=2.23"
 
 [build-system]
 requires = ["poetry-core>=1.9.0"]
 build-backend = "poetry.core.masonry.api"
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-pythonpath = ["."]
-
-[tool.coverage.run]
-source = ["vanessa", "services"]
-
-[tool.coverage.report]
-show_missing = true
-precision = 0
-fail_under = 90

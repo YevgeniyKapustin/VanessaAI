@@ -1,0 +1,72 @@
+manifest_version: 2
+name: vanessa
+version: 0.1.0
+description: >
+  Ванесса: характер, молчание по умолчанию и правила группового чата поверх
+  Hermes. Отвечает только когда обращаются к ней; инструменты Hermes доступны
+  хозяину, остальным — по списку guest_tools.
+author: Evgeniy Kapustin
+kind: standalone
+provides_hooks:
+  - pre_gateway_dispatch
+  - pre_llm_call
+  - pre_tool_call
+  - post_tool_call
+  - transform_llm_output
+provides_tools:
+  - vanessa_archive
+  - vanessa_schedule
+  - vanessa_post
+  - vanessa_ask_owner
+  - vanessa_vpn
+provides_middleware:
+  - llm_request
+config_schema:
+  owner_ids:
+    type: list
+    default: []
+    description: Telegram ID хозяина. Пусто — берутся из TELEGRAM_ALLOWED_USERS.
+  owner_names:
+    type: list
+    default: []
+    description: Имена хозяина в чате, чтобы узнавать вопросы агентов к нему.
+  bot_names:
+    type: list
+    default: []
+    description: Дополнительные имена и прозвища Ванессы.
+  proxy_chat_ids:
+    type: list
+    default: []
+    description: Чаты, где она отвечает агентам за хозяина.
+  guest_tools:
+    type: list
+    default: [web_search, web_extract, vision_analyze]
+    description: Инструменты Hermes, доступные всем остальным участникам. Можно с маской; "*" — все, включая команды на хосте.
+  proxy_tools:
+    type: list
+    default: []
+    description: Инструменты Hermes, доступные агентам в этих чатах. Можно с маской, например mcp__plane__*.
+  gate_model:
+    type: str
+    default: ""
+    description: Модель классификатора «отвечать или нет». Пусто — основная модель.
+  work_rules:
+    type: str
+    default: ""
+    description: Путь к файлу с правилами для рабочих задач. Видят те, кому доступны все инструменты.
+  timezone:
+    type: str
+    default: ""
+    description: Часовой пояс для напоминаний, например Asia/Tbilisi. Пусто — пояс машины.
+  vpn_profile:
+    type: str
+    default: ""
+    description: Профиль WireGuard для wg-quick (имя или путь к файлу). Пусто — VPN она не трогает.
+  vpn_for:
+    type: list
+    default: [mcp__gitlab__*, mcp__kubernetes__*, glab, kubectl]
+    description: Для чего включать VPN. Имена инструментов (можно с маской), слова из команд, адреса.
+  vpn_idle_minutes:
+    type: int
+    default: 5
+    description: Через сколько минут без работы выключать VPN, который она включила сама.

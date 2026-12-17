@@ -27,33 +27,22 @@ build/
 *.pyc
 *.pyo
 
-# HuggingFace / sentence-transformers caches
-.cache/
-.huggingface/
-HF_HOME/
-
 # Logs and temp
 logs/
 *.log
 tmp/
 tmp_out.txt
 
-# Local data dumps, DBs, and the root Obsidian vault (not vanessa/knowledge/)
+# Local data dumps and DBs
 /data/
-/knowledge/
 *.sqlite
 *.sqlite3
 *.db
 plans/
-result.json
-scripts/result.json
-ruff_remaining.txt
 
-# Secrets (keep .env.example and .env.defaults — agents need those)
+# Secrets
 .env
 .env.*
-!.env.example
-!.env.defaults
 .ssh/
 *.pem
 *.key
@@ -61,7 +50,6 @@ id_rsa
 id_rsa.pub
 secrets.env
 *.secrets.yaml
-deploy/k8s/secrets.env
 
 # IDE junk and a large root binary; .agents/ stays visible for project rules
 .idea/

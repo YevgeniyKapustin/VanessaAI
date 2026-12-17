@@ -1,0 +1,91 @@
+"""What the model sees about Vanessa's own tools."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _schema(description: str, required: list[str], **properties: Any) -> dict[str, Any]:
+    return {
+        "description": description,
+        "parameters": {
+            "type": "object",
+            "properties": properties,
+            "required": required,
+        },
+    }
+
+
+def _text(description: str, **extra: Any) -> dict[str, Any]:
+    return {"type": "string", "description": description, **extra}
+
+
+SCHEMAS: dict[str, dict[str, Any]] = {
+    "vanessa_archive": _schema(
+        "Your own memory about the people and the life of this chat. `search` it "
+        "before you say you don't remember. `add` when somebody asks you to "
+        "remember something: kind fact or quote is about the current sender; "
+        "glossary, event and recommendation are about the chat. `delete` by id.",
+        ["action"],
+        action=_text("What to do.", enum=["search", "add", "delete"]),
+        text=_text("Search words, or the note to save, in Russian."),
+        kind=_text(
+            "Kind of the new note.",
+            enum=["fact", "quote", "glossary", "event", "recommendation"],
+        ),
+        title=_text("Short title for glossary, event and recommendation."),
+        id={"type": "integer", "description": "Note id for delete."},
+    ),
+    "vanessa_schedule": _schema(
+        "Posts and reminders you will write in this chat by yourself later. Use "
+        "it for every «напомни», «пиши каждую пятницу», «отмени напоминание». "
+        "`add` needs text and either `at` (once) or `cron` (repeat), in the local "
+        "time of <now>. Say you set it only after the tool confirmed. Say times in "
+        "plain words, never as a cron line.",
+        ["action"],
+        action=_text("What to do.", enum=["add", "list", "cancel"]),
+        text=_text("What the post must say. Keep every link exactly."),
+        at=_text("One-time local moment, YYYY-MM-DDTHH:MM."),
+        cron=_text("Five numeric cron fields, e.g. `0 13 * * 5`."),
+        id={"type": "integer", "description": "Post id from `list`, for cancel."},
+    ),
+    "vanessa_post": _schema(
+        "Write a message to another group you are in, on the owner's request. "
+        "The group sees only this text: keep facts, names, dates and links "
+        "exactly, and never say that somebody asked you to pass it on.",
+        ["chat_id", "text"],
+        chat_id={"type": "integer", "description": "Id from <your_groups>."},
+        text=_text("The whole message, as your own."),
+    ),
+    "vanessa_ask_owner": _schema(
+        "Send the owner one short question in his private chat. Works only when "
+        "another bot asks him something that is his own decision or that you "
+        "don't know. Never for a question from a person.",
+        ["question"],
+        question=_text("One clear question with the context it needs."),
+    ),
+}
+VPN_SCHEMA = _schema(
+    "Your work VPN. It comes up by itself before a tool that needs it and goes "
+    "down by itself a few minutes after the work, so normally you don't touch it "
+    "and never ask anybody to turn it on. Use `on` when a command in the "
+    "background needs it longer, `off` or `status` when the owner asks.",
+    ["action"],
+    action=_text("What to do.", enum=["on", "off", "status"]),
+    minutes={"type": "integer", "description": "How long to keep it, for `on`."},
+)
+
+
+def _argument(name: str, spec: dict[str, Any]) -> str:
+    choice = "|".join(spec.get("enum", ()))
+    return f"`{name}`{f' ({choice})' if choice else ''}: {spec['description']}"
+
+
+def manual(schemas: dict[str, dict[str, Any]]) -> str:
+    """Her tools as text: Hermes hides plugin tools behind a search step."""
+    lines = []
+    for name, schema in schemas.items():
+        arguments = schema["parameters"]["properties"].items()
+        about = " ".join(_argument(*item) for item in arguments)
+        lines.append(f"- `{name}`: {schema['description']} Arguments: {about}")
+    return "\n".join(lines)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fail if application Python modules exceed the 200-line budget.
 #
-# Scans vanessa/, services/, and scripts/. Tests are out of scope.
+# Scans hermes_plugin/.
 # Allowlisted files may exceed 200 until they are split, but they
 # must not grow past the recorded newline count.
 #
@@ -14,7 +14,7 @@ cd "$ROOT"
 
 MAX=200
 ALLOWLIST="scripts/python_file_length_allowlist.txt"
-SCAN_DIRS=(vanessa services scripts)
+SCAN_DIRS=(hermes_plugin)
 
 if [[ ! -f "$ALLOWLIST" ]]; then
   echo "Error: allowlist not found: ${ALLOWLIST}"
@@ -92,7 +92,7 @@ done
 
 if (( found )); then
   echo
-  echo "Python file-length check failed (max ${MAX} lines in vanessa/, services/, scripts/)."
+  echo "Python file-length check failed (max ${MAX} lines in hermes_plugin/)."
   echo "Split the module instead of growing it or extending the allowlist."
   exit 1
 fi

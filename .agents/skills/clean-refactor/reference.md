@@ -10,12 +10,10 @@ Extract when nested `if`/`try` hides the happy path, the same 8+ lines
 appear in two+ places in scope, or a named helper drops C901 under 4
 without turning the caller into a kwargs trampoline.
 
-Extract a wall of constructor keyword arguments for existing fat DTOs
-(`ChatTurnInput`, `OrchestratorConfig`, `DecisionContext`) into
-`build_turn_input()` / `build_orchestrator_config()`. Fat signatures
-are OK. Nested composition is OK when the object has real parts
-(`llm: LLMGenerationParams`). A composition-root `build_*` may be a
-bit long; stage functions must not be.
+Extract a wall of constructor keyword arguments for an existing fat DTO
+(`DecisionContext`) into a `build_*` function. Fat signatures are OK. A
+composition-root `build_*` may be a bit long; business functions must
+not be.
 
 Do **not** extract when you would invent an ABC/Protocol/Factory for
 two branches, or the split crosses a transaction, lock, or I/O
@@ -31,8 +29,7 @@ behavior/API change, not a refactor.
 Default is functions. A class is justified when **either** is true:
 
 - mutable internal state or lifecycle invariants
-- composition/DI boundary: broker, repository, store, retriever,
-  completer, engine, session
+- composition/DI boundary: database, journal, completer, engine, session
 
 **Class → functions** when the type is only `@staticmethod` /
 `@classmethod`, has no instance state, and is not a wired service.
@@ -43,7 +40,7 @@ to a verb module function.
 global that belongs at a composition root. Do not wrap a stage,
 handler, formatter, parser, or gate rule “for OOP”.
 
-**Protocol** in `vanessa.core` (or the capability) when two+
+**Protocol** in `core/` (or the capability) when two+
 interchangeable implementations already exist or are being added.
 Do not add a Protocol for a single `if`/`elif`.
 
@@ -53,13 +50,13 @@ function `build_…()`, not a Factory/Builder class.
 
 **Do not introduce**
 
-- Unit of Work on top of the existing repository
+- Unit of Work on top of the database class
 - DDD `domain/` / entities / use_cases / adapters
 - rich methods on contracts, messages, settings, or gate results
 - inheritance trees or method-chaining as a house style
 
-Anemic data is correct here. Behavior lives in stage functions.
-Rich behavior belongs on session, outbox, stores, brokers.
+Anemic data is correct here. Rich behavior belongs on session, journal,
+outbox.
 
 ## Where extracts go
 

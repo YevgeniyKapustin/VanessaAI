@@ -4,9 +4,11 @@
   <img src="Vanessa.png" align="right" width="300" alt="Vanessa"
        style="margin-left: 20px; margin-bottom: 10px;" />
 
-Telegram bot for a group chat that already has its own jokes and
-history. Vanessa is sharp, short, a bit mean when the question is
-dumb. She does not pretend she has a body or a weekend.
+A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+that turns its Telegram bot into Vanessa, a member of a group chat that
+already has its own jokes and history. She is sharp, short, a bit mean
+when the question is dumb. She does not pretend she has a body or a
+weekend.
 
 </p>
 
@@ -15,72 +17,77 @@ out of those. If nobody addressed her and the topic isn't hers, she
 stores the message and shuts up. That's the whole point of the
 project: knowing when not to speak.
 
-She also remembers people. There are cards in Postgres (who is who, lore,
-memes, old fights). The cards feed her mood notes about each person.
-There is no RAG and no vector search: it used too much memory.
+She also remembers people: who is who, old fights, what they asked her
+to keep. It is a small SQLite file. There is no RAG and no vector
+search.
 
 <br clear="right"/>
+
+## Install
+
+You need a working Hermes (tested on 1.0.6) and a Telegram bot token.
+
+```bash
+hermes plugins install YevgeniyKapustin/VanessaAI/hermes_plugin --enable
+hermes gateway setup     # Telegram, if it is not connected yet
+hermes gateway restart
+```
+
+Switch off Group Privacy for the bot in BotFather, or she will not see
+ordinary group messages. Then write «Ванесса, привет» in the group. A
+group is open to her after the owner's first word there. The owner is
+whoever is in `TELEGRAM_ALLOWED_USERS`.
 
 ## How a message gets handled
 
 ```
-telegram → bot → redis → agent → ingress → gate → retrieve → compose → post
+Telegram → Hermes gateway → gate → Hermes agent loop → clean-up → Telegram
 ```
 
-Telegram hits the bot. Photos in an album count as one turn. The bot
-publishes the turn on Redis Streams; the agent runs the pipeline.
-The person and the text go into Postgres. Then a gate: cheap filters
-kill noise without calling a model. A planner may say “reply”.
-Rules can still veto that (rate limit, nobody asked her, off-topic).
+The plugin sees every message first and writes it down. Cheap rules
+decide most cases without a model: somebody called her, replied to her,
+or is clearly talking to someone else. What is left goes to a small
+yes/no question to the model. Silence is the default.
 
-If she does reply, she takes the recent chat, the mood of the sender,
-maybe the web and maybe a meme, writes one answer, and sends it. Empty answers and repeats
-are treated as silence. A sticker or an old photo can ride along
-without a second model call. Memory updates, mood scores, image
-captions run after the message is already in the chat.
+If she answers, Hermes runs the turn with its own tools. The plugin adds
+her character, the recent chat, what she knows about the sender and
+maybe a meme. Before the text goes out, it loses service tags and may
+pick up a sticker, a reaction or an old photo.
 
-Longer version: [architecture](docs/architecture.md).
+Between messages she learns facts about people, captions photos and
+sends scheduled posts.
 
-## Stack, if you care
+## Settings
 
-Python 3.12, aiogram, Postgres, Redis. DeepSeek by default, Claude
-if you switch it. No embedding model, no vector database. Bot, agent,
-and a worker are
-separate processes. Turns never go through an HTTP API. Tests in
-`tests/`, CI fails under 90% coverage. Why Ruff looks like this:
-[linting](docs/linting.md). Metrics and Grafana exist and stay off
-until you turn them on ([observability](docs/observability.md)).
+`hermes plugins config vanessa` shows all of them; the list with
+descriptions is in [`plugin.yaml`](hermes_plugin/plugin.yaml). The ones
+worth knowing:
 
-There's a k8s lab setup. I am not pretending this runs at scale.
+- `guest_tools`: what everybody except the owner may use. Web search and
+  pictures by default. `"*"` means everything, including commands on the
+  host, for anyone in the group. Think twice.
+- `work_rules`: a file with rules for work tasks. It stays on your
+  machine, not in this repository.
+- `vpn_profile`: a WireGuard profile she raises only for the tools that
+  need it and drops afterwards.
 
-## Run
-
-Docker Compose. Copy [`.env.example`](.env.example) to `.env.local`,
-put secrets there, don't commit it.
+## Development
 
 ```bash
-python scripts/prepare_env.py
-docker compose --env-file .env.defaults --env-file .env.local up -d --build
+poetry install --no-root
+poetry run ruff check .
+bash scripts/check_python_file_length.sh
 ```
 
-Agent health/metrics: `http://localhost:8000`. Prod / k8s / importing a
-Telegram export: [deployment](docs/deployment.md). Persona and rules:
-[configuration](docs/configuration.md).
+There are no tests at the moment: the test setup is being redone. Why
+Ruff looks like this: [linting](docs/linting.md).
+
+Before December 2026 Vanessa was a separate service with Postgres, Redis
+and her own pipeline. That version is in the git history, up to commit
+`fba3715`.
 
 ## What's weak
 
-She does not search old chat history by meaning. The chat dialect is weird enough that fine-tuning would help. I didn't do it: even a small local 7B would cost more than the API. Not worth it for one group.
-
-Example of the process (fictitious names)
-<details>
-<summary>Example turn (fake names)</summary>
-
-```
-User: Vanessa, what was that about Maxim and that duck?
-
-Gate: reply, humor
-Retrieve: meme menu
-Bot: it's a concept, not a duck. Maxim already suffered this argument.
-```
-
-</details>
+She does not search old chat history by meaning. The chat dialect is
+weird enough that fine-tuning would help. I didn't do it: even a small
+local 7B would cost more than the API. Not worth it for one group.

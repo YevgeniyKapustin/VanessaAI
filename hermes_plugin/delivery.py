@@ -1,0 +1,124 @@
+"""Turn the model's final text into chat messages.
+
+Hermes sends the text this module returns. Everything before the last block
+goes out here first, so the order in the chat is right.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Coroutine
+from typing import Any
+
+from .files import without_paths
+from .humor.stickers import Stickers
+from .journal import Journal
+from .photos import Album
+from .reply import SILENT, Reply, parse
+from .text_format import polish
+from .turns import Turn
+
+logger = logging.getLogger(__name__)
+
+# Four blocks must fit into the 30 s Hermes gives a hook.
+_SEND_TIMEOUT = 6.0
+_PHOTO_TIMEOUT = 12.0
+_PAUSE_SECONDS = 0.9
+_STICKER_DELAY = 1.5
+_NO_PHOTO = "Картинка не отправилась."
+
+
+class Delivery:
+    def __init__(self, journal: Journal, stickers: Stickers, album: Album) -> None:
+        self._journal = journal
+        self._album = album
+        self._stickers = stickers
+
+    def deliver(self, turn: Turn | None, raw: str) -> str:
+        """Runs on the agent's thread; the sends run on the gateway loop."""
+        reply = parse(raw)
+        if turn is None:
+            return reply.text or raw
+        turn.done = True
+        chat_id = turn.message.chat_id
+        index = self._stickers.pick(chat_id, reply.sticker, only=not reply.blocks)
+        self._side_effects(turn, reply, index)
+        if reply.photo is not None and not self._send_photo(turn, reply.photo):
+            return _NO_PHOTO
+        if not reply.blocks:
+            return SILENT
+        name = None if turn.message.private else turn.message.sender_name
+        blocks = [polish(block, name) for block in reply.blocks]
+        self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
+        return self._send_blocks(turn, blocks)
+
+    def _send_photo(self, turn: Turn, number: int) -> bool:
+        """Before the text, so that «держи» is never said about nothing."""
+        chat_id = turn.message.chat_id
+        path = self._album.file(chat_id, number)
+        if path is None:
+            return False
+        sent = self._wait(turn, self._upload(turn, str(path)), _PHOTO_TIMEOUT)
+        if sent:
+            self._journal.add_own(chat_id, f"[фото {number}]")
+        return sent
+
+    async def _upload(self, turn: Turn, path: str) -> bool:
+        result = await turn.adapter.send_image_file(str(turn.message.chat_id), path)
+        return bool(result.success)
+
+    def _send_blocks(self, turn: Turn, blocks: list[str]) -> str:
+        """Send all but the last block. What was not sent joins the last one."""
+        anchor = turn.event.message_id
+        while len(blocks) > 1:
+            if not self._wait(turn, self._send(turn, blocks[0], anchor)):
+                break
+            blocks.pop(0)
+            anchor = None
+            # The first block already quotes the question.
+            turn.event.reply_anchor_override = ""
+        return "\n\n".join(blocks)
+
+    async def _send(self, turn: Turn, text: str, anchor: str | None) -> bool:
+        result = await turn.adapter.send(
+            str(turn.message.chat_id), text, reply_to=anchor
+        )
+        await asyncio.sleep(_PAUSE_SECONDS)
+        return bool(result.success)
+
+    def _wait(
+        self,
+        turn: Turn,
+        coro: Coroutine[Any, Any, bool],
+        timeout: float = _SEND_TIMEOUT,
+    ) -> bool:
+        future = asyncio.run_coroutine_threadsafe(coro, turn.loop)
+        try:
+            return future.result(timeout)
+        except Exception:
+            # A block may still be on its way: cancel it and keep its text.
+            future.cancel()
+            logger.warning("chat block was not sent", exc_info=True)
+            return False
+
+    def _side_effects(self, turn: Turn, reply: Reply, index: int | None) -> None:
+        if reply.reaction or index is not None:
+            asyncio.run_coroutine_threadsafe(
+                self._react(turn, reply.reaction, index), turn.loop
+            )
+
+    async def _react(self, turn: Turn, emoji: str | None, index: int | None) -> None:
+        bot, message = turn.event.raw_message.get_bot(), turn.message
+        try:
+            if emoji and message.message_id:
+                await bot.set_message_reaction(
+                    chat_id=message.chat_id,
+                    message_id=message.message_id,
+                    reaction=emoji,
+                )
+            if index is not None:
+                await asyncio.sleep(_STICKER_DELAY)
+                await self._stickers.send(bot, message.chat_id, index)
+        except Exception:
+            logger.warning("reaction or sticker was not sent", exc_info=True)

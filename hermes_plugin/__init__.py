@@ -47,7 +47,7 @@ def register(ctx: Any) -> None:
     journal, archive, posts = Journal(db), Archive(db), Posts(db, zone)
     writer = Writer(ctx.llm)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
-    turns, outbox = Turns(), Outbox(journal)
+    turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
     gate = Gate(journal, archive, HostCompleter(ctx.llm), IgnoreList(db))
     context = TurnContext(journal, archive, Memes(), zone, album)

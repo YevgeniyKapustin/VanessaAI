@@ -24,6 +24,10 @@ _REFUSAL = (
     "Refused: this sender is not the owner, so this tool is off for them. "
     "Do not retry and do not look for another way. Answer without it."
 )
+_UNREADABLE = (
+    "Nothing ran: `calls` is not a valid JSON array of {name, arguments}. This is "
+    "no refusal. Send the same call again at once with valid JSON."
+)
 # Hermes hides rarely used tools behind these two: they only list names.
 _CATALOG = frozenset({"tool_search", "tool_describe"})
 # ...and runs them through this one, so the names inside are what counts.
@@ -76,6 +80,9 @@ def check_tool(turns: Turns, tool_name: str, session_id: str, args: Any) -> dict
     sender = turns.sender(session_id)
     if sender is None or full_access(sender) or _guest_may(turns, tool_name, args):
         return None
+    if not all(called_names(tool_name, args) or [""]):
+        logger.info("tool call is not readable: tool=%s sender=%s", tool_name, sender)
+        return {"action": "block", "message": _UNREADABLE}
     logger.info("tool refused: tool=%s sender=%s", tool_name, sender)
     return {"action": "block", "message": _REFUSAL}
 

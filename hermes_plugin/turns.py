@@ -7,8 +7,10 @@ event. This registry keeps the event, the live adapter and the sender.
 from __future__ import annotations
 
 import asyncio
+import sys
 from collections import OrderedDict
 from dataclasses import dataclass
+from types import ModuleType
 from typing import Any
 
 from gateway.session_context import get_session_env
@@ -17,6 +19,7 @@ from .inbound import Inbound
 
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048
+_SHELF = "vanessa_turns"
 TELEGRAM = "telegram"
 SUBAGENT = "subagent"
 
@@ -35,10 +38,23 @@ class Turn:
     reacted: bool = False
 
 
+type _Open = OrderedDict[tuple[int, int | None], Turn]
+type _Senders = OrderedDict[str, int]
+
+
+def _kept(profile: str) -> tuple[_Open, _Senders]:
+    """The turns of this profile, also those opened before a plugin reload.
+
+    Hermes loads every plugin anew when one is installed or updated, even while
+    she is answering. The plugin's own modules are dropped then, this one is not.
+    """
+    shelf = sys.modules.setdefault(_SHELF, ModuleType(_SHELF))
+    return vars(shelf).setdefault(profile, (OrderedDict(), OrderedDict()))
+
+
 class Turns:
-    def __init__(self) -> None:
-        self._turns: OrderedDict[tuple[int, int | None], Turn] = OrderedDict()
-        self._senders: OrderedDict[str, int] = OrderedDict()
+    def __init__(self, profile: str) -> None:
+        self._turns, self._senders = _kept(profile)
 
     def open(self, turn: Turn) -> None:
         self._turns[(turn.message.chat_id, turn.message.message_id)] = turn

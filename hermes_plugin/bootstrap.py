@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from hermes_cli.config import read_raw_config, save_config
+from hermes_constants import get_hermes_home
 
 from .scope import settle_gates
 
@@ -45,6 +47,12 @@ _STOCK: dict[str, Any] = {
     "gateway.bot_loop_guard.bot_replies_expect_reply": False,
     "gateway.bot_loop_guard.max_hops": 4,
 }
+# The gateway copies these into its environment before it loads a plugin, so on
+# the first start after the install the file alone comes too late.
+_READ_AT_START = {
+    "display.busy_input_mode": "HERMES_GATEWAY_BUSY_INPUT_MODE",
+    "display.busy_ack_enabled": "HERMES_GATEWAY_BUSY_ACK_ENABLED",
+}
 
 
 def _lookup(config: Any, path: list[str]) -> Any:
@@ -59,6 +67,12 @@ def _nested(path: list[str], value: Any) -> dict[str, Any]:
     return value
 
 
+def _is_gateway_of_this_home() -> bool:
+    """The environment belongs to the gateway's own home, not to a profile of it."""
+    gateway = sys.modules.get("gateway.run")
+    return getattr(gateway, "_hermes_home", None) == get_hermes_home()
+
+
 def quiet_hermes() -> None:
     """Written once, before the gateway connects; user values stay."""
     config = read_raw_config()
@@ -66,6 +80,8 @@ def quiet_hermes() -> None:
         path = dotted.split(".")
         if _lookup(config, path) in (None, _STOCK.get(dotted)):
             save_config(_nested(path, value), merge_existing=True)
+            if dotted in _READ_AT_START and _is_gateway_of_this_home():
+                os.environ[_READ_AT_START[dotted]] = str(value)
             logger.info("set %s=%s", dotted, value)
 
 

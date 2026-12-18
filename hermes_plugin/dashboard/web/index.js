@@ -459,13 +459,150 @@
       } }, "Показать раньше") : null);
   }
 
+  // ---------------------------------------------------------------- memory: like an Obsidian vault
+  // Left: her notes and two special places, what is always in mind and the
+  // facts. Right: the open note; [[links]] open the next one, backlinks below.
+  const MIND = "\u0000mind", FACTS = "\u0000facts";
+  function inline(text, open, keyBase) {
+    const out = [], re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|`([^`]+)`|\*\*([^*]+)\*\*/g;
+    let last = 0, m, i = 0;
+    while ((m = re.exec(text))) {
+      if (m.index > last) out.push(text.slice(last, m.index));
+      const k = keyBase + "-" + i++;
+      if (m[1]) {
+        const target = m[1].split("#")[0].trim();
+        out.push(h("a", { key: k, href: "#", className: "vn-wikilink", onClick: function (e) { e.preventDefault(); open(target); } }, m[2] || m[1]));
+      } else if (m[3]) out.push(h("code", { key: k }, m[3]));
+      else out.push(h("b", { key: k }, m[4]));
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+  // A small Markdown reader: headings, lists, quotes, code, paragraphs.
+  function Markdown(props) {
+    const lines = (props.text || "").replace(/^---\n[\s\S]*?\n---\n/, "").split("\n");
+    const blocks = [];
+    let list = null, para = [], code = null;
+    function flush() {
+      if (para.length) { blocks.push(h("p", { key: blocks.length }, inline(para.join(" "), props.open, "p" + blocks.length))); para = []; }
+      if (list) { blocks.push(h("ul", { key: blocks.length }, list)); list = null; }
+    }
+    lines.forEach(function (line, n) {
+      if (code !== null) {
+        if (/^```/.test(line)) { blocks.push(h("pre", { key: blocks.length }, code.join("\n"))); code = null; } else code.push(line);
+        return;
+      }
+      if (/^```/.test(line)) { flush(); code = []; return; }
+      const head = /^(#{1,4})\s+(.*)$/.exec(line), item = /^\s*[-*+]\s+(.*)$/.exec(line) || /^\s*\d+[.)]\s+(.*)$/.exec(line);
+      if (head) { flush(); blocks.push(h("h" + Math.min(head[1].length + 1, 5), { key: blocks.length }, inline(head[2], props.open, "h" + n))); }
+      else if (item) { if (para.length) flush(); list = list || []; list.push(h("li", { key: n }, inline(item[1], props.open, "l" + n))); }
+      else if (/^>\s?/.test(line)) { flush(); blocks.push(h("blockquote", { key: blocks.length }, inline(line.replace(/^>\s?/, ""), props.open, "q" + n))); }
+      else if (!line.trim() || line.trim() === "§") { flush(); if (line.trim() === "§") blocks.push(h("hr", { key: blocks.length })); }
+      else { if (list) flush(); para.push(line.trim()); }
+    });
+    if (code !== null) blocks.push(h("pre", { key: blocks.length }, code.join("\n")));
+    flush();
+    return h("div", { className: "vn-md" }, blocks);
+  }
+  function useMemory() {
+    const [state, setState] = useState({});
+    const load = useCallback(function () {
+      SDK.fetchJSON(API + "/memory").then(function (d) { setState({ data: d }); })
+        .catch(function (e) { setState(function (o) { return { data: o.data, error: failText(e) }; }); });
+    }, []);
+    useEffect(function () { load(); const t = setInterval(load, 60000); return function () { clearInterval(t); }; }, [load]);
+    return Object.assign({ reload: load }, state);
+  }
+  function useNote(name, stamp) {
+    const [state, setState] = useState({});
+    useEffect(function () {
+      if (!name || name[0] === "\u0000") { setState({}); return; }
+      let live = true;
+      setState(function (o) { return o.name === name ? o : { name: name, loading: true }; });
+      SDK.fetchJSON(API + "/note?name=" + encodeURIComponent(name))
+        .then(function (d) { if (live) setState({ name: name, data: d }); })
+        .catch(function (e) { if (live) setState({ name: name, error: failText(e) }); });
+      return function () { live = false; };
+    }, [name, stamp]);
+    return state;
+  }
+  function NoteView(props) {
+    const n = useNote(props.name, props.stamp);
+    if (n.error) return h(Empty, { text: "Такой заметки нет: «" + props.name + "»" });
+    if (!n.data) return h(Skeleton);
+    return h("article", { className: "vn-note" },
+      h("h1", null, n.data.name.split("/").pop()),
+      h(Markdown, { text: n.data.text.replace(/^#\s+.*\n/, ""), open: props.open }),
+      n.data.backlinks.length ? h("footer", { className: "vn-backlinks" }, h("h4", null, "Ссылаются сюда"),
+        h("ul", null, n.data.backlinks.map(function (b) {
+          return h("li", { key: b }, h("a", { href: "#", className: "vn-wikilink", onClick: function (e) { e.preventDefault(); props.open(b); } }, b));
+        }))) : null);
+  }
+  function MindView(props) {
+    return h("article", { className: "vn-note" },
+      h("h1", null, "В голове"),
+      h("p", { className: "vn-note-lead" }, "Это у неё в каждом разговоре: ",
+        num(props.data.mind.length), " знаков о себе и мире, ", num(props.data.user.length), " — о тебе."),
+      h(Markdown, { text: props.data.mind, open: props.open }),
+      props.data.user ? h("h2", null, "О тебе") : null,
+      props.data.user ? h(Markdown, { text: props.data.user, open: props.open }) : null);
+  }
+  function FactsView(props) {
+    const facts = props.data.facts || [];
+    return h("article", { className: "vn-note" },
+      h("h1", null, "Факты"),
+      h("p", { className: "vn-note-lead" }, "Всплывают сами, когда разговор их задевает. Всего ",
+        num(props.data.fact_count), " " + plural(props.data.fact_count, "факт", "факта", "фактов"),
+        props.data.fact_count > facts.length ? ", здесь последние " + facts.length : "", "."),
+      facts.length ? h("ul", { className: "vn-facts" }, facts.map(function (f) {
+        return h("li", { key: f.id }, h("span", null, f.content),
+          h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, f.category), " ", f.updated_at ? whenLabel(toSec(f.updated_at)) : ""));
+      })) : h(Empty, { text: "Фактов пока нет" }));
+  }
+  function MemoryPage() {
+    const mem = useMemory();
+    const [open, setOpen] = useState(null);
+    const [query, setQuery] = useState("");
+    const d = mem.data;
+    if (!d) return mem.error ? h(ErrorBanner, { text: mem.error, retry: mem.reload }) : h(Skeleton);
+    const names = d.notes.map(function (x) { return x.name; });
+    const current = open || (names.indexOf("Индекс") >= 0 ? "Индекс" : names[0] || MIND);
+    const q = query.trim().toLowerCase();
+    const shown = d.notes.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; });
+    function item(id, label, icon, extra) {
+      return h("li", { key: id }, h("button", { type: "button", className: "vn-file" + (id === current ? " vn-on" : ""), "aria-current": id === current,
+        onClick: function () { setOpen(id); } }, h(Icon, { name: icon, size: 16 }), h("span", null, label), extra ? h("small", null, extra) : null));
+    }
+    let lastDir = "";
+    const files = [];
+    shown.forEach(function (x) {
+      const parts = x.name.split("/"), dir = parts.slice(0, -1).join("/");
+      if (dir !== lastDir) { lastDir = dir; if (dir) files.push(h("li", { key: "dir" + dir, className: "vn-dir" }, dir)); }
+      files.push(item(x.name, parts[parts.length - 1], "note", ago(x.at)));
+    });
+    let view;
+    if (current === MIND) view = h(MindView, { data: d, open: setOpen });
+    else if (current === FACTS) view = h(FactsView, { data: d });
+    else view = h(NoteView, { name: current, stamp: (d.notes.find(function (x) { return x.name === current; }) || {}).at, open: setOpen });
+    return h("div", { className: "vn-vault" },
+      h("aside", { className: "vn-files", "aria-label": "Заметки" },
+        h("ul", null, item(MIND, "В голове", "thought"), item(FACTS, "Факты", "check", num(d.fact_count))),
+        h("input", { className: "vn-search", type: "search", placeholder: "Найти заметку", value: query, "aria-label": "Найти заметку",
+          onChange: function (e) { setQuery(e.target.value); } }),
+        files.length ? h("ul", null, files) : h(Empty, { text: d.notes.length ? "Ничего не нашлось" : "Записная книжка пока пуста" })),
+      h("div", { className: "vn-pane" }, view));
+  }
+
   // ---------------------------------------------------------------- page
+  const PAGES = [{ id: "now", label: "Сейчас" }, { id: "memory", label: "Память" }];
   const VIEWS = [{ id: "feed", label: "Лента" }, { id: "next", label: "Впереди" }, { id: "nums", label: "Цифры" }];
   function Skeleton() {
     return h("div", { className: "vn-skel", "aria-busy": "true", "aria-label": "Загружаю" }, h("i"), h("i"), h("i"));
   }
   function VanessaPage() {
     const [view, setView] = useState("feed");
+    const [page, setPage] = useState("now");
     const blocks = useBlocks(), thoughts = useThoughts("", true);
     const b = {}, errors = [];
     ["silence", "plans", "growth", "stats"].forEach(function (k) {
@@ -478,9 +615,11 @@
     return h("div", { className: "vn-root", ref: tone, "data-view": view },
       h("header", { className: "vn-head" },
         h("h2", null, "Ванесса"),
-        h("p", null, "Что она думает и делает сейчас, а потом всё, что было")),
-      errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,
-      h("div", { className: "vn-layout" },
+        h("p", null, page === "memory" ? "Что она помнит: в голове, факты и её записная книжка" : "Что она думает и делает сейчас, а потом всё, что было"),
+        h(Chips, { label: "Страница", value: page, onPick: setPage, items: PAGES })),
+      page === "memory" ? h(MemoryPage) : null,
+      page === "memory" ? null : errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,
+      page === "memory" ? null : h("div", { className: "vn-layout" },
         h("div", { className: "vn-left" },
           h(Now, { group: group, stats: b.stats, plans: b.plans, loaded: thoughts.loaded }),
           h("nav", { className: "vn-views", role: "tablist", "aria-label": "Раздел" }, VIEWS.map(function (v) {

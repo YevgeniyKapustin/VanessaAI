@@ -51,6 +51,11 @@ def data_rows(sql: str, *params: Any) -> list[dict[str, Any]]:
     return _rows(data_dir() / "data.db", sql, params)
 
 
+def rows_of(path: Path, sql: str, *params: Any) -> list[dict[str, Any]]:
+    """Rows from another SQLite file of Hermes, such as the fact store."""
+    return _rows(path, sql, params)
+
+
 def _rows(path: Path, sql: str, params: tuple) -> list[dict[str, Any]]:
     with _open(path) as connection:
         if connection is None:

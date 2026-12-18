@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from .growth import growth
+from .memory import memory, note
 from .plans import plans
 from .silence import silence
 from .stats import stats
@@ -44,3 +45,16 @@ def get_growth() -> dict[str, Any]:
 @router.get("/stats")
 def get_stats(days: int = Query(14, ge=1, le=365)) -> dict[str, Any]:
     return stats(days)
+
+
+@router.get("/memory")
+def get_memory() -> dict[str, Any]:
+    return memory()
+
+
+@router.get("/note")
+def get_note(name: str = Query(..., min_length=1, max_length=200)) -> dict[str, Any]:
+    found = note(name)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no such note")
+    return found

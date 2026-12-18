@@ -1,0 +1,92 @@
+"""Her memory in layers: what is always in mind, facts, the notebook."""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+from .sources import home, rows_of
+
+_VAULT_KEY = "OBSIDIAN_VAULT_PATH"
+_LINK = re.compile(r"\[\[([^\]|#]+)")
+_FACTS = 60
+
+
+def memory() -> dict[str, Any]:
+    vault = _vault()
+    return {
+        "mind": _text(home() / "memories" / "MEMORY.md"),
+        "user": _text(home() / "memories" / "USER.md"),
+        "notes": _notes(vault) if vault else [],
+        "facts": rows_of(
+            home() / "memory_store.db",
+            "SELECT fact_id AS id, content, category, updated_at FROM facts"
+            " ORDER BY updated_at DESC LIMIT ?",
+            _FACTS,
+        ),
+        "fact_count": _fact_count(),
+    }
+
+
+def note(name: str) -> dict[str, Any] | None:
+    vault = _vault()
+    path = _inside(vault, name) if vault else None
+    if path is None or not path.is_file():
+        return None
+    back = [
+        item["name"]
+        for item in _notes(vault)
+        if item["name"] != name and name in _links(vault / f"{item['name']}.md")
+    ]
+    return {"name": name, "text": _text(path), "backlinks": back}
+
+
+def _vault() -> Path | None:
+    value = os.environ.get(_VAULT_KEY) or _from_env_file()
+    path = Path(value).expanduser() if value else None
+    return path if path and path.is_dir() else None
+
+
+def _from_env_file() -> str:
+    """The dashboard may run without the gateway's environment."""
+    for line in _text(home() / ".env").splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == _VAULT_KEY:
+            return value.strip().strip("\"'")
+    return ""
+
+
+def _notes(vault: Path) -> list[dict[str, Any]]:
+    found = [
+        {
+            "name": path.relative_to(vault).with_suffix("").as_posix(),
+            "at": int(path.stat().st_mtime),
+            "size": path.stat().st_size,
+        }
+        for path in vault.rglob("*.md")
+        if not any(part.startswith(".") for part in path.relative_to(vault).parts)
+    ]
+    return sorted(found, key=lambda item: item["name"].lower())
+
+
+def _inside(vault: Path, name: str) -> Path | None:
+    path = (vault / f"{name}.md").resolve()
+    return path if path.is_relative_to(vault.resolve()) else None
+
+
+def _links(path: Path) -> set[str]:
+    return {match.strip() for match in _LINK.findall(_text(path))}
+
+
+def _fact_count() -> int:
+    found = rows_of(home() / "memory_store.db", "SELECT COUNT(*) AS n FROM facts")
+    return int(found[0]["n"]) if found else 0
+
+
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""

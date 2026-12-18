@@ -245,3 +245,46 @@
 @media (prefers-reduced-motion: reduce) {
   .vn-live .vn-dot, .vn-skel i { animation: none; }
 }
+
+/* ---------------------------------------------------------------- memory: a vault like Obsidian */
+.vn-head .vn-chips { margin-top: var(--vn-s3); }
+.vn-vault { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--vn-s4); align-items: start; }
+.vn-files { position: sticky; top: var(--vn-s4); display: grid; gap: var(--vn-s2); padding: var(--vn-s2); border: 1px solid var(--vn-line); border-radius: var(--vn-r-card); background: var(--vn-fill); }
+.vn-files ul { display: grid; gap: 2px; }
+.vn-file { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer; display: flex; align-items: center; gap: var(--vn-s2); width: 100%; min-height: 32px; padding: var(--vn-s1) var(--vn-s2); border-radius: var(--vn-r-ctl); color: var(--vn-ink-2); text-align: left; }
+.vn-file span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-file small { color: var(--vn-ink-4); font-size: 12px; }
+@media (hover: hover) { .vn-file:hover { background: var(--vn-fill-2); } }
+.vn-file.vn-on { background: var(--vn-accent-tint); color: inherit; font-weight: 500; }
+.vn-dir { padding: var(--vn-s2) var(--vn-s2) 0; color: var(--vn-ink-3); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.vn-search { width: 100%; min-height: 32px; padding: 0 var(--vn-s2); border: 1px solid var(--vn-line-2); border-radius: var(--vn-r-ctl); background: transparent; color: inherit; font: inherit; }
+.vn-search:focus { outline: 2px solid var(--vn-accent); outline-offset: -1px; }
+.vn-pane { min-width: 0; padding: var(--vn-s5) var(--vn-s6); border: 1px solid var(--vn-line); border-radius: var(--vn-r-card); }
+.vn-note { max-width: 72ch; }
+.vn-note h1 { margin-bottom: var(--vn-s4); font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; text-transform: none; }
+.vn-note-lead { margin-bottom: var(--vn-s4); color: var(--vn-ink-3); }
+.vn-md { line-height: 1.6; }
+.vn-md > * + * { margin-top: var(--vn-s3); }
+.vn-md h2, .vn-md h3, .vn-md h4, .vn-md h5, .vn-note > h2 { margin-top: var(--vn-s5); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.vn-md h2, .vn-note > h2 { font-size: 20px; }
+.vn-md h3 { font-size: 17px; }
+.vn-md ul { padding-left: var(--vn-s5); list-style: disc; }
+.vn-md li + li { margin-top: var(--vn-s1); }
+.vn-md blockquote { padding-left: var(--vn-s3); border-left: 3px solid var(--vn-accent); color: var(--vn-ink-2); }
+.vn-md hr { border: 0; border-top: 1px solid var(--vn-line); }
+.vn-root .vn-md code, .vn-root .vn-facts code { padding: 1px var(--vn-s1); border-radius: 4px; background: var(--vn-fill-2); color: inherit; }
+.vn-md pre { padding: var(--vn-s3); border-radius: var(--vn-r-ctl); background: var(--vn-fill-2); font: 13px / 1.5 var(--vn-mono); overflow-x: auto; white-space: pre; }
+.vn-wikilink { color: var(--vn-accent); text-decoration: none; border-bottom: 1px solid var(--vn-accent-tint); }
+.vn-wikilink:hover { border-bottom-color: var(--vn-accent); }
+.vn-root[data-tone="light"] .vn-wikilink { color: #0b7ea3; }
+.vn-backlinks { margin-top: var(--vn-s6); padding-top: var(--vn-s3); border-top: 1px solid var(--vn-line); }
+.vn-backlinks h4 { margin-bottom: var(--vn-s2); color: var(--vn-ink-3); font-size: 13px; font-weight: 500; text-transform: none; }
+.vn-backlinks ul { display: flex; flex-wrap: wrap; gap: var(--vn-s3); }
+.vn-facts { display: grid; gap: var(--vn-s2); }
+.vn-facts li { display: grid; gap: var(--vn-s1); padding: var(--vn-s2) 0; border-bottom: 1px solid var(--vn-line); }
+.vn-fact-meta { color: var(--vn-ink-4); font-size: 12px; }
+@media (max-width: 760px) {
+  .vn-vault { grid-template-columns: 1fr; }
+  .vn-files { position: static; }
+  .vn-pane { padding: var(--vn-s4); }
+}

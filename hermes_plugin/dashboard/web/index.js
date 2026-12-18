@@ -172,21 +172,7 @@
       h("span", null, h("strong", null, "Не загрузилось: "), props.text),
       props.retry ? h("button", { className: "vn-btn", onClick: props.retry }, "Повторить") : null);
   }
-  function Tools(props) {
-    return props.names.length ? h("div", { className: "vn-tools" }, props.names.map(function (n, i) { return h("code", { key: i }, n); })) : null;
-  }
   function Said(props) { return h("div", { className: "vn-said" }, h(Icon, { name: "reply", size: 16 }), h("span", null, props.text)); }
-  // A ranked list: one hue, the value in text, the bar is only a hint.
-  function Ranks(props) {
-    const rows = props.rows || [];
-    if (!rows.length) return h(Empty, { text: props.empty || "Пока нет данных" });
-    const max = Math.max(1, ...rows.map(function (r) { return r.count; }));
-    return h("ul", { className: "vn-ranks" }, rows.map(function (r, i) {
-      return h("li", { key: i, title: r.label + ": " + num(r.count) },
-        h("span", { className: "vn-rank-bar", style: { width: Math.max(3, 100 * r.count / max) + "%" } }),
-        h("span", { className: "vn-rank-l" }, r.label), h("span", { className: "vn-rank-n" }, num(r.count)));
-    }));
-  }
   function Chips(props) {
     return h("div", { className: "vn-chips", role: "group", "aria-label": props.label }, props.items.map(function (c) {
       return h("button", { key: c.id, className: "vn-chip" + (c.id === props.value ? " vn-on" : ""), "aria-pressed": c.id === props.value,
@@ -195,21 +181,8 @@
   }
 
   // ---------------------------------------------------------------- now
-  function ThoughtBody(props) {
-    const lead = props.lead;
-    const [full, setFull] = useState(false);
-    const text = (lead.thought || "").trim(), long = text.length > 380;
-    return h("div", null,
-      lead.heard && lead.source === "telegram" ? h("p", { className: "vn-heard" }, "Ей написали: " + lead.heard.slice(0, 240)) : null,
-      text ? h("p", { className: "vn-think" + (full || !long ? "" : " vn-clamp") }, text) : h("p", { className: "vn-think vn-quiet" }, "Без слов"),
-      long ? h("button", { className: "vn-link", onClick: function () { setFull(!full); } }, full ? "Свернуть" : "Читать дальше") : null,
-      h(Tools, { names: lead.tools }),
-      lead.said ? h(Said, { text: lead.said }) : null);
-  }
   function Now(props) {
     const live = (props.stats && props.stats.now) || [], plans = props.plans, m = (plans && plans.marks) || {};
-    const g = props.group;
-    const lead = g && (g.steps.find(function (t) { return (t.thought || "").trim() || t.said; }) || g.steps[0]);
     const busy = live[0];
     return h("section", { className: "vn-card vn-now" + (busy ? " vn-live" : ""), "aria-live": "polite" },
       h("div", { className: "vn-now-head" },
@@ -217,10 +190,7 @@
         h("strong", null, busy ? "Сейчас занята: " + sourceName(busy.source) : "Сейчас тихо"),
         h("span", { className: "vn-now-meta" }, busy
           ? (busy.doing || cleanTitle(busy.title) || "")
-          : (m.free_time_next ? "Свободное время: " + whenLabel(m.free_time_next) : ""))),
-      lead ? h("div", { className: "vn-now-body" },
-        h("div", { className: "vn-now-from" }, "Последняя мысль · " + (g.source === "telegram" ? sourceName(g.source) : cleanTitle(g.title) || sourceName(g.source)) + " · " + ago(lead.at)),
-        h(ThoughtBody, { lead: lead })) : h(Empty, { text: props.loaded ? "Мыслей пока нет. Они появятся, когда она о чём-то подумает." : "Загружаю…" }));
+          : (m.free_time_next ? "Свободное время: " + whenLabel(m.free_time_next) : ""))));
   }
 
   // ---------------------------------------------------------------- numbers: tiles and chart
@@ -230,8 +200,6 @@
     return [
       { id: "talk", label: "Услышала", key: "heard", from: "silence", fmt: num,
         series: [{ key: "heard", label: "услышала", color: "var(--vn-heard)" }, { key: "said", label: "сказала", color: "var(--vn-said)" }] },
-      { id: "calls", label: "Обращений к модели", key: "calls", from: "stats", fmt: compact, series: [{ key: "calls", label: "обращений", color: mono[0].color }] },
-      { id: "think", label: "Токенов на мысли", key: "tokens_thought", from: "stats", fmt: compact, series: [{ key: "tokens_thought", label: "токенов", color: mono[0].color }] },
       { id: "cost", label: "Расход", key: "cost", from: "stats", fmt: function (v) { return "$" + v.toFixed(2); }, series: [{ key: "cost", label: "расход", color: mono[0].color }] },
     ];
   }
@@ -307,52 +275,26 @@
     const items = []
       .concat(m.free_time_next ? [{ at: m.free_time_next, kind: "Свободное время", text: "" }] : [])
       .concat(d.plans.map(function (p) { return { at: p.at, kind: "Задумка", text: p.about }; }))
-      .concat(d.posts.map(function (p) { return { at: p.next_run, kind: p.task ? "Задача" : "Пост", text: p.wish || p.text, extra: p.cron }; }))
-      .concat(d.jobs.map(function (j) { return { at: toSec(j.next), kind: "По расписанию", text: j.name, extra: j.schedule }; }))
+      .concat(d.posts.map(function (p) { return { at: p.next_run, kind: p.task ? "Задача" : "Пост", text: p.wish || p.text }; }))
+      .concat(d.jobs.filter(function (j) { return !CHECK_RE.test(j.name); }).map(function (j) { return { at: toSec(j.next), kind: runTitle({ title: j.name }), text: "" }; }))
       .sort(function (a, b) { return (a.at || 9e12) - (b.at || 9e12); });
     return h(Card, { title: "Впереди", cls: "vn-p-next" },
       items.length ? h("ul", { className: "vn-agenda" }, items.map(function (it, i) {
         return h("li", { key: i },
           h("time", null, whenLabel(it.at)),
-          h("span", null, h("b", null, it.kind), it.text ? h("span", { className: "vn-clamp2" }, it.text) : null, it.extra ? h("code", null, it.extra) : null));
+          h("span", null, h("b", null, it.kind), it.text ? h("span", { className: "vn-clamp2" }, it.text) : null));
       })) : h(Empty, { text: "Ничего не задумано" }),
       d.unsaid.length ? h("div", { className: "vn-sub" },
         h("h4", null, "Оставила на потом"),
-        h("ul", { className: "vn-plain" }, d.unsaid.map(function (x, i) { return h("li", { key: i }, h("time", null, ago(x.created_at)), h("span", { className: "vn-clamp2" }, x.text)); }))) : null,
-      h("dl", { className: "vn-facts" },
-        h("div", null, h("dt", null, "Последний раз гуляла"), h("dd", null, m.free_time_started ? ago(m.free_time_started) : "ещё нет")),
-        h("div", null, h("dt", null, "Последнее ночное обдумывание"), h("dd", null, m.sleep_night ? String(m.sleep_night).replace(/(\d{4})(\d\d)(\d\d)/, "$3.$2.$1") : "ещё нет"))));
+        h("ul", { className: "vn-plain" }, d.unsaid.map(function (x, i) { return h("li", { key: i }, h("time", null, ago(x.created_at)), h("span", { className: "vn-clamp2" }, x.text)); }))) : null);
   }
 
-  // ---------------------------------------------------------------- silence, work, knowledge
-  function Quiet(props) {
-    const [mode, setMode] = useState("quiet");
-    const d = props.silence;
-    const pick = function (replied) {
-      return d.reasons.filter(function (r) { return !!r.replied === replied; }).map(function (r) { return { label: reasonName(r.reason), count: r.count }; });
-    };
-    return h(Card, { title: "Молчание и ответы", cls: "vn-p-nums" },
-      h(Chips, { label: "Что показать", value: mode, onPick: setMode, items: [{ id: "quiet", label: "Почему молчала" }, { id: "said", label: "Почему ответила" }] }),
-      h(Ranks, { rows: pick(mode === "said"), empty: "Причины начнут копиться с этой версии" }),
-      h("div", { className: "vn-sub" }, h("h4", null, "Чаты"),
-        h(Ranks, { rows: d.chats.map(function (c) { return { label: c.title || "?", count: (c.heard || 0) + (c.said || 0) }; }), empty: "Пока тишина" })));
-  }
-  function Work(props) {
-    const d = props.stats, [all, setAll] = useState(false);
-    const tools = d.tools.map(function (t) { return { label: t.tool, count: t.count }; });
-    return h(Card, { title: "Откуда работа", cls: "vn-p-nums" },
-      h(Ranks, { rows: d.sources.map(function (s) { return { label: sourceName(s.source), count: s.calls || 0 }; }) }),
-      h("div", { className: "vn-sub" }, h("h4", null, "Инструменты"),
-        h(Ranks, { rows: all ? tools : tools.slice(0, 5) }),
-        tools.length > 5 ? h("button", { className: "vn-link", onClick: function () { setAll(!all); } }, all ? "Свернуть" : "Ещё " + (tools.length - 5)) : null));
-  }
   function Knows(props) {
     const d = props.growth, notes = d.kinds.reduce(function (a, k) { return a + k.count; }, 0);
     return h(Card, { title: "Что она знает", cls: "vn-p-nums" },
       h("div", { className: "vn-pair" },
         h("div", null, h("b", null, num((d.people[0] || {}).count)), h("span", null, "знакомых людей")),
-        h("div", null, h("b", null, num(notes)), h("span", null, "заметок"))),
-      h(Ranks, { rows: d.kinds.map(function (k) { return { label: KIND[k.kind] || k.kind, count: k.count }; }), empty: "Пока ничего" }));
+        h("div", null, h("b", null, num(notes)), h("span", null, "заметок"))));
   }
 
   // ---------------------------------------------------------------- feed
@@ -378,14 +320,14 @@
     (gr ? gr.commits : []).forEach(function (c) { if (by[c.sha]) by[c.sha].commit = c; });
     return by;
   }
-  function buildEvents(blocks, thoughts, filter, skipId) {
+  function buildEvents(blocks, thoughts, filter) {
     const out = [], gr = blocks.growth, s = blocks.silence, p = blocks.plans;
     const groups = groupThoughts(thoughts.items), rel = releases(gr, groups);
     groups.forEach(function (g) {
-      if (CHECK_RE.test(cleanTitle(g.title)) || g.steps[0].id === skipId) return;
+      if (CHECK_RE.test(cleanTitle(g.title))) return;
       out.push({ key: "t" + g.steps[0].id, kind: "thought", group: g.source === "telegram" ? "talk" : "self", at: g.steps[0].at, g: g });
     });
-    Object.keys(rel).forEach(function (sha) { if (sha) out.push({ key: "r" + sha, kind: "release", at: rel[sha].at, r: rel[sha] }); });
+    Object.keys(rel).forEach(function (sha) { if (sha && rel[sha].commit) out.push({ key: "r" + sha, kind: "release", at: rel[sha].at, r: rel[sha] }); });
     // Why she spoke or kept quiet: a run already shows it, so only on its own tab.
     if (s && filter === "talk") s.recent.forEach(function (r, i) { out.push({ key: "d" + i + r.at, kind: "decision", at: r.at, r: r }); });
     if (p) p.initiatives.forEach(function (x, i) { out.push({ key: "i" + i, kind: "initiative", at: x.sent_at, x: x }); });
@@ -415,25 +357,18 @@
       h("p", { className: (props.cls || "vn-think") + (full || !long ? "" : " vn-clamp") }, text),
       long ? h("button", { className: "vn-link", onClick: function () { setFull(!full); } }, full ? "Свернуть" : "Читать дальше") : null);
   }
-  function toolCount(steps) {
-    const n = {};
-    steps.forEach(function (t) { t.tools.forEach(function (x) { n[x] = (n[x] || 0) + 1; }); });
-    return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).map(function (x) { return n[x] > 1 ? x + " ×" + n[x] : x; });
-  }
   // How she got there: every step, oldest first, folded by default.
   function Steps(props) {
     const [open, setOpen] = useState(false);
-    const steps = props.steps.filter(function (t) { return (t.thought || "").trim() || t.tools.length || t.said; }).slice().reverse();
+    const steps = props.steps.filter(function (t) { return (t.thought || "").trim() || t.said; }).slice().reverse();
     if (!steps.length) return null;
-    const tools = toolCount(steps);
     return h("div", { className: "vn-run" },
       h("button", { className: "vn-link", "aria-expanded": open, onClick: function () { setOpen(!open); } },
-        h(Icon, { name: "down", size: 14 }), (open ? "Скрыть, " : props.label || "Как думала, ") + steps.length + " " + plural(steps.length, "шаг", "шага", "шагов"),
-        !open && tools.length ? h("span", { className: "vn-run-tools" }, tools.slice(0, 3).join(" · ")) : null),
+        h(Icon, { name: "down", size: 14 }), (open ? "Скрыть, " : "Как думала, ") + steps.length + " " + plural(steps.length, "шаг", "шага", "шагов")),
       open ? h("ol", { className: "vn-steps" }, steps.map(function (t, i) {
         const last = i === steps.length - 1;
         return h("li", { key: t.id }, h("time", null, hm(t.at)),
-          h("div", null, (t.thought || "").trim() ? h(Clamp, { text: t.thought, max: 500 }) : null, h(Tools, { names: t.tools }),
+          h("div", null, (t.thought || "").trim() ? h(Clamp, { text: t.thought, max: 500 }) : null,
             t.said && !(last && props.hideLast) && !SILENT_RE.test(t.said) ? h(Said, { text: t.said }) : null));
       })) : null);
   }
@@ -455,21 +390,16 @@
   const reasonName = function (r) { return REASON[r] || String(r || "").replace(/_/g, " "); };
   function Event(props) {
     const e = props.e;
-    let mark = "thought", title = "", tag = "", tagCls = "", sub = "", body = null, at = e.at;
+    let mark = "thought", title = "", tag = "", tagCls = "", body = null, at = e.at;
     if (e.kind === "thought") {
       const g = e.g, start = g.steps[g.steps.length - 1].at;
       mark = g.source === "telegram" ? "reply" : "thought"; title = runTitle(g);
-      sub = g.source === "telegram" ? cleanTitle(g.title) : "";
-      tag = g.source === "telegram" ? "" : sourceName(g.source);
       if (e.at - start > 90) at = [start, e.at];
       body = h(Run, { g: g });
     } else if (e.kind === "release") {
       const r = e.r, st = RELEASE[r.state] || ["ship", r.check ? "проверяла" : "", ""];
       mark = st[0]; title = "Новая версия"; tag = st[1]; tagCls = st[2];
-      body = h("div", null,
-        h("p", { className: "vn-think" }, h("code", null, r.sha), " ", r.commit ? r.commit.subject : "",
-          r.commit && !hers(r.commit) ? h("span", { className: "vn-fact-meta" }, " · " + r.commit.author.split(" ")[0]) : null),
-        r.check ? h(Steps, { steps: r.check.steps, label: "Как проверяла, " }) : null);
+      body = r.commit ? h("p", { className: "vn-think" }, r.commit.subject) : null;
     } else if (e.kind === "decision") {
       const r = e.r;
       mark = r.replied ? "reply" : "silent"; title = (r.who || "?") + " · " + r.chat;
@@ -480,7 +410,7 @@
       body = h("p", { className: "vn-think" }, e.x.landed == null ? "Ждёт отклика" : e.x.landed ? "Зашло" : "Не зашло");
     } else if (e.kind === "commit") {
       mark = "code"; title = e.own ? "Поменяла себя" : "Код"; tag = e.own ? "она" : e.c.author.split(" ")[0]; tagCls = e.own ? " vn-tag-yes" : "";
-      body = h("p", { className: "vn-think" }, h("code", null, e.c.sha), " ", e.c.subject);
+      body = h("p", { className: "vn-think" }, e.c.subject);
     } else {
       mark = "note"; title = "Узнала" + (e.n.about ? ": " + e.n.about : ""); tag = KIND[e.n.kind] || e.n.kind;
       body = h("div", null, e.n.title ? h("b", { className: "vn-note-t" }, e.n.title) : null, h("p", { className: "vn-think vn-clamp2" }, e.n.body));
@@ -489,7 +419,7 @@
     return h("li", { className: "vn-ev" },
       h("span", { className: "vn-mark" }, h(Icon, { name: mark, size: 16 })),
       h("div", { className: "vn-ev-main" },
-        h("div", { className: "vn-ev-head" }, h("b", null, title), sub ? h("span", { className: "vn-ev-sub" }, sub) : null,
+        h("div", { className: "vn-ev-head" }, h("b", null, title),
           tag ? h("span", { className: "vn-tag" + tagCls }, tag) : null,
           h("time", { title: new Date(e.at * 1000).toLocaleString("ru-RU") }, when)),
         body));
@@ -499,7 +429,7 @@
     const [filter, setFilter] = useState("all");
     const [shown, setShown] = useState(20);
     const th = props.thoughts;
-    const events = buildEvents(props.blocks, th, filter, props.skipId);
+    const events = buildEvents(props.blocks, th, filter);
     const visible = events.slice(0, shown);
     const canMore = events.length > shown || filter !== "learn" && filter !== "work" && th.next;
     const nodes = [];
@@ -622,7 +552,6 @@
     const limits = props.data.limits || {};
     return h("article", { className: "vn-note" },
       h("h1", null, "Всегда в мыслях"),
-      h("p", { className: "vn-note-lead" }, "Это у неё перед глазами в каждом разговоре. Места мало, как у человека: что не влезает, она уносит в записную книжку и факты."),
       h(HeadPart, { title: "О себе и мире", text: props.data.mind, limit: limits.mind, open: props.open }),
       h(HeadPart, { title: "О тебе", text: props.data.user, limit: limits.user, open: props.open }));
   }
@@ -630,9 +559,7 @@
     const facts = props.data.facts || [];
     return h("article", { className: "vn-note" },
       h("h1", null, "Факты"),
-      h("p", { className: "vn-note-lead" }, "Всплывают сами, когда разговор их задевает. Всего ",
-        num(props.data.fact_count), " " + plural(props.data.fact_count, "факт", "факта", "фактов"),
-        props.data.fact_count > facts.length ? ", здесь последние " + facts.length : "", "."),
+      props.data.fact_count > facts.length ? h("p", { className: "vn-note-lead" }, "Последние " + facts.length + " из " + num(props.data.fact_count)) : null,
       facts.length ? h("ul", { className: "vn-facts" }, facts.map(function (f) {
         return h("li", { key: f.id }, h("span", null, f.content),
           h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, f.category), " ", f.updated_at ? whenLabel(toSec(f.updated_at)) : ""));
@@ -642,14 +569,12 @@
     const people = props.data.people || [];
     return h("article", { className: "vn-note" },
       h("h1", null, "Люди"),
-      h("p", { className: "vn-note-lead" }, "Как она видит знакомых: портрет её словами и то, что ей запомнилось. Это всплывает у неё, когда человек в разговоре."),
       people.length ? people.map(function (p) {
         return h("section", { key: p.id, className: "vn-person" },
           h("h2", null, p.name, p.aliases.length ? h("small", null, " · " + p.aliases.join(", ")) : null),
           p.portrait ? h("p", null, p.portrait) : h("p", { className: "vn-fact-meta" }, "Портрета пока нет"),
           p.notes.length ? h("ul", { className: "vn-facts" }, p.notes.map(function (n) {
-            return h("li", { key: n.id }, h("span", null, n.body),
-              h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, KIND[n.kind] || n.kind), " ", whenLabel(toSec(n.created_at))));
+            return h("li", { key: n.id }, h("span", null, n.body));
           })) : null);
       }) : h(Empty, { text: "Она пока ни о ком не помнит" }));
   }
@@ -744,28 +669,22 @@
       if (s.data) b[k] = s.data;
       if (s.error) errors.push(s.error);
     });
-    const group = groupThoughts(thoughts.items)[0];
-    const skipId = group ? group.steps[0].id : null;
     return h("div", { className: "vn-root", ref: tone, "data-view": view },
       h("header", { className: "vn-head" },
-        h("h2", null, "Ванесса"),
-        h("p", null, page === "memory" ? "Что она помнит: в голове, факты, люди и её записная книжка" : "Что она думает и делает сейчас, а потом всё, что было"),
         h(Chips, { label: "Страница", value: page, onPick: setPage, items: PAGES })),
       page === "memory" ? h(MemoryPage) : null,
       page === "memory" ? null : errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,
       page === "memory" ? null : h("div", { className: "vn-layout" },
         h("div", { className: "vn-left" },
-          h(Now, { group: group, stats: b.stats, plans: b.plans, loaded: thoughts.loaded }),
+          h(Now, { stats: b.stats, plans: b.plans }),
           h("nav", { className: "vn-views", role: "tablist", "aria-label": "Раздел" }, VIEWS.map(function (v) {
             return h("button", { key: v.id, role: "tab", type: "button", "aria-selected": v.id === view, className: "vn-view" + (v.id === view ? " vn-on" : ""),
               onClick: function () { setView(v.id); } }, v.label);
           })),
-          h(Feed, { blocks: b, thoughts: thoughts, skipId: skipId })),
+          h(Feed, { blocks: b, thoughts: thoughts })),
         h("div", { className: "vn-right" },
           b.silence || b.stats ? h(Pulse, { silence: b.silence, stats: b.stats }) : h(Skeleton),
           b.plans ? h(Ahead, { plans: b.plans }) : null,
-          b.silence ? h(Quiet, { silence: b.silence }) : null,
-          b.stats ? h(Work, { stats: b.stats }) : null,
           b.growth ? h(Knows, { growth: b.growth }) : null)));
   }
 

@@ -28,8 +28,9 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "vanessa_free_time": {
         "description": (
-            "Plan a free time for something you mean to do then. Free time also "
-            "comes by itself; this is only for a plan of yours."
+            "Plan a free time for something you mean to do then, for yourself or "
+            "a chore. Free time also comes by itself after a talk goes quiet, "
+            "so a day without talks has none unless you plan it."
         ),
         "parameters": {
             "type": "object",

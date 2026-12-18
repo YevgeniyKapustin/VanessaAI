@@ -9,7 +9,7 @@ from datetime import datetime, tzinfo
 from typing import Any
 
 from ..journal import Journal
-from .clock import FreeTime
+from .plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
@@ -27,13 +27,17 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
         },
     },
     "vanessa_free_time": {
-        "description": "Set when your next free time begins.",
+        "description": (
+            "Plan a free time for something you mean to do then. Free time also "
+            "comes by itself; this is only for a plan of yours."
+        ),
         "parameters": {
             "type": "object",
             "properties": {
-                "at": {"type": "string", "description": "Local time YYYY-MM-DD HH:MM."}
+                "at": {"type": "string", "description": "Local time YYYY-MM-DD HH:MM."},
+                "about": {"type": "string", "description": "What you mean to do."},
             },
-            "required": ["at"],
+            "required": ["at", "about"],
         },
     },
 }
@@ -42,12 +46,12 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
 class FreeTools:
     def __init__(
         self,
-        clock: FreeTime,
+        plans: Plans,
         journal: Journal,
         unsaid: Unsaid,
         zone: tzinfo,
     ) -> None:
-        self._clock = clock
+        self._plans = plans
         self._journal = journal
         self._unsaid = unsaid
         self._zone = zone
@@ -80,8 +84,11 @@ class FreeTools:
         moment = datetime.fromisoformat(str(args.get("at") or "").strip())
         if moment.tzinfo is None:
             moment = moment.replace(tzinfo=self._zone)
-        self._clock.plan(moment.timestamp())
-        return {"next_free_time": f"{moment:%Y-%m-%d %H:%M}"}
+        about = str(args.get("about") or "").strip()
+        if not about:
+            raise ValueError("say what you mean to do")
+        self._plans.add(moment.timestamp(), about)
+        return {"planned": f"{moment:%Y-%m-%d %H:%M}"}
 
 
 def _wrap(handler: Callable[[dict[str, Any]], Any]) -> Callable[..., str]:

@@ -8,7 +8,7 @@ from typing import Any
 from hermes_constants import get_hermes_home
 
 from .db import Database
-from .free_time import FreeTime, FreeTools, Unsaid
+from .free_time import FreeTime, FreeTools, Plans, Unsaid
 from .heart import Heart, Job
 from .initiative import (
     FollowUp,
@@ -64,16 +64,15 @@ def build_heart(
     threads = Threads(db, zone)
     learner = Learner(db, journal, archive, writer.ask, threads)
     initiative = _initiative(db, journal, archive, outbox, posts, writer, threads, zone)
-    free_time = FreeTime(db, journal, zone)
-    unsaid = Unsaid(db, outbox, InitiativeLog(db))
-    FreeTools(free_time, journal, unsaid, zone).register(ctx)
+    unsaid, plans = Unsaid(db, outbox, InitiativeLog(db)), Plans(db, zone)
+    free_time = FreeTime(db, journal, unsaid, plans, zone)
+    FreeTools(plans, journal, unsaid, zone).register(ctx)
 
     jobs: list[Job] = [
         album.tick,
         learner.tick,
         initiative.tick,
         free_time.tick,
-        unsaid.tick,
     ]
     if lease is not None:
         jobs.append(lease.tick)

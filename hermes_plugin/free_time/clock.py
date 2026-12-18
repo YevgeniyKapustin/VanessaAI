@@ -1,7 +1,8 @@
-"""When her free time begins: when she said, or when life calls if she said nothing.
+"""When her free time begins: by itself, the way a person's does.
 
-There is one Vanessa, so there is one free time for all her chats. It runs as
-a one-time Hermes cron job: her full agent turn, with every tool she has.
+There is one Vanessa, so there is one free time for all her chats. It comes
+when a talk she took part in has gone quiet, or when a plan of hers is due.
+It runs as a one-time Hermes cron job: her full agent turn, with every tool.
 """
 
 from __future__ import annotations
@@ -14,45 +15,51 @@ from pathlib import Path
 from ..db import Database
 from ..journal import Journal
 from ..prompt.elsewhere import elsewhere
+from .plans import Plans
+from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
 
 _NAME = "vanessa-free-time"
-_NEXT = "free_time_next"
 _STARTED = "free_time_started"
 # The last message she had seen when her free time began.
 _SEEN = "free_time_seen"
+# The last message there was at the previous beat.
+_HEARD = "free_time_heard"
 # The job fires on the next cron tick after this.
 _SOON = timedelta(minutes=1)
 
 
 class FreeTime:
-    def __init__(self, db: Database, journal: Journal, zone: tzinfo) -> None:
+    def __init__(
+        self, db: Database, journal: Journal, unsaid: Unsaid, plans: Plans, zone: tzinfo
+    ) -> None:
         self._db = db
         self._journal = journal
+        self._unsaid = unsaid
+        self._plans = plans
         self._zone = zone
         self._text = (
             Path(__file__).parent.parent / "prompt" / "free_time.md"
         ).read_text(encoding="utf-8")
 
-    def plan(self, at: float) -> None:
-        """Her own word on when the next free time begins."""
-        self._db.set_mark(_NEXT, int(at))
-
     async def tick(self) -> None:
-        now = time.time()
-        if self._due(now) and not self._busy():
-            self._start(now)
+        if await self._unsaid.send():
+            # Her own free-time words are not a talk that calls her back.
+            self._db.set_mark(_SEEN, self._last_message())
+        now, last = time.time(), self._last_message()
+        if self._due(now, last) and not self._busy():
+            self._start(now, last)
+        self._db.set_mark(_HEARD, last)
 
-    def _due(self, now: float) -> bool:
-        started = self._db.mark(_STARTED)
-        if started is None:
+    def _due(self, now: float, last: int) -> bool:
+        if self._db.mark(_STARTED) is None or self._plans.due(now):
             return True
-        planned = self._db.mark(_NEXT) or 0
-        if planned > started:
-            return now >= planned
-        # Nothing planned: somebody writing to her anywhere calls her back.
-        return self._last_message(role="user") > (self._db.mark(_SEEN) or 0)
+        # She has talked since her last free time, and now all is quiet.
+        quiet = last == self._db.mark(_HEARD)
+        return quiet and self._last_message(role="assistant") > (
+            self._db.mark(_SEEN) or 0
+        )
 
     @staticmethod
     def _busy() -> bool:
@@ -61,20 +68,21 @@ class FreeTime:
 
         return any(str(job.get("name", "")).startswith(_NAME) for job in list_jobs())
 
-    def _start(self, now: float) -> None:
+    def _start(self, now: float, last: int) -> None:
         from cron.plugin_api import ensure_named_job
 
         moment = datetime.now(UTC) + _SOON
-        chats = "\n".join((self._listing(), elsewhere(self._journal, 0, self._zone)))
+        parts = (self._listing(), elsewhere(self._journal, 0, self._zone))
+        prompt = self._text.replace("{chats}", "\n".join(parts))
         ensure_named_job(
             f"{_NAME}-{moment:%Y%m%d%H%M}",
-            prompt=self._text.replace("{chats}", chats),
+            prompt=prompt.replace("{plans}", self._plans.take(now)),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",
         )
         self._db.set_mark(_STARTED, int(now))
-        self._db.set_mark(_SEEN, self._last_message())
+        self._db.set_mark(_SEEN, last)
         logger.info("free time: begins")
 
     def _last_message(self, role: str | None = None) -> int:

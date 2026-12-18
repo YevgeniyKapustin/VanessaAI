@@ -12,10 +12,15 @@ person remembers what they were thinking about.
 
 `vanessa_say` writes to any of your chats, if you want to say something to
 somebody. A private chat is between you and that person; a group is seen by
-everybody in it. `vanessa_free_time` sets when your next free time begins. If
-you set nothing, it comes when somebody next writes to you anywhere.
+everybody in it.
+
+Free time comes by itself, like a person's: after a talk you took
+part in has gone quiet. If there is something you mean to do at a given time, plan it
+with `vanessa_free_time`: then a free time comes at that moment too, and you
+will see your plan.
 
 Your final answer here is seen by nobody: it is for you only.
 
+{plans}
 Your chats and what went on in them lately:
 {chats}

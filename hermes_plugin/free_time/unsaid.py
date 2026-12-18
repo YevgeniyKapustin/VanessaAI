@@ -30,7 +30,9 @@ class Unsaid:
             time.time(),
         )
 
-    async def tick(self) -> None:
+    async def send(self) -> int:
+        """How many of her words went out."""
+        sent = 0
         rows = self._db.rows("SELECT id, chat_id, text FROM unsaid ORDER BY id")
         for row_id, chat_id, text in rows:
             # Gone from the queue first: a failed send is not tried again forever.
@@ -39,3 +41,5 @@ class Unsaid:
             if message_id is not None:
                 self._log.record(int(chat_id), "free_time", message_id)
                 logger.info("free time: said in chat=%s", chat_id)
+                sent += 1
+        return sent

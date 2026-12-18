@@ -71,11 +71,3 @@ def register(ctx: Any) -> None:
     build_heart(
         ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()
-    logger.info("loaded %s", _version())
-
-
-def _version() -> str:
-    from pathlib import Path
-
-    stamp = Path(__file__).with_name("VERSION")
-    return stamp.read_text(encoding="utf-8").strip() if stamp.exists() else "dev"

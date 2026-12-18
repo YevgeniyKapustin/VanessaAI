@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from .bootstrap import open_groups
@@ -47,6 +48,7 @@ class Heart:
     def on_connect(self, application: Any, adapter: Any) -> None:
         """Runs on the gateway loop at every Telegram connect."""
         self._adapter = adapter
+        logger.info("loaded %s", _version())
         self._open_groups()
         from telegram.ext import MessageReactionHandler
 
@@ -104,3 +106,9 @@ class Heart:
         self._journal.add_reaction(
             change.chat.id, change.message_id, (user.id if user else None, name), emoji
         )
+
+
+def _version() -> str:
+    """The commit self_deploy.sh stamped on this install; she checks it loaded."""
+    stamp = Path(__file__).with_name("VERSION")
+    return stamp.read_text(encoding="utf-8").strip() if stamp.exists() else "dev"

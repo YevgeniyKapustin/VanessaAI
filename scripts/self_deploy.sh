@@ -16,7 +16,7 @@ finish() {
     for _ in $(seq 36); do
         sleep 5
         if awk -v t="$started" '$1" "$2 >= t' "$home/logs/agent.log" \
-            | grep -q "hermes_plugins.vanessa: loaded $1"; then
+            | grep -q "hermes_plugins.vanessa.heart: loaded $1"; then
             echo "loaded $1, pushing"
             git -C "$repo" push origin HEAD:main
             return

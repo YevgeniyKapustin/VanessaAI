@@ -51,6 +51,12 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         at=_text("One-time local moment, YYYY-MM-DDTHH:MM."),
         cron=_text("Five numeric cron fields, e.g. `0 13 * * 5`."),
         id={"type": "integer", "description": "Post id from `list`, for cancel."},
+        task={
+            "type": "boolean",
+            "description": "True when at that time you must DO something with your "
+            "tools (collect, check, look up) and send the result; `text` is then "
+            "the whole task.",
+        },
     ),
     "vanessa_post": _schema(
         "Write a message to another group you are in, on the owner's request. "

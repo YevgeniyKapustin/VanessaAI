@@ -12,10 +12,10 @@ from .cron import next_run_utc, parse_cron
 _MAX_PER_CHAT = 20
 _MIN_INTERVAL = timedelta(minutes=30)
 _MAX_AHEAD = timedelta(days=366)
-_TEXT_LIMIT = 1000
+_TEXT_LIMIT = 4000
 # Enough runs to see a short gap inside any weekly pattern.
 _GAP_SAMPLES = 64
-_COLUMNS = "id, chat_id, text, cron, next_run"
+_COLUMNS = "id, chat_id, text, cron, task, next_run"
 
 
 class ScheduleError(ValueError):
@@ -28,6 +28,8 @@ class Post:
     chat_id: int
     text: str
     cron: str
+    # Something to do with her tools at that time, not only words to say.
+    task: bool
     next_run: datetime
 
     def describe(self, zone: tzinfo) -> dict[str, object]:
@@ -35,6 +37,7 @@ class Post:
             "id": self.id,
             "text": self.text,
             "cron": self.cron,
+            "task": self.task,
             "next_run": f"{self.next_run.astimezone(zone):%Y-%m-%d %H:%M %A}",
         }
 
@@ -81,7 +84,14 @@ class Posts:
         self.zone = zone
 
     def add(
-        self, chat_id: int, text: str, *, cron: str, at: str, created_by: int
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        cron: str,
+        at: str,
+        created_by: int,
+        task: bool = False,
     ) -> Post:
         body = text.strip()[:_TEXT_LIMIT]
         if not body:
@@ -95,13 +105,14 @@ class Posts:
         if len(existing) >= _MAX_PER_CHAT:
             raise ScheduleError(f"this chat already has {_MAX_PER_CHAT} posts")
         self._db.write(
-            "INSERT INTO posts (chat_id, text, cron, next_run, created_by) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO posts (chat_id, text, cron, next_run, created_by, task) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             chat_id,
             body,
             cron,
             run.timestamp(),
             created_by,
+            int(task),
         )
         return max(self.of_chat(chat_id), key=lambda post: post.id)
 
@@ -147,4 +158,7 @@ class Posts:
     def _select(self, where: str, *params: object) -> list[Post]:
         sql = f"SELECT {_COLUMNS} FROM posts WHERE {where}"  # noqa: S608 - constants only
         rows = self._db.rows(sql, *params)
-        return [Post(*row[:4], datetime.fromtimestamp(row[4], UTC)) for row in rows]
+        return [
+            Post(*row[:4], bool(row[4]), datetime.fromtimestamp(row[5], UTC))
+            for row in rows
+        ]

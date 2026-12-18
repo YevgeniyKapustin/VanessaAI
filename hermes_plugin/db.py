@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS posts (
     text TEXT NOT NULL,
     cron TEXT NOT NULL DEFAULT '',
     next_run REAL NOT NULL,
-    created_by INTEGER
+    created_by INTEGER,
+    task INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS open_threads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,6 +80,11 @@ def _upgrade(connection: sqlite3.Connection) -> None:
     columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
     if "chat_id" not in columns:
         connection.execute("ALTER TABLE notes ADD COLUMN chat_id INTEGER")
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(posts)")}
+    if "task" not in columns:
+        connection.execute(
+            "ALTER TABLE posts ADD COLUMN task INTEGER NOT NULL DEFAULT 0"
+        )
 
 
 class Database:

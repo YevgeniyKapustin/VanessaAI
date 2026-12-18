@@ -13,6 +13,7 @@ from .config.settings import settings
 from .journal import Journal
 from .outbox import Outbox
 from .people import Archive
+from .policy import full_access
 from .proxy import is_proxy_question
 from .schedule import Posts
 from .schedule.posts import ScheduleError
@@ -124,12 +125,19 @@ class Tools:
             return {"cancelled": self._posts.cancel(chat_id, int(args.get("id") or 0))}
         if action != "add":
             raise ScheduleError("unknown action")
+        return self._add_post(turn, args)
+
+    def _add_post(self, turn: Turn, args: dict[str, Any]) -> Any:
+        task = bool(args.get("task"))
+        if task and not full_access(turn.message.sender_id):
+            raise ScheduleError("only the owner may schedule a task, a post is fine")
         post = self._posts.add(
-            chat_id,
+            turn.message.chat_id,
             str(args.get("text") or ""),
             cron=str(args.get("cron") or "").strip(),
             at=str(args.get("at") or ""),
             created_by=turn.message.sender_id,
+            task=task,
         )
         return post.describe(self._posts.zone)
 

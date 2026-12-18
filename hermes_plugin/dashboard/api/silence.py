@@ -28,7 +28,7 @@ GROUP BY replied, reason ORDER BY count DESC
 """
 _RECENT = """
 SELECT m.created_at AS at, m.sender_name AS who, m.text, m.replied, m.reason,
-       COALESCE(NULLIF(g.title, ''), 'личка') AS chat
+       COALESCE(NULLIF(g.title, ''), 'private chat') AS chat
 FROM messages m LEFT JOIN groups g ON g.chat_id = m.chat_id
 WHERE m.role = 'user' AND m.reason IS NOT NULL
 ORDER BY m.id DESC LIMIT ?

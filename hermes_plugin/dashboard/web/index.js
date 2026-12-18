@@ -1,15 +1,18 @@
 (function () {
   "use strict";
   // Vanessa tab for the Hermes dashboard: plain JS against the host plugin SDK.
-  // One page, two columns. Left: what she is doing and thinking now, then one
-  // feed of everything she did. Right: the numbers, what is ahead, what she knows.
+  // Built from the dashboard's own components (Card, Tabs, Badge, Button,
+  // Input), so it looks like every other page. Two pages: Now (what she is
+  // doing, one feed of everything she did, numbers, what is ahead) and Memory.
   const SDK = window.__HERMES_PLUGIN_SDK__;
   if (!SDK || !window.__HERMES_PLUGINS__) return;
   const React = SDK.React;
   const h = React.createElement;
   const { useState, useEffect, useCallback } = SDK.hooks;
+  const C = SDK.components;
   const API = "/api/plugins/vanessa";
   const DAYS = 14;
+  const LOCALE = "en-GB";
 
   // ---------------------------------------------------------------- time and numbers
   function toSec(v) {
@@ -25,38 +28,33 @@
     const d = new Date(sec * 1000);
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
-  function hm(sec) { return new Date(sec * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }); }
+  function hm(sec) { return new Date(sec * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }); }
   function dayName(sec) {
     const now = Date.now() / 1000, key = dayKey(sec);
-    if (key === dayKey(now)) return "Сегодня";
-    if (key === dayKey(now - 86400)) return "Вчера";
-    if (key === dayKey(now + 86400)) return "Завтра";
-    return new Date(sec * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    if (key === dayKey(now)) return "Today";
+    if (key === dayKey(now - 86400)) return "Yesterday";
+    if (key === dayKey(now + 86400)) return "Tomorrow";
+    return new Date(sec * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "long" });
   }
   function whenLabel(sec) {
-    if (!sec) return "когда придёт время";
+    if (!sec) return "when the time comes";
     const key = dayKey(sec), now = Date.now() / 1000;
     if (key === dayKey(now)) return hm(sec);
-    if (key === dayKey(now + 86400)) return "завтра " + hm(sec);
-    return new Date(sec * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) + ", " + hm(sec);
+    if (key === dayKey(now + 86400)) return "tomorrow " + hm(sec);
+    return new Date(sec * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }) + ", " + hm(sec);
   }
   function ago(sec) {
     const s = Math.round(Date.now() / 1000 - sec);
-    if (s < 60) return "только что";
-    if (s < 3600) return Math.round(s / 60) + " мин назад";
-    if (s < 86400) return Math.round(s / 3600) + " ч назад";
-    return Math.round(s / 86400) + " дн назад";
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " d ago";
   }
-  const num = function (n) { return (n || 0).toLocaleString("ru-RU"); };
+  const num = function (n) { return (n || 0).toLocaleString("en-US"); };
   const compact = function (n) {
-    return n >= 10000 ? new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 }).format(n) : num(n);
+    return n >= 10000 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n) : num(n);
   };
-  function plural(n, one, few, many) {
-    const m10 = n % 10, m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return one;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-    return many;
-  }
+  const plural = function (n, one, many) { return n === 1 ? one : many; };
   // the last n calendar days, oldest first, with zeros where the API had no row
   function fillDays(rows, n) {
     const byDay = {};
@@ -71,7 +69,6 @@
 
   // ---------------------------------------------------------------- icons
   const ICONS = {
-    alert: ["M12 8v5", "M12 16.5v.01", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z"],
     down: ["M6 9l6 6l6-6"],
     thought: ["M4 5h16v11h-9.5l-4 3.5V16H4z", "M8.5 10.5h.01", "M12 10.5h.01", "M15.5 10.5h.01"],
     reply: ["M9 14l-4-4l4-4", "M5 10h9a5 5 0 0 1 5 5v3"],
@@ -89,18 +86,12 @@
     return h("svg", { className: "vn-icon", width: s, height: s, viewBox: "0 0 24 24", "aria-hidden": "true" },
       ICONS[props.name].map(function (d, i) { return h("path", { key: i, d: d }); }));
   }
-  // dark host text means a dark theme: the tooltip picks its tone from it
-  function tone(el) {
-    if (!el) return;
-    const c = (getComputedStyle(el).color.match(/[\d.]+/g) || [236, 239, 244]).map(Number);
-    el.setAttribute("data-tone", (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 > 0.55 ? "dark" : "light");
-  }
 
   // ---------------------------------------------------------------- data
-  const SOURCE = { telegram: "чат", cron: "сама по себе", api_server: "API", subagent: "помощник", oneshot: "разовое", tui: "терминал" };
+  const SOURCE = { telegram: "chat", cron: "on her own", api_server: "API", subagent: "helper", oneshot: "one-off", tui: "terminal" };
   const sourceName = function (s) { return SOURCE[s] || s; };
-  const KIND = { moment: "моменты", event: "события", fact: "факты", glossary: "слова", quote: "цитаты", recommendation: "советы" };
-  const INITIATIVE = { free_time: "свободное время" };
+  const KIND = { moment: "moment", event: "event", fact: "fact", glossary: "word", quote: "quote", recommendation: "advice" };
+  const INITIATIVE = { free_time: "free time" };
   const cleanTitle = function (t) { return String(t || "").replace(/\s·\s.*$/, ""); };
   const failText = function (e) { return String((e && e.message) || e); };
 
@@ -153,68 +144,66 @@
     return out;
   }
   // What a run of hers was, in words: her cron jobs have technical names.
-  const JOBS = [[/^vanessa-free-time/, "Свободное время"], [/^vanessa-task-/, "Своя задача"], [/^vanessa-sleep|ночь/i, "Ночь"]];
+  const JOBS = [[/^vanessa-free-time/, "Free time"], [/^vanessa-task-/, "Her own task"], [/^vanessa-sleep|night|ночь/i, "Night"]];
   function runTitle(g) {
-    if (g.source === "telegram") return "Разговор";
+    if (g.source === "telegram") return "Conversation";
     const t = cleanTitle(g.title), hit = JOBS.find(function (j) { return j[0].test(t); });
     return hit ? hit[1] : t.replace(/^vanessa-/, "") || sourceName(g.source);
   }
   const SILENT_RE = /^\s*\[SILENT\]\s*$/;
 
-  // ---------------------------------------------------------------- small parts
+  // ---------------------------------------------------------------- small parts, all on host components
   function Empty(props) { return h("p", { className: "vn-empty" }, props.text); }
-  function Card(props) {
-    return h("section", { className: "vn-card " + (props.cls || "") },
-      h("h3", null, props.title, props.hint ? h("span", null, props.hint) : null), props.children);
+  function Panel(props) {
+    return h(C.Card, { className: "vn-card " + (props.cls || "") },
+      props.title ? h(C.CardHeader, { className: "vn-card-head" }, h(C.CardTitle, null, props.title), props.extra || null) : null,
+      h(C.CardContent, { className: props.bodyCls || "" }, props.children));
   }
   function ErrorBanner(props) {
-    return h("div", { className: "vn-error", role: "alert" }, h(Icon, { name: "alert", size: 20 }),
-      h("span", null, h("strong", null, "Не загрузилось: "), props.text),
-      props.retry ? h("button", { className: "vn-btn", onClick: props.retry }, "Повторить") : null);
+    return h(C.Card, { className: "vn-error", role: "alert" },
+      h(C.CardContent, { className: "vn-error-body" },
+        h(C.Badge, { tone: "destructive" }, "Error"),
+        h("span", null, props.text),
+        props.retry ? h(C.Button, { size: "sm", ghost: true, onClick: props.retry }, "Retry") : null));
   }
-  function Said(props) { return h("div", { className: "vn-said" }, h(Icon, { name: "reply", size: 16 }), h("span", null, props.text)); }
-  function Chips(props) {
-    return h("div", { className: "vn-chips", role: "group", "aria-label": props.label }, props.items.map(function (c) {
-      return h("button", { key: c.id, className: "vn-chip" + (c.id === props.value ? " vn-on" : ""), "aria-pressed": c.id === props.value,
-        onClick: function () { props.onPick(c.id); } }, c.label);
+  function Tabs(props) {
+    return h(C.TabsList, { className: "vn-tabs " + (props.cls || ""), role: "tablist", "aria-label": props.label }, props.items.map(function (c) {
+      const on = c.id === props.value;
+      return h(C.TabsTrigger, { key: c.id, value: c.id, active: on, role: "tab", "aria-selected": on, onClick: function () { props.onPick(c.id); } }, c.label);
     }));
   }
+  function Said(props) { return h("div", { className: "vn-said" }, h(Icon, { name: "reply", size: 14 }), props.children); }
 
   // ---------------------------------------------------------------- now
   function Now(props) {
-    const live = (props.stats && props.stats.now) || [], plans = props.plans, m = (plans && plans.marks) || {};
+    const live = (props.stats && props.stats.now) || [], m = (props.plans && props.plans.marks) || {};
     const busy = live[0];
-    return h("section", { className: "vn-card vn-now" + (busy ? " vn-live" : ""), "aria-live": "polite" },
-      h("div", { className: "vn-now-head" },
-        h("span", { className: "vn-dot" }),
-        h("strong", null, busy ? "Сейчас занята: " + sourceName(busy.source) : "Сейчас тихо"),
-        h("span", { className: "vn-now-meta" }, busy
-          ? (busy.doing || cleanTitle(busy.title) || "")
-          : (m.free_time_next ? "Свободное время: " + whenLabel(m.free_time_next) : ""))));
+    return h(Panel, { cls: "vn-now" + (busy ? " vn-live" : ""), bodyCls: "vn-now-body" },
+      h("span", { className: "vn-dot" }),
+      h("strong", null, busy ? "Busy: " + sourceName(busy.source) : "Quiet"),
+      h("span", { className: "vn-now-meta" }, busy
+        ? (busy.doing || cleanTitle(busy.title) || "")
+        : (m.free_time_next ? "Free time " + whenLabel(m.free_time_next) : "")));
   }
 
   // ---------------------------------------------------------------- numbers: tiles and chart
   const sumKey = function (rows, k) { return rows.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
-  function METRICS() {
-    const mono = [{ color: "var(--vn-said)" }];
-    return [
-      { id: "talk", label: "Услышала", key: "heard", from: "silence", fmt: num,
-        series: [{ key: "heard", label: "услышала", color: "var(--vn-heard)" }, { key: "said", label: "сказала", color: "var(--vn-said)" }] },
-      { id: "cost", label: "Расход", key: "cost", from: "stats", fmt: function (v) { return "$" + v.toFixed(2); }, series: [{ key: "cost", label: "расход", color: mono[0].color }] },
-    ];
-  }
-  const METRIC_LIST = METRICS();
+  const METRICS = [
+    { id: "talk", label: "Heard", key: "heard", from: "silence", fmt: num,
+      series: [{ key: "heard", label: "heard", color: "var(--vn-heard)" }, { key: "said", label: "said", color: "var(--vn-said)" }] },
+    { id: "cost", label: "Spend", key: "cost", from: "stats", fmt: function (v) { return "$" + v.toFixed(2); },
+      series: [{ key: "cost", label: "spend", color: "var(--vn-said)" }] },
+  ];
   function delta(rows, key) {
     const a = sumKey(rows.slice(0, rows.length >> 1), key), b = sumKey(rows.slice(rows.length >> 1), key);
-    if (!a) return null;
-    return b / a;
+    return a ? b / a : null;
   }
   // growth against the week before: a percent, or "xN" once it is more than tripled
   function deltaText(r) {
-    if (r == null) return "за " + DAYS + " дн";
-    if (r >= 3) return "▲ ×" + r.toFixed(r >= 10 ? 0 : 1).replace(".", ",") + " за 7 дн";
+    if (r == null) return DAYS + " days";
+    if (r >= 3) return "▲ ×" + r.toFixed(r >= 10 ? 0 : 1) + " in 7 days";
     const p = Math.round(100 * (r - 1));
-    return (p >= 0 ? "▲ " : "▼ ") + Math.abs(p) + "% за 7 дн";
+    return (p >= 0 ? "▲ " : "▼ ") + Math.abs(p) + "% in 7 days";
   }
   function niceMax(v) {
     const p = Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, v))));
@@ -248,59 +237,56 @@
   }
   function Pulse(props) {
     const [pick, setPick] = useState("talk");
-    const m = METRIC_LIST.find(function (x) { return x.id === pick; });
-    const data = {
-      silence: fillDays((props.silence || {}).days, DAYS), stats: fillDays((props.stats || {}).days, DAYS),
-    };
-    const rows = data[m.from];
+    const m = METRICS.find(function (x) { return x.id === pick; });
+    const data = { silence: fillDays((props.silence || {}).days, DAYS), stats: fillDays((props.stats || {}).days, DAYS) };
     const said = sumKey(data.silence, "said"), heard = sumKey(data.silence, "heard");
-    return h("section", { className: "vn-card vn-pulse vn-p-nums" },
-      h("div", { className: "vn-tiles", role: "group", "aria-label": "Показатель" }, METRIC_LIST.map(function (t) {
+    return h(Panel, { title: "Last " + DAYS + " days", cls: "vn-p-nums" },
+      h("div", { className: "vn-tiles", role: "group", "aria-label": "Metric" }, METRICS.map(function (t) {
         const d = delta(data[t.from], t.key), total = sumKey(data[t.from], t.key);
         return h("button", { key: t.id, type: "button", className: "vn-tile" + (t.id === pick ? " vn-on" : ""), "aria-pressed": t.id === pick,
           onClick: function () { setPick(t.id); } },
-          h("span", { className: "vn-tile-l" }, t.label),
-          h("span", { className: "vn-tile-n" }, props[t.from] ? t.fmt(total) : "нет"),
-          h("span", { className: "vn-tile-d", title: d == null ? "" : "последние 7 дней к предыдущим 7" }, props[t.from] ? deltaText(d) : "не загрузилось"));
+          h("span", { className: "vn-label" }, t.label),
+          h("span", { className: "vn-tile-n" }, props[t.from] ? t.fmt(total) : "—"),
+          h("span", { className: "vn-tile-d", title: d == null ? "" : "last 7 days against the 7 before" }, props[t.from] ? deltaText(d) : "did not load"));
       })),
       m.series.length > 1 ? h("div", { className: "vn-legend" }, m.series.map(function (s) {
         return h("span", { key: s.key }, h("i", { style: { background: s.color } }), s.label);
-      }), h("span", { className: "vn-legend-note" }, heard ? "из " + num(heard) + " сказала " + Math.round(100 * said / heard) + "%" : "")) : null,
-      h(Columns, { rows: rows, series: m.series, fmt: m.fmt }));
+      }), h("span", { className: "vn-legend-note" }, heard ? "said " + Math.round(100 * said / heard) + "% of " + num(heard) : "")) : null,
+      h(Columns, { rows: data[m.from], series: m.series, fmt: m.fmt }));
   }
 
   // ---------------------------------------------------------------- ahead
   function Ahead(props) {
     const d = props.plans, m = d.marks || {};
     const items = []
-      .concat(m.free_time_next ? [{ at: m.free_time_next, kind: "Свободное время", text: "" }] : [])
-      .concat(d.plans.map(function (p) { return { at: p.at, kind: "Задумка", text: p.about }; }))
-      .concat(d.posts.map(function (p) { return { at: p.next_run, kind: p.task ? "Задача" : "Пост", text: p.wish || p.text }; }))
+      .concat(m.free_time_next ? [{ at: m.free_time_next, kind: "Free time", text: "" }] : [])
+      .concat(d.plans.map(function (p) { return { at: p.at, kind: "Plan", text: p.about }; }))
+      .concat(d.posts.map(function (p) { return { at: p.next_run, kind: p.task ? "Task" : "Post", text: p.wish || p.text }; }))
       .concat(d.jobs.filter(function (j) { return !CHECK_RE.test(j.name); }).map(function (j) { return { at: toSec(j.next), kind: runTitle({ title: j.name }), text: "" }; }))
       .sort(function (a, b) { return (a.at || 9e12) - (b.at || 9e12); });
-    return h(Card, { title: "Впереди", cls: "vn-p-next" },
+    return h(Panel, { title: "Ahead", cls: "vn-p-next" },
       items.length ? h("ul", { className: "vn-agenda" }, items.map(function (it, i) {
         return h("li", { key: i },
           h("time", null, whenLabel(it.at)),
           h("span", null, h("b", null, it.kind), it.text ? h("span", { className: "vn-clamp2" }, it.text) : null));
-      })) : h(Empty, { text: "Ничего не задумано" }),
+      })) : h(Empty, { text: "Nothing planned" }),
       d.unsaid.length ? h("div", { className: "vn-sub" },
-        h("h4", null, "Оставила на потом"),
-        h("ul", { className: "vn-plain" }, d.unsaid.map(function (x, i) { return h("li", { key: i }, h("time", null, ago(x.created_at)), h("span", { className: "vn-clamp2" }, x.text)); }))) : null);
+        h("h4", { className: "vn-label" }, "Saved for later"),
+        h("ul", { className: "vn-agenda" }, d.unsaid.map(function (x, i) { return h("li", { key: i }, h("time", null, ago(x.created_at)), h("span", { className: "vn-clamp2" }, x.text)); }))) : null);
   }
 
   function Knows(props) {
     const d = props.growth, notes = d.kinds.reduce(function (a, k) { return a + k.count; }, 0);
-    return h(Card, { title: "Что она знает", cls: "vn-p-nums" },
+    return h(Panel, { title: "What she knows", cls: "vn-p-nums" },
       h("div", { className: "vn-pair" },
-        h("div", null, h("b", null, num((d.people[0] || {}).count)), h("span", null, "знакомых людей")),
-        h("div", null, h("b", null, num(notes)), h("span", null, "заметок"))));
+        h("div", null, h("b", null, num((d.people[0] || {}).count)), h("span", { className: "vn-label" }, "people")),
+        h("div", null, h("b", null, num(notes)), h("span", { className: "vn-label" }, "notes"))));
   }
 
   // ---------------------------------------------------------------- feed
   const hers = function (c) { return /vanessa/i.test(c.author); };
-  const RELEASE = { installed: ["ship", "проверяет", ""], confirmed: ["check", "работает", " vn-tag-yes"], "rolled back": ["back", "откатила", " vn-tag-bad"] };
-  const FILTERS = [{ id: "all", label: "Всё" }, { id: "talk", label: "Разговоры" }, { id: "self", label: "Сама" }, { id: "work", label: "Версии" }, { id: "learn", label: "Узнала" }];
+  const RELEASE = { installed: ["ship", "checking", "outline"], confirmed: ["check", "works", "success"], "rolled back": ["back", "rolled back", "destructive"] };
+  const FILTERS = [{ id: "all", label: "All" }, { id: "talk", label: "Talks" }, { id: "self", label: "On her own" }, { id: "work", label: "Versions" }, { id: "learn", label: "Learned" }];
   const GROUP_OF = { decision: "talk", initiative: "self", release: "work", commit: "work", note: "learn" };
   const CHECK_RE = /^vanessa-deploy-check-([0-9a-f]{7})/;
   const shaOf = function (s) { const m = /\b([0-9a-f]{7,40})\b/.exec(s || ""); return m ? m[1].slice(0, 7) : ""; };
@@ -355,7 +341,7 @@
     const text = (props.text || "").trim(), long = text.length > (props.max || 320);
     return h("div", null,
       h("p", { className: (props.cls || "vn-think") + (full || !long ? "" : " vn-clamp") }, text),
-      long ? h("button", { className: "vn-link", onClick: function () { setFull(!full); } }, full ? "Свернуть" : "Читать дальше") : null);
+      long ? h("button", { className: "vn-link", onClick: function () { setFull(!full); } }, full ? "Less" : "More") : null);
   }
   // How she got there: every step, oldest first, folded by default.
   function Steps(props) {
@@ -364,12 +350,12 @@
     if (!steps.length) return null;
     return h("div", { className: "vn-run" },
       h("button", { className: "vn-link", "aria-expanded": open, onClick: function () { setOpen(!open); } },
-        h(Icon, { name: "down", size: 14 }), (open ? "Скрыть, " : "Как думала, ") + steps.length + " " + plural(steps.length, "шаг", "шага", "шагов")),
+        h(Icon, { name: "down", size: 12 }), (open ? "Hide thinking" : "Thinking") + ", " + steps.length + " " + plural(steps.length, "step", "steps")),
       open ? h("ol", { className: "vn-steps" }, steps.map(function (t, i) {
         const last = i === steps.length - 1;
         return h("li", { key: t.id }, h("time", null, hm(t.at)),
           h("div", null, (t.thought || "").trim() ? h(Clamp, { text: t.thought, max: 500 }) : null,
-            t.said && !(last && props.hideLast) && !SILENT_RE.test(t.said) ? h(Said, { text: t.said }) : null));
+            t.said && !(last && props.hideLast) && !SILENT_RE.test(t.said) ? h(Said, null, h("span", null, t.said)) : null));
       })) : null);
   }
   // A chat turn or a run of her own: what started it, what she said, then the way there.
@@ -378,51 +364,55 @@
     const answer = g.steps.find(function (t) { return t.said; });
     const quiet = !answer || SILENT_RE.test(answer.said);
     return h("div", null,
-      g.source === "telegram" && first.heard ? h("p", { className: "vn-heard" }, h("b", null, "Ей: "), first.heard) : null,
-      quiet ? h("p", { className: "vn-think vn-quiet" }, g.source === "telegram" ? "Промолчала" : "Ничего не сказала")
-        : h("div", { className: "vn-said" }, h(Icon, { name: "reply", size: 16 }), h(Clamp, { text: answer.said, cls: "vn-said-text", max: 420 })),
+      g.source === "telegram" && first.heard ? h("p", { className: "vn-heard" }, first.heard) : null,
+      quiet ? h("p", { className: "vn-think vn-quiet" }, g.source === "telegram" ? "Kept quiet" : "Said nothing")
+        : h(Said, null, h(Clamp, { text: answer.said, cls: "vn-said-text", max: 420 })),
       h(Steps, { steps: g.steps, hideLast: true }));
   }
   const REASON = {
-    hers: "решила сама", owner_only: "личка хозяина", addressing: "обратились к ней", classifier_no: "не захотела",
-    prefilter_side_talk: "разговор не с ней", bot_depth: "бот: слишком длинная цепочка", bot_cooldown: "бот: пауза", bot_hourly: "бот: хватит на час",
+    hers: "her own call", owner_only: "owner's private chat", addressing: "spoken to", classifier_no: "did not want to",
+    prefilter_side_talk: "not talking to her", bot_depth: "bot: chain too long", bot_cooldown: "bot: pause", bot_hourly: "bot: enough for the hour",
   };
   const reasonName = function (r) { return REASON[r] || String(r || "").replace(/_/g, " "); };
-  function Event(props) {
-    const e = props.e;
-    let mark = "thought", title = "", tag = "", tagCls = "", body = null, at = e.at;
+  // What one feed entry shows: its mark, title, badge and body.
+  function describe(e) {
     if (e.kind === "thought") {
-      const g = e.g, start = g.steps[g.steps.length - 1].at;
-      mark = g.source === "telegram" ? "reply" : "thought"; title = runTitle(g);
-      if (e.at - start > 90) at = [start, e.at];
-      body = h(Run, { g: g });
-    } else if (e.kind === "release") {
-      const r = e.r, st = RELEASE[r.state] || ["ship", r.check ? "проверяла" : "", ""];
-      mark = st[0]; title = "Новая версия"; tag = st[1]; tagCls = st[2];
-      body = r.commit ? h("p", { className: "vn-think" }, r.commit.subject) : null;
-    } else if (e.kind === "decision") {
-      const r = e.r;
-      mark = r.replied ? "reply" : "silent"; title = (r.who || "?") + " · " + r.chat;
-      tag = r.replied ? "ответила" : "молчала"; tagCls = r.replied ? " vn-tag-yes" : "";
-      body = h("div", null, h("p", { className: "vn-think vn-clamp2" }, r.text), h("span", { className: "vn-fact-meta" }, reasonName(r.reason)));
-    } else if (e.kind === "initiative") {
-      mark = "flag"; title = "Написала сама"; tag = INITIATIVE[e.x.kind] || e.x.kind;
-      body = h("p", { className: "vn-think" }, e.x.landed == null ? "Ждёт отклика" : e.x.landed ? "Зашло" : "Не зашло");
-    } else if (e.kind === "commit") {
-      mark = "code"; title = e.own ? "Поменяла себя" : "Код"; tag = e.own ? "она" : e.c.author.split(" ")[0]; tagCls = e.own ? " vn-tag-yes" : "";
-      body = h("p", { className: "vn-think" }, e.c.subject);
-    } else {
-      mark = "note"; title = "Узнала" + (e.n.about ? ": " + e.n.about : ""); tag = KIND[e.n.kind] || e.n.kind;
-      body = h("div", null, e.n.title ? h("b", { className: "vn-note-t" }, e.n.title) : null, h("p", { className: "vn-think vn-clamp2" }, e.n.body));
+      const g = e.g;
+      return { mark: g.source === "telegram" ? "reply" : "thought", title: runTitle(g), body: h(Run, { g: g }) };
     }
-    const when = Array.isArray(at) ? hm(at[0]) + "–" + hm(at[1]) : hm(at);
+    if (e.kind === "release") {
+      const r = e.r, st = RELEASE[r.state] || ["ship", r.check ? "checked" : "", "outline"];
+      return { mark: st[0], title: "New version", tag: st[1], tone: st[2], body: h("p", { className: "vn-think" }, r.commit.subject) };
+    }
+    if (e.kind === "decision") {
+      const r = e.r;
+      return { mark: r.replied ? "reply" : "silent", title: (r.who || "?") + " · " + r.chat, tag: r.replied ? "replied" : "quiet", tone: r.replied ? "success" : "outline",
+        body: h("div", null, h("p", { className: "vn-think vn-clamp2" }, r.text), h("span", { className: "vn-meta" }, reasonName(r.reason))) };
+    }
+    if (e.kind === "initiative") {
+      const x = e.x;
+      return { mark: "flag", title: "Wrote first", tag: INITIATIVE[x.kind] || x.kind, tone: "outline",
+        body: h("p", { className: "vn-think" }, x.landed == null ? "Waiting for a reaction" : x.landed ? "Landed" : "Did not land") };
+    }
+    if (e.kind === "commit") {
+      return { mark: "code", title: e.own ? "Changed herself" : "Code", tag: e.own ? "her" : e.c.author.split(" ")[0], tone: e.own ? "success" : "outline",
+        body: h("p", { className: "vn-think" }, e.c.subject) };
+    }
+    const n = e.n;
+    return { mark: "note", title: "Learned" + (n.about ? ": " + n.about : ""), tag: KIND[n.kind] || n.kind, tone: "outline",
+      body: h("div", null, n.title ? h("b", { className: "vn-note-t" }, n.title) : null, h("p", { className: "vn-think vn-clamp2" }, n.body)) };
+  }
+  function Event(props) {
+    const e = props.e, d = describe(e);
+    const start = e.kind === "thought" ? e.g.steps[e.g.steps.length - 1].at : e.at;
+    const when = e.at - start > 90 ? hm(start) + "–" + hm(e.at) : hm(e.at);
     return h("li", { className: "vn-ev" },
-      h("span", { className: "vn-mark" }, h(Icon, { name: mark, size: 16 })),
+      h("span", { className: "vn-mark" }, h(Icon, { name: d.mark, size: 14 })),
       h("div", { className: "vn-ev-main" },
-        h("div", { className: "vn-ev-head" }, h("b", null, title),
-          tag ? h("span", { className: "vn-tag" + tagCls }, tag) : null,
-          h("time", { title: new Date(e.at * 1000).toLocaleString("ru-RU") }, when)),
-        body));
+        h("div", { className: "vn-ev-head" }, h("b", null, d.title),
+          d.tag ? h(C.Badge, { tone: d.tone }, d.tag) : null,
+          h("time", { title: new Date(e.at * 1000).toLocaleString(LOCALE) }, when)),
+        d.body));
   }
 
   function Feed(props) {
@@ -436,24 +426,23 @@
     let lastDay = "";
     visible.forEach(function (e) {
       const key = dayKey(e.at);
-      if (key !== lastDay) { lastDay = key; nodes.push(h("li", { key: "day" + key, className: "vn-daysep" }, dayName(e.at))); }
+      if (key !== lastDay) { lastDay = key; nodes.push(h("li", { key: "day" + key, className: "vn-daysep vn-label" }, dayName(e.at))); }
       nodes.push(h(Event, { key: e.key, e: e }));
     });
-    return h("section", { className: "vn-feed vn-p-feed" },
-      h("div", { className: "vn-feed-head" },
-        h("h3", null, "Что она делала"),
-        h(Chips, { label: "Что показывать", value: filter, items: FILTERS, onPick: function (v) { setFilter(v); setShown(20); } })),
+    return h(Panel, { title: "Activity", cls: "vn-p-feed",
+      extra: h(Tabs, { label: "Show", value: filter, items: FILTERS, onPick: function (v) { setFilter(v); setShown(20); } }) },
       th.error ? h(ErrorBanner, { text: th.error, retry: th.reload }) : null,
       nodes.length ? h("ol", { className: "vn-timeline" }, nodes)
-        : h(Empty, { text: th.loaded ? ("Здесь пока пусто") : "Загружаю…" }),
-      canMore ? h("button", { className: "vn-btn vn-page", onClick: function () {
+        : h(Empty, { text: th.loaded ? "Nothing here yet" : "Loading…" }),
+      canMore ? h("div", { className: "vn-page" }, h(C.Button, { size: "sm", outlined: true, onClick: function () {
         if (events.length > shown) setShown(shown + 20); else { th.more(); setShown(shown + 20); }
-      } }, "Показать раньше") : null);
+      } }, "Earlier")) : null);
   }
 
   // ---------------------------------------------------------------- memory: like an Obsidian vault
-  // Left: her notes and two special places, what is always in mind and the
-  // facts. Right: the open note; [[links]] open the next one, backlinks below.
+  // Left: her notes and three special places: what is always in mind, the
+  // people she knows and the facts. Right: the open note; [[links]] open the
+  // next one, backlinks below.
   const MIND = "\u0000mind", FACTS = "\u0000facts", PEOPLE = "\u0000people";
   function inline(text, open, keyBase, has) {
     const out = [], re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|`([^`]+)`|\*\*([^*]+)\*\*/g;
@@ -464,7 +453,7 @@
       if (m[1]) {
         const target = m[1].split("#")[0].trim();
         const missing = has && !has(target);
-        out.push(h("a", { key: k, href: "#", className: "vn-wikilink" + (missing ? " vn-missing" : ""), title: missing ? "Такой заметки пока нет" : null, onClick: function (e) { e.preventDefault(); open(target); } }, m[2] || m[1]));
+        out.push(h("a", { key: k, href: "#", className: "vn-wikilink" + (missing ? " vn-missing" : ""), title: missing ? "No such note yet" : null, onClick: function (e) { e.preventDefault(); open(target); } }, m[2] || m[1]));
       } else if (m[3]) out.push(h("code", { key: k }, m[3]));
       else out.push(h("b", { key: k }, m[4]));
       last = re.lastIndex;
@@ -522,13 +511,13 @@
   }
   function NoteView(props) {
     const n = useNote(props.name, props.stamp);
-    if (n.error) return h(Empty, { text: "Такой заметки нет: «" + props.name + "»" });
+    if (n.error) return h(Empty, { text: "No such note: " + props.name });
     if (!n.data) return h(Skeleton);
     return h("article", { className: "vn-note" },
       h("h1", null, n.data.name.split("/").pop()),
-      props.stamp ? h("p", { className: "vn-note-lead" }, "Изменена " + ago(props.stamp)) : null,
+      props.stamp ? h("p", { className: "vn-meta vn-note-lead" }, "Changed " + ago(props.stamp)) : null,
       h(Markdown, { text: n.data.text.replace(/^#\s+.*\n/, ""), open: props.open, has: props.has }),
-      n.data.backlinks.length ? h("footer", { className: "vn-backlinks" }, h("h4", null, "Ссылаются сюда"),
+      n.data.backlinks.length ? h("footer", { className: "vn-backlinks" }, h("h4", { className: "vn-label" }, "Linked from"),
         h("ul", null, n.data.backlinks.map(function (b) {
           return h("li", { key: b }, h("a", { href: "#", className: "vn-wikilink", onClick: function (e) { e.preventDefault(); props.open(b); } }, b));
         }))) : null);
@@ -540,43 +529,42 @@
     return h("section", { className: "vn-head-part" },
       h("h2", null, props.title),
       h("div", { className: "vn-meter" + (share > 0.9 ? " vn-full" : ""), role: "meter", "aria-valuenow": used, "aria-valuemax": props.limit,
-        "aria-label": props.title + ": занято" },
+        "aria-label": props.title + ": used" },
         h("i", { style: { width: Math.min(100, Math.round(share * 100)) + "%" } })),
-      h("p", { className: "vn-fact-meta" }, num(used), " из ", num(props.limit), " знаков · ",
-        entries.length, " " + plural(entries.length, "запись", "записи", "записей")),
+      h("p", { className: "vn-meta" }, num(used) + " of " + num(props.limit) + " characters · " + entries.length + " " + plural(entries.length, "entry", "entries")),
       entries.length ? h("ul", { className: "vn-entries" }, entries.map(function (e, i) {
         return h("li", { key: i }, h(Markdown, { text: e, open: props.open }));
-      })) : h(Empty, { text: "Пусто" }));
+      })) : h(Empty, { text: "Empty" }));
   }
   function MindView(props) {
     const limits = props.data.limits || {};
     return h("article", { className: "vn-note" },
-      h("h1", null, "Всегда в мыслях"),
-      h(HeadPart, { title: "О себе и мире", text: props.data.mind, limit: limits.mind, open: props.open }),
-      h(HeadPart, { title: "О тебе", text: props.data.user, limit: limits.user, open: props.open }));
+      h("h1", null, "Always in mind"),
+      h(HeadPart, { title: "Herself and the world", text: props.data.mind, limit: limits.mind, open: props.open }),
+      h(HeadPart, { title: "You", text: props.data.user, limit: limits.user, open: props.open }));
   }
   function FactsView(props) {
     const facts = props.data.facts || [];
     return h("article", { className: "vn-note" },
-      h("h1", null, "Факты"),
-      props.data.fact_count > facts.length ? h("p", { className: "vn-note-lead" }, "Последние " + facts.length + " из " + num(props.data.fact_count)) : null,
+      h("h1", null, "Facts"),
+      props.data.fact_count > facts.length ? h("p", { className: "vn-meta vn-note-lead" }, "Latest " + facts.length + " of " + num(props.data.fact_count)) : null,
       facts.length ? h("ul", { className: "vn-facts" }, facts.map(function (f) {
         return h("li", { key: f.id }, h("span", null, f.content),
-          h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, f.category), " ", f.updated_at ? whenLabel(toSec(f.updated_at)) : ""));
-      })) : h(Empty, { text: "Фактов пока нет" }));
+          h("span", { className: "vn-meta" }, h(C.Badge, { tone: "outline" }, f.category), " ", f.updated_at ? whenLabel(toSec(f.updated_at)) : ""));
+      })) : h(Empty, { text: "No facts yet" }));
   }
   function PeopleView(props) {
     const people = props.data.people || [];
     return h("article", { className: "vn-note" },
-      h("h1", null, "Люди"),
+      h("h1", null, "People"),
       people.length ? people.map(function (p) {
         return h("section", { key: p.id, className: "vn-person" },
           h("h2", null, p.name, p.aliases.length ? h("small", null, " · " + p.aliases.join(", ")) : null),
-          p.portrait ? h("p", null, p.portrait) : h("p", { className: "vn-fact-meta" }, "Портрета пока нет"),
+          p.portrait ? h("p", null, p.portrait) : h("p", { className: "vn-meta" }, "No portrait yet"),
           p.notes.length ? h("ul", { className: "vn-facts" }, p.notes.map(function (n) {
             return h("li", { key: n.id }, h("span", null, n.body));
           })) : null);
-      }) : h(Empty, { text: "Она пока ни о ком не помнит" }));
+      }) : h(Empty, { text: "She does not remember anyone yet" }));
   }
   // Search by name and text on the server, a moment after typing stops.
   function useSearch(query) {
@@ -594,7 +582,8 @@
     }, [query]);
     return state;
   }
-  const DIARY = /^Дневник\//;
+  // her diary folder: she names it herself, in her own language
+  const DIARY = /^(Дневник|Diary)\//;
   function MemoryPage() {
     const mem = useMemory();
     const [open, setOpen] = useState(MIND);
@@ -609,20 +598,20 @@
     const resolve = function (target) { return names[target.toLowerCase()] || target; };
     const has = function (target) { return !!names[target.toLowerCase()]; };
     const go = function (target) { setOpen(target[0] === "\u0000" ? target : resolve(target)); };
-    function item(id, label, icon, extra, hint) {
+    function item(id, label, icon, extra) {
       return h("li", { key: id }, h("button", { type: "button", className: "vn-file" + (id === open ? " vn-on" : ""), "aria-current": id === open,
-        onClick: function () { setOpen(id); } }, h(Icon, { name: icon, size: 16 }),
-        h("span", null, label, hint ? h("em", { className: "vn-file-hint" }, hint) : null), extra ? h("small", null, extra) : null));
+        onClick: function () { setOpen(id); } }, h(Icon, { name: icon, size: 14 }),
+        h("span", null, label), extra ? h("small", null, extra) : null));
     }
     const days = d.notes.filter(function (x) { return DIARY.test(x.name); }).sort(function (a, b) { return a.name < b.name ? 1 : -1; });
     const shownDays = allDays ? days : days.slice(0, 5);
     let lastDir = "";
     const files = [];
     d.notes.filter(function (x) { return !DIARY.test(x.name); })
-      .sort(function (a, b) { return (a.name.indexOf("/") >= 0) - (b.name.indexOf("/") >= 0) || a.name.localeCompare(b.name, "ru"); })
+      .sort(function (a, b) { return (a.name.indexOf("/") >= 0) - (b.name.indexOf("/") >= 0) || a.name.localeCompare(b.name); })
       .forEach(function (x) {
         const parts = x.name.split("/"), dir = parts.slice(0, -1).join("/");
-        if (dir !== lastDir) { lastDir = dir; files.push(h("li", { key: "dir" + dir, className: "vn-dir vn-dir-sub" }, dir)); }
+        if (dir !== lastDir) { lastDir = dir; files.push(h("li", { key: "dir" + dir, className: "vn-dir-sub vn-meta" }, dir)); }
         files.push(item(x.name, parts[parts.length - 1], "note", ago(x.at)));
       });
     const searching = query.trim() !== "";
@@ -631,33 +620,30 @@
     else if (open === FACTS) view = h(FactsView, { data: d });
     else if (open === PEOPLE) view = h(PeopleView, { data: d });
     else view = h(NoteView, { name: open, stamp: (d.notes.find(function (x) { return x.name === open; }) || {}).at, open: go, has: has });
+    const section = function (title, body) { return [h("div", { key: "t" + title, className: "vn-dir vn-label" }, title), body]; };
     return h("div", { className: "vn-vault" },
-      h("aside", { className: "vn-files", "aria-label": "Память" },
-        h("input", { className: "vn-search", type: "search", placeholder: "Поиск по заметкам и тексту", value: query, "aria-label": "Поиск по заметкам",
+      h(C.Card, { className: "vn-files" }, h(C.CardContent, { className: "vn-files-body" },
+        h(C.Input, { type: "search", placeholder: "Search notes", value: query, "aria-label": "Search notes",
           onChange: function (e) { setQuery(e.target.value); } }),
         searching ? h("ul", { className: "vn-found" }, found.found.length ? found.found.map(function (x) {
           return h("li", { key: x.name }, h("button", { type: "button", className: "vn-file vn-file-found" + (x.name === open ? " vn-on" : ""),
             onClick: function () { setOpen(x.name); } }, h("b", null, x.name.split("/").pop()), x.snippet ? h("span", null, x.snippet) : null));
-        }) : h(Empty, { text: found.q === query.trim() ? "Ничего не нашлось" : "Ищу…" })) : null,
-        searching ? null : h("div", { className: "vn-dir" }, "В голове"),
-        searching ? null : h("ul", null, item(MIND, "Всегда в мыслях", "thought"), item(PEOPLE, "Люди", "person", num((d.people || []).length)),
-          item(FACTS, "Факты", "check", num(d.fact_count))),
-        searching || !days.length ? null : h("div", { className: "vn-dir" }, "Дневник"),
-        searching || !days.length ? null : h("ul", null, shownDays.map(function (x) {
-          const day = x.name.split("/").pop();
-          return item(x.name, dayName(toSec(day + " 12:00")), "note");
+        }) : h(Empty, { text: found.q === query.trim() ? "Nothing found" : "Searching…" })) : null,
+        searching ? null : section("In her head", h("ul", { key: "head" }, item(MIND, "Always in mind", "thought"),
+          item(PEOPLE, "People", "person", num((d.people || []).length)), item(FACTS, "Facts", "check", num(d.fact_count)))),
+        searching || !days.length ? null : section("Diary", h("ul", { key: "diary" }, shownDays.map(function (x) {
+          return item(x.name, dayName(toSec(x.name.split("/").pop() + " 12:00")), "note");
         }), days.length > 5 ? h("li", { key: "more" }, h("button", { className: "vn-link vn-more", onClick: function () { setAllDays(!allDays); } },
-          allDays ? "Свернуть" : "Все дни, " + days.length)) : null),
-        searching ? null : h("div", { className: "vn-dir" }, "Записная книжка"),
-        searching ? null : files.length ? h("ul", null, files) : h(Empty, { text: "Записная книжка пока пуста" })),
-      h("div", { className: "vn-pane" }, view));
+          allDays ? "Fewer" : "All " + days.length + " days")) : null)),
+        searching ? null : section("Notebook", files.length ? h("ul", { key: "files" }, files) : h(Empty, { key: "files", text: "Empty" })))),
+      h(C.Card, { className: "vn-pane" }, h(C.CardContent, { className: "vn-pane-body" }, view)));
   }
 
   // ---------------------------------------------------------------- page
-  const PAGES = [{ id: "now", label: "Сейчас" }, { id: "memory", label: "Память" }];
-  const VIEWS = [{ id: "feed", label: "Лента" }, { id: "next", label: "Впереди" }, { id: "nums", label: "Цифры" }];
+  const PAGES = [{ id: "now", label: "Now" }, { id: "memory", label: "Memory" }];
+  const VIEWS = [{ id: "feed", label: "Activity" }, { id: "next", label: "Ahead" }, { id: "nums", label: "Numbers" }];
   function Skeleton() {
-    return h("div", { className: "vn-skel", "aria-busy": "true", "aria-label": "Загружаю" }, h("i"), h("i"), h("i"));
+    return h("div", { className: "vn-skel", "aria-busy": "true", "aria-label": "Loading" }, h("i"), h("i"), h("i"));
   }
   function VanessaPage() {
     const [view, setView] = useState("feed");
@@ -669,18 +655,14 @@
       if (s.data) b[k] = s.data;
       if (s.error) errors.push(s.error);
     });
-    return h("div", { className: "vn-root", ref: tone, "data-view": view },
-      h("header", { className: "vn-head" },
-        h(Chips, { label: "Страница", value: page, onPick: setPage, items: PAGES })),
+    return h("div", { className: "vn-root", "data-view": view },
+      h(Tabs, { label: "Page", value: page, onPick: setPage, items: PAGES, cls: "vn-pages" }),
       page === "memory" ? h(MemoryPage) : null,
       page === "memory" ? null : errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,
       page === "memory" ? null : h("div", { className: "vn-layout" },
         h("div", { className: "vn-left" },
           h(Now, { stats: b.stats, plans: b.plans }),
-          h("nav", { className: "vn-views", role: "tablist", "aria-label": "Раздел" }, VIEWS.map(function (v) {
-            return h("button", { key: v.id, role: "tab", type: "button", "aria-selected": v.id === view, className: "vn-view" + (v.id === view ? " vn-on" : ""),
-              onClick: function () { setView(v.id); } }, v.label);
-          })),
+          h(Tabs, { label: "Section", value: view, onPick: setView, items: VIEWS, cls: "vn-views" }),
           h(Feed, { blocks: b, thoughts: thoughts })),
         h("div", { className: "vn-right" },
           b.silence || b.stats ? h(Pulse, { silence: b.silence, stats: b.stats }) : h(Skeleton),

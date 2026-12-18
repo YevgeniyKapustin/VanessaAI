@@ -9,10 +9,11 @@ from ..schedule import Post
 # The job fires on the next cron tick after this.
 _SOON = timedelta(minutes=1)
 
-ASK = """You meant to do this task around {when}:
+ASK = """You meant to do this task; you thought of it for {when}:
 <task>
 {text}
 </task>
+What was wished about time: <wish>{wish}</wish>
 When you start it, it runs in the background with your tools and the result
 goes to this chat.
 

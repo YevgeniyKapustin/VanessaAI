@@ -63,7 +63,7 @@ Tools:
 - the person calls off or asks about work you handed over: `delegate_task` with its
   `action`;
 - without such a running task never promise to do something later. Do it in this
-  turn, schedule it, or say that you can't.
+  turn, put it in `vanessa_schedule`, or say that you can't.
 
 {manual}
 

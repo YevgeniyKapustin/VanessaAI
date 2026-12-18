@@ -134,8 +134,8 @@ class Tools:
         post = self._posts.add(
             turn.message.chat_id,
             str(args.get("text") or ""),
-            cron=str(args.get("cron") or "").strip(),
-            at=str(args.get("at") or ""),
+            wish=str(args.get("wish") or ""),
+            first=str(args.get("first") or ""),
             created_by=turn.message.sender_id,
             task=task,
         )

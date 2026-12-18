@@ -41,15 +41,20 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_schedule": _schema(
         "Posts and reminders you will write in this chat by yourself later. Use "
         "it for every «напомни», «пиши каждую пятницу», «отмени напоминание». "
-        "`add` needs text and either `at` (once) or `cron` (repeat), in the local "
-        "time of <now>. At that time you decide yourself how and when exactly to "
-        "say it. Say you set it only after the tool confirmed. Say times in "
-        "plain words, never as a cron line.",
+        "`add` needs text, `wish` and `first`. There is no timetable: you keep "
+        "the wish in words and pick yourself when to think of it, then each next "
+        "time again. Say you set it only after the tool confirmed.",
         ["action"],
         action=_text("What to do.", enum=["add", "list", "cancel"]),
         text=_text("What the post must say. Keep every link exactly."),
-        at=_text("One-time local moment, YYYY-MM-DDTHH:MM."),
-        cron=_text("Five numeric cron fields, e.g. `0 13 * * 5`."),
+        wish=_text(
+            "What was asked about time, in the asker's words: «каждую пятницу в "
+            "обед», «завтра утром один раз»."
+        ),
+        first=_text(
+            "Local YYYY-MM-DDTHH:MM in the time of <now>: when you will first think "
+            "of it. Your choice, a bit before the time it is for."
+        ),
         id={"type": "integer", "description": "Post id from `list`, for cancel."},
         task={
             "type": "boolean",

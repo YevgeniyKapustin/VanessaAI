@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 from functools import partial
 
 from ..journal import Journal
 from ..schedule import Post, Posts, keep_urls
+from ..schedule.posts import local
 from . import task
+from .next_time import NextTime
 from .offer import CHOICE, Ask, Later, Offer, decide, retry_later, transcript
 from .situation import Situation
 
 logger = logging.getLogger(__name__)
 
 _RECENT = 15
-_SAY = """You meant to write this in the chat around {when}:
+_SAY = """You meant to write this in the chat; you thought of it for {when}:
 <planned>
 {text}
 </planned>
+What was wished about time: <wish>{wish}</wish>
 
 The last messages of the chat:
 <talk>
@@ -43,20 +45,28 @@ class Planned:
         self._journal = journal
         self._situation = situation
         self._ask = ask
+        self._next = NextTime(posts, situation, ask)
 
     async def offer(self, chat_id: int, now: float) -> Offer | Later | None:
         for post in self._posts.due(chat_id, now):
-            choice = await self._choose(post, now)
-            if isinstance(choice, Later):
-                return choice
-            offer = self._act(post, choice)
+            offer = await self._look(post, now)
             if offer is not None:
                 return offer
         return None
 
-    def _act(self, post: Post, choice: str) -> Offer | None:
+    async def _look(self, post: Post, now: float) -> Offer | None:
+        if post.done_at is not None:
+            await self._next.pick(post, now)
+            return None
+        choice = await self._choose(post, now)
+        if isinstance(choice, Later):
+            self._posts.rest(post, choice.at)
+            return None
+        return self._act(post, choice, now)
+
+    def _act(self, post: Post, choice: str, now: float) -> Offer | None:
         """A message to send, or None when the post is settled here."""
-        done = partial(self._posts.advance, post, datetime.now(UTC))
+        done = partial(self._posts.settle, post, now)
         if choice and not post.task:
             return Offer(keep_urls(choice, post.text), "planned", None, done)
         if choice:
@@ -69,7 +79,8 @@ class Planned:
         zone = self._situation.zone
         ask, choice = (task.ASK, task.CHOICE) if post.task else (_SAY, CHOICE)
         prompt = (
-            ask.replace("{when}", f"{post.next_run.astimezone(zone):%A %d.%m %H:%M}")
+            ask.replace("{when}", f"{local(post.next_run, zone):%A %d.%m %H:%M}")
+            .replace("{wish}", post.wish or "—")
             .replace("{text}", post.text)
             .replace("{talk}", transcript(self._journal.talk(post.chat_id, _RECENT)))
         ) + choice.replace("{situation}", self._situation.describe(post.chat_id, now))

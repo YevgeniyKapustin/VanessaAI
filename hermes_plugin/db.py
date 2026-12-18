@@ -50,7 +50,9 @@ CREATE TABLE IF NOT EXISTS posts (
     cron TEXT NOT NULL DEFAULT '',
     next_run REAL NOT NULL,
     created_by INTEGER,
-    task INTEGER NOT NULL DEFAULT 0
+    task INTEGER NOT NULL DEFAULT 0,
+    wish TEXT NOT NULL DEFAULT '',
+    done_at REAL
 );
 CREATE TABLE IF NOT EXISTS open_threads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,16 +77,26 @@ CREATE TABLE IF NOT EXISTS ignored (
 """
 
 
+_POST_COLUMNS = (
+    ("task", "INTEGER NOT NULL DEFAULT 0"),
+    ("wish", "TEXT NOT NULL DEFAULT ''"),
+    ("done_at", "REAL"),
+)
+
+
 def _upgrade(connection: sqlite3.Connection) -> None:
     """Databases made before notes had a chat: an old note keeps an unknown one."""
     columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
     if "chat_id" not in columns:
         connection.execute("ALTER TABLE notes ADD COLUMN chat_id INTEGER")
     columns = {row[1] for row in connection.execute("PRAGMA table_info(posts)")}
-    if "task" not in columns:
-        connection.execute(
-            "ALTER TABLE posts ADD COLUMN task INTEGER NOT NULL DEFAULT 0"
-        )
+    for name, kind in _POST_COLUMNS:
+        if name not in columns:
+            connection.execute(f"ALTER TABLE posts ADD COLUMN {name} {kind}")
+    # Posts made by a cron line: she reads the line as the wish.
+    connection.execute(
+        "UPDATE posts SET wish = 'cron line ' || cron WHERE wish = '' AND cron != ''"
+    )
 
 
 class Database:

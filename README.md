@@ -50,8 +50,7 @@ or is clearly talking to someone else. What is left goes to a small
 yes/no question to the model. Silence is the default.
 
 If she answers, Hermes runs the turn with its own tools. The plugin adds
-her character, the recent chat, what she knows about the sender and
-maybe a meme. Before the text goes out, it loses service tags and may
+her character, the recent chat and what she knows about the sender. Before the text goes out, it loses service tags and may
 pick up a sticker, a reaction or an old photo.
 
 Between messages she learns facts about people, captions photos and

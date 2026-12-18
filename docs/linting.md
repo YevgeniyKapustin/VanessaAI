@@ -83,7 +83,6 @@ not for rules that are “annoying in one place”.
 | `ASYNC109` | `timeout=` is the contract, not a hand-rolled `asyncio.timeout`. |
 | `S101` | `assert ctx.result is not None` after a gate branch is an invariant, not a leftover debug assert. |
 | `S105` / `S106` | Names like `token` in settings. Real secrets are env files. |
-| `S311` | `random` for stickers and memes, not cryptography. |
 
 Do **not** add `BLE001`, `FBT`, `C90`, `F401`, `DTZ`, or `G` to global
 ignore. Those are the mistakes this stack keeps making.

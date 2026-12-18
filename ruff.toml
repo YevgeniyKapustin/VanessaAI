@@ -50,7 +50,6 @@ ignore = [
     "S101",     # assert as post-gate invariant, not leftover debug
     "S105",     # false positives on token/password names (LLM metrics, pydantic)
     "S106",
-    "S311",     # random for stickers and sampling, not cryptography
 ]
 
 [lint.mccabe]

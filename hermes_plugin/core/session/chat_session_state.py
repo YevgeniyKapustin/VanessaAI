@@ -32,11 +32,6 @@ class ChatSessionState:
     def recent_messages(self) -> list[ContextMessage]:
         return self.messages
 
-    @property
-    def prompt_messages(self) -> list[ContextMessage]:
-        """Earlier thread + recent session, for the planner prompt."""
-        return [*self.earlier_messages, *self.messages]
-
 
 def _listen_idle_blocks(
     recent_messages: list[ContextMessage],

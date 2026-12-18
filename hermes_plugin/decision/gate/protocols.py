@@ -2,12 +2,10 @@ from typing import Protocol
 
 from ...core.messages import ContextMessage
 from ...decision.context import DecisionContext
-from ...decision.gate.eligibility.prefilter import PlannerPrefilterResult
 from ...decision.gate.eligibility.reply_eligibility import (
     HardIgnoreResult,
     PrefilterVerdict,
 )
-from ...decision.gate.reaction.reaction_gate import ReactionGateResult
 
 
 class ReplyEligibilityProtocol(Protocol):
@@ -33,41 +31,3 @@ class ReplyEligibilityProtocol(Protocol):
         *,
         humor_ok: bool = False,
     ) -> bool: ...
-
-
-class PlannerPrefilterProtocol(Protocol):
-    def evaluate(
-        self,
-        text: str,
-        recent_messages: list[ContextMessage],
-        *,
-        telegram_chat_id: int = 0,
-        sender_telegram_id: int = 0,
-        mentions_bot: bool = False,
-        reply_to_bot: bool = False,
-        reply_to_other_user: bool = False,
-        addressing: str = "telegram",
-        force_listen_window: bool = False,
-    ) -> PlannerPrefilterResult: ...
-
-
-class ReactionGateProtocol(Protocol):
-    """Lightweight pre-planner classifier: should the bot react at all?
-
-    Runs BEFORE the expensive LLM turn planner. ``respond=False`` means the
-    pipeline finalizes immediately (the bot stays silent); ``respond=True``
-    lets the turn proceed to the planner.
-    """
-
-    async def evaluate(
-        self,
-        text: str,
-        recent_messages: list[ContextMessage],
-        *,
-        mentions_bot: bool = False,
-        mentions_other_user: bool = False,
-        reply_to_bot: bool = False,
-        reply_to_other_user: bool = False,
-        in_listen_window: bool = False,
-        sender_telegram_id: int | None = None,
-    ) -> ReactionGateResult: ...

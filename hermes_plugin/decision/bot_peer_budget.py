@@ -60,9 +60,6 @@ class BotPeerBudget:
             return "hourly"
         return None
 
-    def allows(self, chat_key: str, bot_id: int) -> bool:
-        return self.blocked_reason(chat_key, bot_id) is None
-
     def record_reply(self, chat_key: str, bot_id: int, *, count: int = 1) -> None:
         """Vanessa answered ``bot_id``; ``count`` > 1 for extra follow-ups."""
         key = (chat_key, bot_id)

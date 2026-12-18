@@ -49,11 +49,3 @@ def opens_with_bot_name(text: str, names: tuple[str, ...]) -> bool:
     normalized = text.strip().lower().replace(*_YO_TO_YE)
     match = pattern.match(normalized)
     return match is not None and normalized[match.end() :][:1] in _CALL_ENDS
-
-
-def text_mentions_bot_name(text: str, names: tuple[str, ...]) -> bool:
-    pattern = compile_bot_name_pattern(names)
-    if pattern is None:
-        return False
-    normalized = text.lower().replace(*_YO_TO_YE)
-    return bool(pattern.search(normalized))

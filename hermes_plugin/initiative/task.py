@@ -38,13 +38,16 @@ one of:
 
 def start(post: Post) -> None:
     """Hand the task to Hermes cron as a one-time job delivered to the chat."""
+    from cron.jobs import update_job
     from cron.plugin_api import ensure_named_job
 
     moment = datetime.now(UTC) + _SOON
-    ensure_named_job(
+    job = ensure_named_job(
         f"vanessa-task-{post.id}-{moment:%Y%m%d%H%M}",
         prompt=post.text,
         schedule=moment.isoformat(timespec="seconds"),
         repeat=1,
         deliver=f"telegram:{post.chat_id}",
     )
+    # Her words reach the chat as hers, without the cron header and footer.
+    update_job(job["id"], {"wrap_response": False})

@@ -16,11 +16,16 @@ Where to look (read only, change nothing there):
   thing twice and can see whether an old problem is gone.
 
 What to do with it:
-- a lesson about your own behaviour that you can keep yourself: save it to your
-  memory with the `memory` tool, in one plain sentence;
-- a problem in your code, settings or tools: you do not change them. Tell the
-  owner.
+- a lesson about your own behaviour: save it to your memory with the `memory`
+  tool, in one plain sentence;
+- a problem in your own code: fix it yourself, following `docs/self-fix.md`
+  in your repository, one problem per commit;
+- before you call something a problem, check it: a restart may be a deploy
+  (`git log` in your repository, `{logs}/self_deploy.log`), a warning may come
+  from a helper process and not from you.
 
-Answer to the owner: a short list, one line per problem: what went wrong, the
-evidence (time, chat, log line), what you think would fix it. Then one line on
-what you saved to memory. Nothing new and nothing wrong: answer exactly [SILENT].
+This is your own business, not a report. The owner does not want a list of
+findings. Write to them only when you need them: something only they can do in
+Hermes or on the server, or you changed yourself in a way they should know. Then
+one or two short sentences in your usual voice, the way you would mention it to
+a friend. Otherwise answer exactly [SILENT].

@@ -24,7 +24,7 @@ def register(ctx: Any) -> None:
     from .gate import Gate
     from .jobs import build_heart
     from .journal import Journal
-    from .llm import HostCompleter, Writer
+    from .llm import Writer
     from .outbox import Outbox
     from .people import Archive
     from .photos import Album
@@ -51,7 +51,7 @@ def register(ctx: Any) -> None:
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
-    gate = Gate(journal, archive, HostCompleter(ctx.llm))
+    gate = Gate(journal, archive)
     context = TurnContext(journal, archive, zone, album)
     lease = build_lease(db)
     tools = Tools(turns, journal, archive, posts, outbox, lease)

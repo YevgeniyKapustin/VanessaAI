@@ -35,23 +35,8 @@ class Settings:
     vpn_idle_minutes: int = 5
 
     bot_name_aliases: tuple[str, ...] = ()
-    planner_model: str = ""
     session_window_size: int = 20
-    session_idle_seconds: int = 300
-    post_reply_listen_count: int = 4
 
-    decision_rate_limit_per_minute: int = 10
-    decision_prefilter_defer_questions: bool = True
-    decision_reaction_gate_enabled: bool = True
-    decision_reaction_gate_model: str = ""
-    # Room for a model that thinks before the one-word verdict.
-    decision_reaction_gate_max_tokens: int = 1024
-    decision_reaction_gate_recent_window: int = 4
-    decision_reaction_gate_heuristics_enabled: bool = True
-    decision_reaction_gate_bypass_reply_to_bot: bool = True
-    # No planner runs after the classifier here, so the listen window is judged.
-    decision_reaction_gate_bypass_listen_window: bool = False
-    decision_continuation_follow_up_enabled: bool = True
     decision_bot_peer_max_in_row: int = 0
     decision_bot_peer_cooldown_seconds: float = 0.0
     decision_bot_peer_max_per_hour: int = 20
@@ -90,5 +75,4 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.vpn_idle_minutes = int(get_config("vpn_idle_minutes", 5) or 5)
     for key in _TEXT_KEYS:
         setattr(settings, key, str(get_config(key, "") or "").strip())
-    settings.decision_reaction_gate_model = str(get_config("gate_model", "") or "")
     return settings

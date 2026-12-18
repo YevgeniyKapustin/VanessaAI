@@ -1,7 +1,7 @@
 # VanessaAI
 
-Vanessa is a plugin for Hermes Agent: a Telegram group bot whose default
-is silence. All code is in `hermes_plugin/`. Overview and install:
+Vanessa is a plugin for Hermes Agent: a Telegram group bot that reads
+every message and decides herself when to speak. All code is in `hermes_plugin/`. Overview and install:
 `README.md`. Python style: `.agents/rules/python-clean-code.mdc`.
 Layout: `.agents/rules/package-layout.mdc`.
 
@@ -25,8 +25,10 @@ your own on top of it without the owner's agreement.
   package name.
 - The gateway may run several profiles. Process environment is then not
   read for a profile and background jobs need `scope.py`.
-- `decision/` holds the reply rules. It must not import the model
-  client, the database or Hermes.
+- No code decides for her whether to answer: the gate only records
+  messages and keeps the owner-only private chat and the loop guard for
+  other bots (`decision/`). Do not bring back a reply classifier or
+  reply rules without the owner's agreement.
 
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector
 store, no embedding model: they use too much RAM.

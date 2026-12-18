@@ -1,51 +1,26 @@
-"""Wires the rule engine, the prefilter and the classifiers of the gate."""
+"""What the gate still needs: her names and the loop guard for other bots."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .config.content import get_bot_name_aliases, get_content, get_trigger_keywords
+from .config.content import get_bot_name_aliases
 from .config.settings import settings
-from .core.protocols import LLMChatCompleter
 from .core.session.channel_keys import dialogue_session_key
-from .decision import (
-    DecisionEngine,
-    IntentDetector,
-    NoiseFilter,
-    PlannerPrefilter,
-    RateLimiter,
-    SessionWindowAnalyzer,
-    TriggerKeywordChecker,
-)
+from .decision.bot_names import compile_bot_name_pattern
 from .decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
-from .decision.gate.addressing.bot_names import opens_with_bot_name
-from .decision.gate.eligibility.reply_eligibility import ReplyEligibility
-from .decision.gate.reaction.reaction_gate import ReactionGate
 from .inbound import Inbound
 
 
 @dataclass(frozen=True, slots=True)
 class GateParts:
-    intent: IntentDetector
-    prefilter: PlannerPrefilter
-    engine: DecisionEngine
-    # String heuristics are trusted only for a message that clearly calls her:
-    # «кто идёт?» or «Боря, видел, что Ванесса написала?» is a question, but
-    # not to Vanessa.
-    addressed: ReactionGate
-    ambient: ReactionGate
     bots: BotPeerBudget
 
-    def classifier(self, message: Inbound) -> ReactionGate:
-        called = (
-            message.mentions_bot
-            or message.reply_to_bot
-            or opens_with_bot_name(message.text, get_bot_name_aliases())
-        )
-        return self.addressed if called else self.ambient
+    def named(self, text: str) -> bool:
+        pattern = compile_bot_name_pattern(get_bot_name_aliases())
+        return bool(pattern and pattern.search(text))
 
     def note_reply(self, message: Inbound) -> None:
-        self.engine.record_reply(message.chat_id)
         if message.sender_is_bot:
             key = dialogue_session_key(
                 channel="telegram", telegram_chat_id=message.chat_id
@@ -53,39 +28,8 @@ class GateParts:
             self.bots.record_reply(key, message.sender_id)
 
 
-def build_parts(completer: LLMChatCompleter) -> GateParts:
-    content = get_content()
-    intent = IntentDetector(bot_names=get_bot_name_aliases())
-    triggers = TriggerKeywordChecker(keywords=get_trigger_keywords())
-    noise = NoiseFilter()
-    eligibility = ReplyEligibility(
-        intent,
-        triggers,
-        noise,
-        post_reply_listen_count=settings.post_reply_listen_count,
-        post_reply_listen_idle_seconds=settings.session_idle_seconds,
-    )
-    engine = DecisionEngine(
-        intent_detector=intent,
-        trigger_checker=triggers,
-        session_analyzer=SessionWindowAnalyzer(
-            window_size=settings.session_window_size,
-            intent_detector=intent,
-            trigger_checker=triggers,
-        ),
-        rate_limiter=RateLimiter(
-            max_replies=settings.decision_rate_limit_per_minute, window_seconds=60
-        ),
-        noise_filter=noise,
-        reply_eligibility=eligibility,
-        block_consecutive_replies=content.decision.block_consecutive_replies,
-    )
+def build_parts() -> GateParts:
     return GateParts(
-        intent=intent,
-        prefilter=PlannerPrefilter(eligibility),
-        engine=engine,
-        addressed=ReactionGate(content, llm_client=completer),
-        ambient=ReactionGate(content, llm_client=completer, heuristics_enabled=False),
         bots=BotPeerBudget(
             BotPeerLimits(
                 max_in_row=settings.decision_bot_peer_max_in_row,

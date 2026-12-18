@@ -48,10 +48,6 @@ config_schema:
     type: list
     default: []
     description: Инструменты Hermes, доступные агентам в этих чатах. Можно с маской, например mcp__plane__*.
-  gate_model:
-    type: str
-    default: ""
-    description: Модель классификатора «отвечать или нет». Пусто — основная модель.
   work_rules:
     type: str
     default: ""

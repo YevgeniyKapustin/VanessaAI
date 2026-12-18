@@ -44,12 +44,13 @@ whoever is in `TELEGRAM_ALLOWED_USERS`.
 Telegram → Hermes gateway → gate → Hermes agent loop → clean-up → Telegram
 ```
 
-The plugin sees every message first and writes it down. Cheap rules
-decide most cases without a model: somebody called her, replied to her,
-or is clearly talking to someone else. What is left goes to a small
-yes/no question to the model. Silence is the default.
+The plugin sees every message first and writes it down. Every message
+of a group then reaches her, and she decides herself whether to answer,
+react or stay silent, as a person in a chat does. Only her private chat
+and commands are her owner's, and talk with other bots keeps the loop
+guard Telegram asks of bots.
 
-If she answers, Hermes runs the turn with its own tools. The plugin adds
+Hermes runs the turn with its own tools. The plugin adds
 her character, the recent chat and what she knows about the sender. Before the text goes out, it loses service tags and may
 pick up a sticker, a reaction or an old photo.
 

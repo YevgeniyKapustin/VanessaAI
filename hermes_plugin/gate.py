@@ -2,7 +2,7 @@
 
 The gate only records the message and keeps two outside rules: her private
 chat and commands are her owner's, and talk with other bots stays within
-the loop guard Telegram asks of bots. Whether to answer, react or stay
+an hourly fuse against two bots answering each other forever. Whether to answer, react or stay
 silent is hers to choose in her own turn.
 """
 
@@ -16,7 +16,6 @@ from .gate_parts import build_parts
 from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
-from .proxy import is_proxy_question
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,9 +40,11 @@ class Gate:
             self._archive.meet(message.sender_id, message.sender_name)
         verdict = self._decide(message)
         self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
-        if verdict.reply:
-            self._parts.note_reply(message)
         return verdict
+
+    def answered(self, message: Inbound) -> None:
+        """She spoke in answer to it: only real answers count for the fuse."""
+        self._parts.note_reply(message)
 
     def _decide(self, message: Inbound) -> Verdict:
         if message.private or message.is_command:
@@ -59,8 +60,5 @@ class Gate:
         if not message.sender_is_bot:
             self._parts.bots.note_human(key)
             return None
-        named = message.mentions_bot or self._parts.named(message.text)
-        if not (named or message.reply_to_bot or is_proxy_question(message)):
-            return "bot_side_talk"
         blocked = self._parts.bots.blocked_reason(key, message.sender_id)
         return f"bot_{blocked}" if blocked else None

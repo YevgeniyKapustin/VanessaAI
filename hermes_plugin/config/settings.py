@@ -34,7 +34,6 @@ class Settings:
     vpn_for: tuple[str, ...] = DEFAULT_VPN_FOR
     vpn_idle_minutes: int = 5
 
-    bot_name_aliases: tuple[str, ...] = ()
     session_window_size: int = 20
 
     decision_bot_peer_max_in_row: int = 0
@@ -65,7 +64,6 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     owners = _ids(get_config("owner_ids", []))
     settings.owner_ids = owners or _ids(os.getenv("TELEGRAM_ALLOWED_USERS", ""))
     settings.owner_names = tuple(_items(get_config("owner_names", [])))
-    settings.bot_name_aliases = tuple(_items(get_config("bot_names", [])))
     settings.proxy_chat_ids = _ids(get_config("proxy_chat_ids", []))
     settings.guest_tools = OWN_GUEST_TOOLS.union(
         _items(get_config("guest_tools", list(DEFAULT_GUEST_TOOLS)))

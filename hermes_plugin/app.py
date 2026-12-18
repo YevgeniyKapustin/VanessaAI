@@ -24,7 +24,7 @@ from .prompt import (
     without_intro,
 )
 from .recalled import recalled
-from .reply import parse
+from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
 from .vpn import Lease
@@ -187,7 +187,13 @@ class Vanessa:
         if turn is None or not full_access(turn.message.sender_id):
             response_text = for_guest(response_text)
         try:
-            return self._delivery.deliver(turn, response_text)
+            return self._deliver(turn, response_text)
         except Exception:
             logger.exception("delivery failed, sending the answer in one piece")
             return parse(response_text).text or response_text
+
+    def _deliver(self, turn: Turn | None, text: str) -> str:
+        sent = self._delivery.deliver(turn, text)
+        if turn is not None and sent != SILENT:
+            self._gate.answered(turn.message)  # only real answers count for the fuse
+        return sent

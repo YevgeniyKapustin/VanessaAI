@@ -26,8 +26,8 @@ your own on top of it without the owner's agreement.
 - The gateway may run several profiles. Process environment is then not
   read for a profile and background jobs need `scope.py`.
 - No code decides for her whether to answer: the gate only records
-  messages and keeps the owner-only private chat and the loop guard for
-  other bots (`decision/`). Do not bring back a reply classifier or
+  messages and keeps the owner-only private chat and a fuse against two
+  bots answering each other forever (`decision/`). Do not bring back a reply classifier or
   reply rules without the owner's agreement.
 
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector

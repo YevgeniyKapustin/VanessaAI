@@ -1,13 +1,11 @@
-"""What the gate still needs: her names and the loop guard for other bots."""
+"""What the gate still needs: the fuse for other bots."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .config.content import get_bot_name_aliases
 from .config.settings import settings
 from .core.session.channel_keys import dialogue_session_key
-from .decision.bot_names import compile_bot_name_pattern
 from .decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from .inbound import Inbound
 
@@ -15,10 +13,6 @@ from .inbound import Inbound
 @dataclass(frozen=True, slots=True)
 class GateParts:
     bots: BotPeerBudget
-
-    def named(self, text: str) -> bool:
-        pattern = compile_bot_name_pattern(get_bot_name_aliases())
-        return bool(pattern and pattern.search(text))
 
     def note_reply(self, message: Inbound) -> None:
         if message.sender_is_bot:

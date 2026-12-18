@@ -32,10 +32,6 @@ config_schema:
     type: list
     default: []
     description: Имена хозяина. Так она его называет и узнаёт вопросы агентов к нему.
-  bot_names:
-    type: list
-    default: []
-    description: Дополнительные имена и прозвища Ванессы.
   proxy_chat_ids:
     type: list
     default: []

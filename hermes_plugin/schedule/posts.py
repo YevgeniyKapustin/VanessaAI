@@ -114,8 +114,16 @@ class Posts:
     def of_chat(self, chat_id: int) -> list[Post]:
         return self._select("chat_id = ? ORDER BY next_run", chat_id)
 
-    def due(self, now: datetime) -> list[Post]:
-        return self._select("next_run <= ? ORDER BY next_run", now.timestamp())
+    def due(self, chat_id: int, now: float) -> list[Post]:
+        return self._select(
+            "chat_id = ? AND next_run <= ? ORDER BY next_run", chat_id, now
+        )
+
+    def chats_due(self, now: float) -> set[int]:
+        rows = self._db.rows(
+            "SELECT DISTINCT chat_id FROM posts WHERE next_run <= ?", now
+        )
+        return {int(row[0]) for row in rows}
 
     def cancel(self, chat_id: int, post_id: int) -> bool:
         return (

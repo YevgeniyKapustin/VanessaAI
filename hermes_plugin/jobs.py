@@ -9,13 +9,21 @@ from hermes_constants import get_hermes_home
 
 from .db import Database
 from .heart import Heart, Job
-from .initiative import FollowUp, Initiative, InitiativeLog, Rethink, Situation, Threads
+from .initiative import (
+    FollowUp,
+    Initiative,
+    InitiativeLog,
+    Planned,
+    Rethink,
+    Situation,
+    Threads,
+)
 from .journal import Journal
 from .llm import Writer
 from .outbox import Outbox
 from .people import Archive, Learner
 from .photos import Album
-from .schedule import PostRunner, Posts
+from .schedule import Posts
 from .scope import profile_scope
 from .vpn import Lease
 
@@ -25,6 +33,7 @@ def _initiative(
     journal: Journal,
     archive: Archive,
     outbox: Outbox,
+    posts: Posts,
     writer: Writer,
     threads: Threads,
     zone: tzinfo,
@@ -32,10 +41,11 @@ def _initiative(
     log = InitiativeLog(db)
     situation = Situation(db, log, zone)
     sources = (
+        Planned(posts, journal, situation, writer.ask).offer,
         FollowUp(threads, journal, archive, situation, writer.ask).offer,
         Rethink(db, journal, situation, writer.ask).offer,
     )
-    return Initiative(journal, outbox, log, sources)
+    return Initiative(journal, outbox, log, sources, posts.chats_due)
 
 
 def build_heart(
@@ -52,10 +62,9 @@ def build_heart(
 ) -> Heart:
     threads = Threads(db, zone)
     learner = Learner(db, journal, archive, writer.ask, threads)
-    initiative = _initiative(db, journal, archive, outbox, writer, threads, zone)
+    initiative = _initiative(db, journal, archive, outbox, posts, writer, threads, zone)
 
     jobs: list[Job] = [
-        PostRunner(posts, outbox, writer.ask).tick,
         album.tick,
         learner.tick,
         initiative.tick,

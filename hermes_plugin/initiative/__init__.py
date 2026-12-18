@@ -1,7 +1,8 @@
-"""Speaking first: follow-ups on what people were waiting for, afterthoughts."""
+"""Speaking first: planned posts, follow-ups, afterthoughts. Hers to time."""
 
 from .follow_up import FollowUp
 from .log import InitiativeLog
+from .planned import Planned
 from .rethink import Rethink
 from .runner import Initiative
 from .situation import Situation
@@ -11,6 +12,7 @@ __all__ = [
     "FollowUp",
     "Initiative",
     "InitiativeLog",
+    "Planned",
     "Rethink",
     "Situation",
     "Threads",

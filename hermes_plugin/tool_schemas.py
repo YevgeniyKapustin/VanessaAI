@@ -42,7 +42,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Posts and reminders you will write in this chat by yourself later. Use "
         "it for every «напомни», «пиши каждую пятницу», «отмени напоминание». "
         "`add` needs text and either `at` (once) or `cron` (repeat), in the local "
-        "time of <now>. Say you set it only after the tool confirmed. Say times in "
+        "time of <now>. At that time you decide yourself how and when exactly to "
+        "say it. Say you set it only after the tool confirmed. Say times in "
         "plain words, never as a cron line.",
         ["action"],
         action=_text("What to do.", enum=["add", "list", "cancel"]),

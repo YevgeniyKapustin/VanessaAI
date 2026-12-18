@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 
 from ..journal import Journal
 from ..outbox import Outbox
@@ -18,6 +18,7 @@ from .offer import Later, Offer, retry_later
 logger = logging.getLogger(__name__)
 
 Source = Callable[[int, float], Awaitable[Offer | Later | None]]
+Chats = Callable[[float], Iterable[int]]
 
 
 class Initiative:
@@ -27,18 +28,23 @@ class Initiative:
         outbox: Outbox,
         log: InitiativeLog,
         sources: Sequence[Source],
+        chats: Chats,
     ) -> None:
-        """``sources``: the first one with something to say wins the turn."""
+        """``sources``: the first one with something to say wins the turn.
+
+        ``chats``: where to look besides her groups, e.g. a planned post in a DM.
+        """
         self._journal = journal
         self._outbox = outbox
         self._log = log
         self._sources = sources
+        self._chats = chats
         # (chat, source): she wants to look again then, not before.
         self._wake: dict[tuple[int, int], float] = {}
 
     async def tick(self) -> None:
         now = time.time()
-        for chat_id in self._journal.groups():
+        for chat_id in {*self._journal.groups(), *self._chats(now)}:
             await self._look(chat_id, now)
 
     async def _look(self, chat_id: int, now: float) -> None:

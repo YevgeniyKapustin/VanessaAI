@@ -34,49 +34,80 @@
       const t = setInterval(load, 30000);
       return function () { clearInterval(t); };
     }, deps || [path]);
-    return state;
+    return { data: state.data, error: state.error, reload: load };
   }
   function Loading(props) {
-    if (props.state.error) return h("div", { className: "vn-empty" }, "Не загрузилось: " + props.state.error);
-    return h("div", { className: "vn-empty" }, "Загружаю…");
+    if (props.state.error) {
+      return h("div", { className: "vn-state vn-error", role: "alert" },
+        h("strong", null, "Не загрузилось"), h("span", null, props.state.error),
+        props.state.reload ? h("button", { className: "vn-btn", onClick: props.state.reload }, "Повторить") : null);
+    }
+    return h("div", { className: "vn-skel", "aria-busy": "true", "aria-label": "Загружаю" },
+      h("div", { className: "vn-skel-row" }, [0, 1, 2].map(function (i) { return h("i", { key: i, className: "vn-skel-tile" }); })),
+      h("i", { className: "vn-skel-block" }), h("i", { className: "vn-skel-block vn-short" }));
   }
   function Section(props) {
     return h("section", { className: "vn-section" },
       h("h3", null, props.title, props.hint ? h("span", { className: "vn-hint" }, props.hint) : null),
       props.children);
   }
-  function Empty(props) { return h("div", { className: "vn-empty" }, props.text); }
+  function Empty(props) {
+    return h("div", { className: "vn-state vn-empty" }, h("span", { className: "vn-empty-mark", "aria-hidden": "true" }), props.text);
+  }
   const SOURCE = { telegram: "чат", cron: "сама по себе", api_server: "API", subagent: "помощник", oneshot: "разовое" };
 
   // ---------------------------------------------------------------- charts
-  // Grouped bars: one category per day, series in fixed order, hover title per bar.
+  // Grouped bars: one category per day, fixed series order, one y axis, hover tooltip per day.
+  function topRounded(x, y, w, h0, r) {
+    r = Math.min(r, w / 2, h0);
+    return "M" + x + "," + (y + h0) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y +
+      "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h0) + "Z";
+  }
+  function niceMax(v) {
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, v))));
+    const m = [1, 2, 5, 10].find(function (k) { return k * p >= v; });
+    return m * p;
+  }
   function Bars(props) {
     const rows = props.rows || [];
+    const hov = useState(null), hi = hov[0], setHi = hov[1];
     if (!rows.length) return h(Empty, { text: "Пока нет данных" });
     const series = props.series;
-    const max = Math.max(1, ...rows.flatMap(function (r) { return series.map(function (s) { return r[s.key] || 0; }); }));
-    const W = 640, H = 160, pad = 18, band = (W - pad) / rows.length;
-    const bw = Math.max(3, Math.min(18, (band - 6) / series.length - 2));
+    const top = niceMax(Math.max(1, ...rows.flatMap(function (r) { return series.map(function (s) { return r[s.key] || 0; }); })));
+    const W = 720, H = 180, L = 36, band = (W - L) / rows.length, inner = Math.min(band - 8, series.length * 14 + (series.length - 1) * 2);
+    const bw = (inner - (series.length - 1) * 2) / series.length;
+    const col = hi == null ? null : rows[hi];
     return h("div", { className: "vn-chart" },
-      h("div", { className: "vn-legend" }, series.map(function (s) {
+      series.length > 1 ? h("div", { className: "vn-legend" }, series.map(function (s) {
         return h("span", { key: s.key }, h("i", { style: { background: s.color } }), s.label);
-      })),
-      h("svg", { viewBox: "0 0 " + W + " " + (H + 22), role: "img" },
-        h("line", { x1: pad, x2: W, y1: H, y2: H, className: "vn-axis" }),
-        rows.map(function (r, i) {
-          const x0 = pad + i * band + (band - series.length * (bw + 2)) / 2;
-          return h("g", { key: r.day || i },
-            series.map(function (s, j) {
-              const v = r[s.key] || 0, bh = Math.max(v ? 2 : 0, (v / max) * (H - 8));
-              return h("rect", { key: s.key, x: x0 + j * (bw + 2), y: H - bh, width: bw, height: bh, rx: 3, fill: s.color },
-                h("title", null, (r.day || "") + " · " + s.label + ": " + num(v)));
-            }),
-            (rows.length <= 16 || i % Math.ceil(rows.length / 12) === 0)
-              ? h("text", { x: pad + i * band + band / 2, y: H + 16, className: "vn-tick" }, String(r.day || "").slice(5))
-              : null);
-        })));
+      })) : null,
+      h("div", { className: "vn-plot", onMouseLeave: function () { setHi(null); } },
+        h("svg", { viewBox: "0 0 " + W + " " + (H + 24), role: "img", "aria-label": props.label || "график" },
+          [0, 0.5, 1].map(function (f) {
+            const y = H - f * (H - 8);
+            return h("g", { key: f },
+              h("line", { x1: L, x2: W, y1: y, y2: y, className: f ? "vn-grid" : "vn-axis" }),
+              h("text", { x: L - 8, y: y + 4, className: "vn-tick vn-tick-y" }, num(Math.round(f * top))));
+          }),
+          rows.map(function (r, i) {
+            const cx = L + i * band + band / 2, x0 = cx - inner / 2;
+            return h("g", { key: r.day || i },
+              h("rect", { x: L + i * band, y: 0, width: band, height: H, className: "vn-hit" + (hi === i ? " vn-hit-on" : ""),
+                onMouseEnter: function () { setHi(i); } }),
+              series.map(function (s, j) {
+                const v = r[s.key] || 0, bh = v ? Math.max(3, (v / top) * (H - 8)) : 0;
+                return bh ? h("path", { key: s.key, d: topRounded(x0 + j * (bw + 2), H - bh, bw, bh, 4), fill: s.color, className: "vn-bar" }) : null;
+              }),
+              (rows.length <= 16 || i % Math.ceil(rows.length / 10) === 0)
+                ? h("text", { x: cx, y: H + 18, className: "vn-tick" }, String(r.day || "").slice(5).replace("-", ".")) : null);
+          })),
+        col ? h("div", { className: "vn-tip", style: { left: Math.min(88, Math.max(12, 100 * (L + hi * band + band / 2) / W)) + "%" } },
+          h("b", null, String(col.day || "").slice(5).replace("-", ".")),
+          series.map(function (s) {
+            return h("span", { key: s.key }, h("i", { style: { background: s.color } }), s.label, h("em", null, num(col[s.key])));
+          })) : null));
   }
-  // Horizontal bars for a ranked list, one hue.
+  // Horizontal bars for a ranked list, one hue, value in text.
   function Ranks(props) {
     const rows = props.rows || [];
     if (!rows.length) return h(Empty, { text: props.empty || "Пока нет данных" });
@@ -84,14 +115,14 @@
     return h("div", { className: "vn-ranks" }, rows.map(function (r, i) {
       return h("div", { key: i, className: "vn-rank", title: r.label + ": " + num(r.count) },
         h("span", { className: "vn-rank-label" }, r.label),
-        h("span", { className: "vn-rank-bar" }, h("i", { style: { width: (100 * r.count / max) + "%", background: r.color || "var(--vn-s1)" } })),
+        h("span", { className: "vn-rank-bar" }, h("i", { style: { width: Math.max(2, 100 * r.count / max) + "%", background: r.color || "var(--vn-s1)" } })),
         h("span", { className: "vn-rank-n" }, num(r.count)));
     }));
   }
   function Tiles(props) {
     return h("div", { className: "vn-tiles" }, props.items.map(function (t) {
       return h("div", { key: t.label, className: "vn-tile" },
-        h("div", { className: "vn-tile-n" }, t.value), h("div", { className: "vn-tile-l" }, t.label));
+        h("div", { className: "vn-tile-l" }, t.label), h("div", { className: "vn-tile-n" }, t.value));
     }));
   }
 
@@ -105,11 +136,11 @@
         h("span", { className: "vn-badge vn-src-" + t.source }, SOURCE[t.source] || t.source),
         h("span", { className: "vn-title" }, t.title),
         h("time", { title: when(t.at) }, ago(t.at))),
-      t.heard && t.source !== "cron" ? h("div", { className: "vn-heard" }, "↳ ", t.heard.slice(0, 280)) : null,
+      t.heard && t.source !== "cron" ? h("blockquote", { className: "vn-heard" }, t.heard.slice(0, 280)) : null,
       h("div", { className: "vn-think" + (open || !long ? "" : " vn-clamp") }, t.thought),
-      long ? h("button", { className: "vn-more", onClick: function () { setOpen(!open); } }, open ? "свернуть" : "дальше") : null,
+      long ? h("button", { className: "vn-more", onClick: function () { setOpen(!open); } }, open ? "Свернуть" : "Читать дальше") : null,
       t.tools.length ? h("div", { className: "vn-tools" }, t.tools.map(function (n, i) { return h("code", { key: i }, n); })) : null,
-      t.said ? h("div", { className: "vn-said" }, t.said) : null);
+      t.said ? h("div", { className: "vn-said" }, h("span", null, "Ответила"), t.said) : null);
   }
   function Thoughts() {
     const [source, setSource] = useState("");
@@ -131,9 +162,9 @@
           return h("button", { key: s.source || "all", className: "vn-chip" + (s.source === source ? " vn-on" : ""), onClick: function () { setSource(s.source); } },
             s.source ? (SOURCE[s.source] || s.source) : "все");
         })),
-      error ? h(Empty, { text: "Не загрузилось: " + error }) : null,
-      items.length ? items.map(function (t) { return h(Thought, { key: t.id, t: t }); }) : h(Empty, { text: "Мыслей пока нет" }),
-      next ? h("button", { className: "vn-more vn-page", onClick: function () { load(next); } }, "ещё раньше") : null);
+      error ? h("div", { className: "vn-state vn-error", role: "alert" }, h("strong", null, "Не загрузилось"), h("span", null, error), h("button", { className: "vn-btn", onClick: function () { load(null); } }, "Повторить")) : null,
+      items.length ? items.map(function (t) { return h(Thought, { key: t.id, t: t }); }) : h(Empty, { text: "Мыслей пока нет. Они появятся, когда она о чём-то подумает" }),
+      next ? h("button", { className: "vn-btn vn-page", onClick: function () { load(next); } }, "Показать раньше") : null);
   }
 
   // ---------------------------------------------------------------- silence
@@ -145,9 +176,9 @@
     const said = d.days.reduce(function (a, r) { return a + (r.said || 0); }, 0);
     return h("div", null,
       h(Tiles, { items: [
-        { label: "услышала за 14 дней", value: num(heard) },
-        { label: "сказала сама", value: num(said) },
-        { label: "доля слов", value: heard ? Math.round(100 * said / heard) + "%" : "—" },
+        { label: "Услышала за 14 дней", value: num(heard) },
+        { label: "Сказала сама", value: num(said) },
+        { label: "Доля её слов", value: heard ? Math.round(100 * said / heard) + "%" : "—" },
       ] }),
       h(Section, { title: "По дням" }, h(Bars, { rows: d.days, series: [
         { key: "heard", label: "услышала", color: "var(--vn-s1)" },
@@ -270,12 +301,12 @@
     const current = TABS.find(function (t) { return t.id === tab; }) || TABS[0];
     return h("div", { className: "vn-root" },
       h("header", { className: "vn-head" },
-        h("div", null, h("h2", null, "Ванесса"), h("p", null, "что думает, когда молчит, что задумала и как меняется")),
-        h("nav", { className: "vn-tabs" }, TABS.map(function (t) {
-          return h("button", { key: t.id, className: "vn-tab" + (t.id === current.id ? " vn-on" : ""),
+        h("div", null, h("h2", null, "Ванесса"), h("p", null, "Что думает, когда молчит, что задумала и как меняется")),
+        h("nav", { className: "vn-tabs", role: "tablist" }, TABS.map(function (t) {
+          return h("button", { key: t.id, role: "tab", "aria-selected": t.id === current.id, className: "vn-tab" + (t.id === current.id ? " vn-on" : ""),
             onClick: function () { setTab(t.id); localStorage.setItem("vn-tab", t.id); } }, t.label);
         }))),
-      h(current.view, { key: current.id }));
+      h("main", { className: "vn-body" }, h(current.view, { key: current.id })));
   }
 
   window.__HERMES_PLUGINS__.register("vanessa", VanessaPage);

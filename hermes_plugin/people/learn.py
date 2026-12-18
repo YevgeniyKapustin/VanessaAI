@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..core.messages import ContextMessage
-from ..core.metrics_schema import PersonMetrics
 from ..db import Database
 from ..journal import Journal
 from .archive import Archive
@@ -139,14 +138,7 @@ class Learner:
         user_id = int(raw_id) if raw_id.isdigit() else None
         if user_id is None or user_id not in humans:
             return
-        metrics = item.get("metrics")
-        self._archive.update(
-            user_id,
-            portrait=str(item.get("portrait") or ""),
-            metrics=PersonMetrics.from_dict(metrics)
-            if isinstance(metrics, dict)
-            else None,
-        )
+        self._archive.update(user_id, portrait=str(item.get("portrait") or ""))
         for kind, key in (("fact", "facts"), ("quote", "quotes")):
             values = item.get(key)
             for text in values if isinstance(values, list) else ():

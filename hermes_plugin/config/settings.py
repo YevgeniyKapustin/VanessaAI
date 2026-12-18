@@ -52,13 +52,6 @@ class Settings:
     # No planner runs after the classifier here, so the listen window is judged.
     decision_reaction_gate_bypass_listen_window: bool = False
     decision_continuation_follow_up_enabled: bool = True
-    decision_metrics_rule_enabled: bool = True
-    decision_toxicity_ignore_threshold: float = 0.8
-    decision_trust_ignore_threshold: float = 30.0
-    decision_low_attitude_rule_enabled: bool = True
-    decision_annoyance_ignore_threshold: float = 0.6
-    decision_low_attitude_trust_threshold: float = 25.0
-    decision_low_attitude_sympathy_threshold: float = -0.3
     decision_bot_peer_max_in_row: int = 0
     decision_bot_peer_cooldown_seconds: float = 0.0
     decision_bot_peer_max_per_hour: int = 20

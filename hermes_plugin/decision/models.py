@@ -26,8 +26,6 @@ class DecisionReason(StrEnum):
     PLANNER = "planner"
     DISMISSAL = "dismissal"
     QUOTE_ECHO = "quote_echo"
-    USER_IGNORED = "user_ignored"
-    TOXIC = "toxic"
     REPEATED = "repeated"
     # Another AI bot wrote a message that is not for Vanessa (bot side talk).
     BOT_PEER_SIDE = "bot_peer_side"
@@ -38,10 +36,6 @@ class DecisionReason(StrEnum):
     PROXY_QUESTION = "proxy_question"
     # The owner wrote in the private chat with Vanessa.
     OWNER_DM = "owner_dm"
-    # Vanessa's attitude to the sender is critically low (loop-repetition
-    # annoyance and/or a persistently low relationship) → even a weak / slightly
-    # disliked message is ignored (maximal ignore tendency).
-    LOW_ATTITUDE = "low_attitude"
     # Compose-stage silence: the model wrote [ignore], returned an empty reply,
     # or wrote no [answer] tag after the strict retry.
     MODEL_IGNORE = "model_ignore"

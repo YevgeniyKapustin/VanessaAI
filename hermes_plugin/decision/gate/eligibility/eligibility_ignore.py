@@ -4,9 +4,6 @@ from ....decision.gate.addressing.quote_echo import is_recursive_quote_loop
 from ....decision.gate.eligibility.eligibility_types import (
     HardIgnoreResult,
 )
-from ....decision.gate.eligibility.ignore_registry_protocol import (
-    ChatIgnoreRegistryProtocol,
-)
 from ....decision.gate.expectation.reply_expectation import (
     is_dismissal_request,
     is_third_party_about_bot,
@@ -23,20 +20,6 @@ def _resolved_intent(
     if intent.detected or intent.has_question or intent.mentions_bot:
         return intent
     return intent_detector.detect(context.text)
-
-
-def _ignored_user_result(
-    context: DecisionContext,
-    ignore_registry: ChatIgnoreRegistryProtocol,
-) -> HardIgnoreResult | None:
-    if not context.telegram_chat_id or not context.sender_telegram_id:
-        return None
-    if not ignore_registry.is_ignored(
-        context.telegram_chat_id,
-        context.sender_telegram_id,
-    ):
-        return None
-    return HardIgnoreResult("ignored_user", DecisionReason.USER_IGNORED)
 
 
 def _unaddressed_third_party(
@@ -90,14 +73,9 @@ def hard_ignore(
     context: DecisionContext,
     *,
     intent_detector: IntentDetectorProtocol,
-    ignore_registry: ChatIgnoreRegistryProtocol,
 ) -> HardIgnoreResult | None:
     detected = _resolved_intent(context, intent_detector)
     directly_addressed = _directly_addressed(context)
-
-    ignored = _ignored_user_result(context, ignore_registry)
-    if ignored is not None:
-        return ignored
 
     if is_dismissal_request(context.text):
         return HardIgnoreResult("dismissal", DecisionReason.DISMISSAL)

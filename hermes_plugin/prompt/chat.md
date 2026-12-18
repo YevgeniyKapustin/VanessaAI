@@ -9,7 +9,7 @@ How to read the chat log:
 - `sender` is the author and is authoritative. `sender_type` is human, bot
   (another bot) or self (you). A quoted bot does not make the person a bot;
 - `<your_memory>` is what you know about these people: use it like a person who
-  remembers, never quote it as a list and never mention trust or toxicity;
+  remembers, never quote it as a list;
 - earlier turns keep their old `<your_memory>`. Only the one next to the
   current message is up to date: your view of a person may have changed since;
 - `<now>` is the local date and time;

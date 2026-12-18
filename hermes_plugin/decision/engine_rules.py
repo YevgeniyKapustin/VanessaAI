@@ -1,6 +1,5 @@
 from ..decision.context import DecisionContext, DecisionRule
 from ..decision.gate.protocols import ReplyEligibilityProtocol
-from ..decision.metrics_rule import LowAttitudeRule, SenderMetricsRule
 from ..decision.models import DecisionResult
 from ..decision.protocols import (
     IntentDetectorProtocol,
@@ -40,7 +39,6 @@ def default_decision_rules(
         NoiseRule(noise_filter),
         HardIgnoreRule(eligibility),
         RepeatedQuestionRule(),
-        LowAttitudeRule(),
         DirectAddressRule(),
         ConsecutiveReplyRule(
             intent_detector,
@@ -52,7 +50,6 @@ def default_decision_rules(
         PlannerYesRule(),
         IntentRule(),
         TriggerRule(),
-        SenderMetricsRule(),
     ]
 
 

@@ -21,15 +21,12 @@ from .decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from .decision.gate.addressing.bot_names import opens_with_bot_name
 from .decision.gate.eligibility.reply_eligibility import ReplyEligibility
 from .decision.gate.reaction.reaction_gate import ReactionGate
-from .decision.repeated_loop import LoopRegistry
-from .ignored import IgnoreList
 from .inbound import Inbound
 
 
 @dataclass(frozen=True, slots=True)
 class GateParts:
     intent: IntentDetector
-    ignored: IgnoreList
     prefilter: PlannerPrefilter
     engine: DecisionEngine
     # String heuristics are trusted only for a message that clearly calls her:
@@ -37,7 +34,6 @@ class GateParts:
     # not to Vanessa.
     addressed: ReactionGate
     ambient: ReactionGate
-    loops: LoopRegistry
     bots: BotPeerBudget
 
     def classifier(self, message: Inbound) -> ReactionGate:
@@ -57,7 +53,7 @@ class GateParts:
             self.bots.record_reply(key, message.sender_id)
 
 
-def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:
+def build_parts(completer: LLMChatCompleter) -> GateParts:
     content = get_content()
     intent = IntentDetector(bot_names=get_bot_name_aliases())
     triggers = TriggerKeywordChecker(keywords=get_trigger_keywords())
@@ -66,7 +62,6 @@ def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:
         intent,
         triggers,
         noise,
-        ignored,
         post_reply_listen_count=settings.post_reply_listen_count,
         post_reply_listen_idle_seconds=settings.session_idle_seconds,
     )
@@ -87,12 +82,10 @@ def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:
     )
     return GateParts(
         intent=intent,
-        ignored=ignored,
         prefilter=PlannerPrefilter(eligibility),
         engine=engine,
         addressed=ReactionGate(content, llm_client=completer),
         ambient=ReactionGate(content, llm_client=completer, heuristics_enabled=False),
-        loops=LoopRegistry(),
         bots=BotPeerBudget(
             BotPeerLimits(
                 max_in_row=settings.decision_bot_peer_max_in_row,

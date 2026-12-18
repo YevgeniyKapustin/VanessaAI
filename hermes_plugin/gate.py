@@ -8,22 +8,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .config.owners import is_owner, owner_id_for
+from .config.owners import is_owner
 from .config.settings import settings
-from .core.messages import ContextMessage
 from .core.protocols import LLMChatCompleter
 from .core.session import ChatSessionState, build_chat_session_state
 from .core.session.channel_keys import dialogue_session_key
 from .decision import DecisionAction
 from .decision.context import DecisionContext
-from .decision.gate.eligibility.user_ignore import apply_owner_ignore_command
 from .gate_parts import build_parts
-from .ignored import IgnoreList
 from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
 from .proxy import is_proxy_question
-from .want import Want
 
 _UNSURE = frozenset({"error", "ambiguous"})
 
@@ -44,12 +40,10 @@ class Gate:
         journal: Journal,
         archive: Archive,
         completer: LLMChatCompleter,
-        ignored: IgnoreList,
     ) -> None:
         self._archive = archive
         self._journal = journal
-        self._parts = build_parts(completer, ignored)
-        self._want = Want(completer, archive)
+        self._parts = build_parts(completer)
 
     async def judge(self, message: Inbound) -> Verdict:
         """Record the message, then decide. Only a reply verdict reaches Hermes."""
@@ -69,7 +63,6 @@ class Gate:
             hers = is_owner(message.sender_id) and not message.for_other_bot
             return Verdict(reply=hers, reason="owner_only")
         session = self._session(message.chat_id)
-        self._apply_ignore_command(message, session.recent_messages)
         proxy = is_proxy_question(message)
         blocked = self._bot_blocked(message, proxy=proxy)
         if blocked:
@@ -89,12 +82,7 @@ class Gate:
             )
             if not classified.reply:
                 return classified
-        verdict = await self._apply_rules(message, session, proxy=proxy)
-        if verdict.reply and not await self._want.answer(
-            message, session.recent_messages
-        ):
-            return _silent("not_wanted")
-        return verdict
+        return await self._apply_rules(message, session, proxy=proxy)
 
     def _session(self, chat_id: int) -> ChatSessionState:
         return build_chat_session_state(
@@ -107,21 +95,6 @@ class Gate:
         return (
             message.mentions_bot or self._parts.intent.detect(message.text).mentions_bot
         )
-
-    def _apply_ignore_command(
-        self, message: Inbound, recent: list[ContextMessage]
-    ) -> None:
-        owner_id = owner_id_for(message.sender_id)
-        if owner_id:
-            apply_owner_ignore_command(
-                self._parts.ignored,
-                chat_id=message.chat_id,
-                owner_id=owner_id,
-                sender_id=message.sender_id,
-                text=message.text,
-                recent_messages=recent,
-                reply_to_sender_id=message.reply_to_sender_id,
-            )
 
     def _bot_blocked(self, message: Inbound, *, proxy: bool) -> str | None:
         key = dialogue_session_key(channel="telegram", telegram_chat_id=message.chat_id)
@@ -166,10 +139,6 @@ class Gate:
     async def _apply_rules(
         self, message: Inbound, session: ChatSessionState, *, proxy: bool
     ) -> Verdict:
-        loop = self._parts.loops.update(
-            message.sender_id, message.text, session.recent_messages
-        )
-        person = self._archive.person(message.sender_id)
         result = await self._parts.engine.decide(
             DecisionContext(
                 text=message.text,
@@ -183,9 +152,6 @@ class Gate:
                 reply_to_other_user=message.reply_to_other_user,
                 in_listen_window=session.in_listen_window,
                 sender_telegram_id=message.sender_id,
-                sender_metrics=person.metrics if person else None,
-                loop_strength=loop.loop_strength,
-                annoyance=loop.annoyance,
                 proxy_question=proxy,
                 sender_is_owner=is_owner(message.sender_id),
             )

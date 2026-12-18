@@ -143,15 +143,4 @@ class TurnContext:
             return text
         known = self._archive.facts(person.user_id, chat_id)
         facts = "; ".join(note.body for note in known)
-        return f"{text} Facts: {_clean(facts or '—')}{_relation(person)}"
-
-
-def _relation(person: Person) -> str:
-    metrics = person.metrics
-    if metrics.trust_score is None:
-        return ""
-    distance = metrics.distance.value if metrics.distance else "neutral"
-    return (
-        f" Your relation: trust {metrics.trust_score}/100, "
-        f"toxicity {metrics.toxicity or 0}, tone {distance}."
-    )
+        return f"{text} Facts: {_clean(facts or '—')}"

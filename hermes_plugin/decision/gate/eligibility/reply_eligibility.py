@@ -25,9 +25,6 @@ from ....decision.gate.eligibility.eligibility_types import (
     _drop,
     prefilter_tag_to_decision_reason,
 )
-from ....decision.gate.eligibility.ignore_registry_protocol import (
-    ChatIgnoreRegistryProtocol,
-)
 
 __all__ = [
     "HardIgnoreResult",
@@ -43,7 +40,6 @@ class ReplyEligibility:
         intent_detector: IntentDetector,
         trigger_checker: TriggerKeywordChecker,
         noise_filter: NoiseFilter,
-        ignore_registry: ChatIgnoreRegistryProtocol,
         *,
         post_reply_listen_count: int = 4,
         post_reply_listen_idle_seconds: float = 0,
@@ -54,7 +50,6 @@ class ReplyEligibility:
         self._intent = intent_detector
         self._triggers = trigger_checker
         self._noise = noise_filter
-        self._ignore_registry = ignore_registry
         self._post_reply_listen_count = post_reply_listen_count
         self._post_reply_listen_idle_seconds = post_reply_listen_idle_seconds
         self._defer_questions = (
@@ -116,7 +111,6 @@ class ReplyEligibility:
         return hard_ignore(
             context,
             intent_detector=self._intent,
-            ignore_registry=self._ignore_registry,
         )
 
     def allows_compose(

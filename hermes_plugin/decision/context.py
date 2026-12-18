@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from ..core.messages import ContextMessage
-from ..core.metrics_schema import PersonMetrics
 from ..decision.detectors.intent import IntentResult
 from ..decision.detectors.triggers import TriggerResult
 from ..decision.gate.expectation.reply_expectation import (
@@ -31,12 +30,6 @@ class DecisionContext:
     reply_to_other_user: bool = False
     in_listen_window: bool = False
     sender_telegram_id: int = 0
-    sender_metrics: PersonMetrics | None = None
-    # Loop-repetition signal (see app/decision/repeated_loop.py): how deep the
-    # same-topic loop is (0..3) and how annoyed Vanessa is (0..1). High annoyance
-    # feeds LowAttitudeRule (maximal ignore tendency) and the cold compose note.
-    loop_strength: int = 0
-    annoyance: float = 0.0
     addressing: str = "telegram"
     # Proxy mode: an agent's question for the owner, or the owner's DM turn.
     proxy_question: bool = False

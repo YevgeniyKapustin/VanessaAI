@@ -6,15 +6,12 @@ owner's private chat sees them all, also old notes whose chat is unknown.
 
 from __future__ import annotations
 
-import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ..config.owners import is_owner
-from ..core.metrics_schema import PersonMetrics
 from ..db import Database
-from .relations import owner_floor
 
 KINDS = ("fact", "quote", "glossary", "event", "recommendation")
 _MAX_FACTS = 40
@@ -30,7 +27,6 @@ class Person:
     name: str
     aliases: tuple[str, ...] = ()
     portrait: str = ""
-    metrics: PersonMetrics = field(default_factory=PersonMetrics)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,10 +45,7 @@ def _visible(chat_id: int) -> tuple[str, tuple[int, ...]]:
 
 def _person(row: tuple) -> Person:
     aliases = tuple(item for item in row[2].split("|") if item)
-    metrics = PersonMetrics.from_dict(json.loads(row[4]))
-    if is_owner(row[0]):
-        metrics = owner_floor(metrics)
-    return Person(row[0], row[1], aliases, row[3], metrics)
+    return Person(row[0], row[1], aliases, row[3])
 
 
 class Archive:
@@ -80,19 +73,13 @@ class Archive:
     def people(self) -> list[Person]:
         return [_person(row) for row in self._db.rows("SELECT * FROM people")]
 
-    def update(
-        self, user_id: int, *, portrait: str = "", metrics: PersonMetrics | None = None
-    ) -> None:
-        known = self.person(user_id)
-        if known is None:
-            return
-        merged = known.metrics.merged(metrics) if metrics else known.metrics
-        self._db.write(
-            "UPDATE people SET portrait = ?, metrics = ? WHERE user_id = ?",
-            portrait.strip()[:1000] or known.portrait,
-            json.dumps(merged.to_dict(), ensure_ascii=False),
-            user_id,
-        )
+    def update(self, user_id: int, *, portrait: str = "") -> None:
+        if portrait.strip():
+            self._db.write(
+                "UPDATE people SET portrait = ? WHERE user_id = ?",
+                portrait.strip()[:1000],
+                user_id,
+            )
 
     def add(
         self,

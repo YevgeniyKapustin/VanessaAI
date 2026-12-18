@@ -13,10 +13,7 @@ Transcript (`[you]` is Vanessa):
 {transcript}
 
 Return strictly one JSON object, no markdown:
-{"people": [{"id": "123", "facts": ["..."], "quotes": ["..."], "portrait": "...",
-"metrics": {"valence": 0.3, "volatility": 0.2, "sarcasm_index": 0.2,
-"constructiveness": 0.6, "toxicity": 0.1, "support_index": 0.5,
-"trust_score": 70, "distance": "friendly", "sympathy": 0.4}}],
+{"people": [{"id": "123", "facts": ["..."], "quotes": ["..."], "portrait": "..."}],
 "notes": [{"kind": "glossary", "title": "...", "text": "..."}],
 "threads": [{"id": "123", "about": "...", "check": "2026-12-19T20:00"}]}
 
@@ -30,10 +27,6 @@ people:
 - portrait: 3–5 short Russian sentences in the third person: who this is for
   Vanessa now, character, running jokes, current situation. Rewrite it fresh
   from the known data and the transcript. Omit it when nothing changed;
-- metrics: Vanessa's own view. valence, sympathy: -1..1; volatility,
-  sarcasm_index, constructiveness, toxicity, support_index: 0..1; trust_score:
-  0..100; distance: formal, business, neutral, friendly, familiar. Omit a field
-  you cannot judge, never invent a middle value.
 
 notes (about the chat, not one person):
 - glossary: a local meme or word. title is the word, text is its meaning;

@@ -31,7 +31,6 @@ def _drop(reason: str) -> PrefilterVerdict:
 
 def prefilter_tag_to_decision_reason(tag: str) -> DecisionReason:
     mapping = {
-        "ignored_user": DecisionReason.USER_IGNORED,
         "dismissal": DecisionReason.DISMISSAL,
         "quote_echo": DecisionReason.QUOTE_ECHO,
         "side_talk": DecisionReason.PREFILTER,

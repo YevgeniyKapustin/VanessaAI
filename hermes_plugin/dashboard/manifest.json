@@ -8,7 +8,7 @@
     "path": "/vanessa",
     "position": "after:sessions"
   },
-  "entry": "dist/index.js",
-  "css": "dist/style.css",
+  "entry": "web/index.js",
+  "css": "web/style.css",
   "api": "plugin_api.py"
 }

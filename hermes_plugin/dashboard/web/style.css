@@ -1,0 +1,81 @@
+/* Vanessa tab. Inherits the dashboard's text color and font; tints are translucent
+   so the page reads on light and dark themes alike. */
+.vn-root {
+  --vn-s1: #338ced;          /* heard / calls */
+  --vn-s2: #e76624;          /* said / replied */
+  --vn-mute: color-mix(in srgb, currentColor 35%, transparent);
+  --vn-line: color-mix(in srgb, currentColor 12%, transparent);
+  --vn-card: color-mix(in srgb, currentColor 4%, transparent);
+  --vn-soft: color-mix(in srgb, currentColor 60%, transparent);
+  --vn-accent: #e24d8b;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 4px 40px;
+  font-size: 14px;
+}
+.vn-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+.vn-head h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.vn-head h2::after { content: " ♥"; color: var(--vn-accent); font-size: 18px; }
+.vn-head p { margin: 2px 0 0; color: var(--vn-soft); }
+.vn-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--vn-card); border: 1px solid var(--vn-line); }
+.vn-tab, .vn-chip, .vn-more {
+  font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
+  padding: 6px 12px; border-radius: 8px; color: var(--vn-soft);
+}
+.vn-tab:hover, .vn-chip:hover, .vn-more:hover { color: inherit; background: var(--vn-line); }
+.vn-tab.vn-on, .vn-chip.vn-on { color: inherit; background: color-mix(in srgb, var(--vn-accent) 22%, transparent); }
+.vn-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.vn-chip { border: 1px solid var(--vn-line); padding: 4px 10px; }
+.vn-more { padding: 2px 0; font-size: 13px; color: var(--vn-accent); }
+.vn-page { display: block; margin: 12px auto; padding: 6px 16px; border: 1px solid var(--vn-line); }
+
+.vn-section { margin: 18px 0; }
+.vn-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--vn-soft); }
+.vn-hint { margin-left: 8px; text-transform: none; letter-spacing: 0; font-weight: 400; opacity: 0.7; }
+.vn-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 28px; }
+.vn-empty { padding: 18px; text-align: center; color: var(--vn-soft); border: 1px dashed var(--vn-line); border-radius: 10px; }
+
+.vn-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.vn-tile { padding: 14px 16px; border-radius: 12px; background: var(--vn-card); border: 1px solid var(--vn-line); }
+.vn-tile-n { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vn-tile-l { margin-top: 2px; font-size: 12px; color: var(--vn-soft); }
+
+.vn-thought { margin-bottom: 12px; padding: 14px 16px; border-radius: 12px; background: var(--vn-card); border: 1px solid var(--vn-line); }
+.vn-thought header { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.vn-title { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-thought time, .vn-row time { font-size: 12px; color: var(--vn-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vn-heard { margin-bottom: 8px; font-size: 13px; color: var(--vn-soft); }
+.vn-think { white-space: pre-wrap; line-height: 1.55; font-style: italic; border-left: 2px solid var(--vn-accent); padding-left: 12px; }
+.vn-clamp { max-height: 7.8em; overflow: hidden; mask-image: linear-gradient(#000 60%, transparent); }
+.vn-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.vn-said { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--vn-s2) 12%, transparent); white-space: pre-wrap; }
+.vn-root code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--vn-line); }
+
+.vn-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--vn-line); white-space: nowrap; }
+.vn-src-telegram { background: color-mix(in srgb, var(--vn-s1) 25%, transparent); }
+.vn-src-cron { background: color-mix(in srgb, var(--vn-accent) 25%, transparent); }
+.vn-yes { background: color-mix(in srgb, var(--vn-s2) 28%, transparent); }
+.vn-no { background: var(--vn-line); color: var(--vn-soft); }
+
+.vn-list { border: 1px solid var(--vn-line); border-radius: 12px; overflow: hidden; }
+.vn-row { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-top: 1px solid var(--vn-line); }
+.vn-row:first-child { border-top: 0; }
+.vn-row:hover { background: var(--vn-card); }
+.vn-who { color: var(--vn-soft); white-space: nowrap; font-size: 13px; }
+.vn-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vn-live { align-items: center; }
+.vn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vn-accent); animation: vn-pulse 1.6s infinite; }
+@keyframes vn-pulse { 50% { opacity: 0.3; } }
+
+.vn-chart svg { width: 100%; height: auto; display: block; }
+.vn-axis { stroke: var(--vn-line); stroke-width: 1; }
+.vn-tick { font-size: 10px; fill: var(--vn-soft); text-anchor: middle; }
+.vn-chart rect:hover { opacity: 0.8; }
+.vn-legend { display: flex; gap: 14px; font-size: 12px; color: var(--vn-soft); margin-bottom: 6px; }
+.vn-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.vn-ranks { display: grid; gap: 6px; }
+.vn-rank { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 48px; gap: 10px; align-items: center; font-size: 13px; }
+.vn-rank-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-rank-bar { height: 10px; border-radius: 4px; background: var(--vn-line); overflow: hidden; }
+.vn-rank-bar i { display: block; height: 100%; border-radius: 4px; }
+.vn-rank-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--vn-soft); }

@@ -15,10 +15,18 @@ def clean(text: str) -> str:
     return escape(clipped, quote=False)
 
 
-def quote(name: str | None, text: str | None) -> str:
+def who(name: str | None, sender_id: int | None, *, default: str) -> str:
+    """Name and id: a name can be shared or changed, the id is the person."""
+    shown = f'sender="{escape(name or default)}"'
+    return f'{shown} sender_id="{sender_id}"' if sender_id else shown
+
+
+def quote(name: str | None, text: str | None, sender_id: int | None = None) -> str:
     if not text:
         return ""
-    return f'<reply_text sender="{escape(name or "you")}">{clean(text)}</reply_text>'
+    return (
+        f"<reply_text {who(name, sender_id, default='you')}>{clean(text)}</reply_text>"
+    )
 
 
 def _sender_type(message: ContextMessage) -> str:
@@ -33,12 +41,16 @@ def line(message: ContextMessage, zone: tzinfo) -> str:
         if message.created_at
         else ""
     )
-    sender = escape(message.sender_name or "Ванесса")
-    replied = quote(message.reply_to_sender_name, message.reply_to_text)
+    sender = who(message.sender_name, message.sender_telegram_id, default="Ванесса")
+    replied = quote(
+        message.reply_to_sender_name,
+        message.reply_to_text,
+        message.reply_to_sender_telegram_id,
+    )
     body = clean(message.content)
     if message.role == "reaction":
-        return f'<reaction sender="{sender}" time="{when}">{replied}{body}</reaction>'
+        return f'<reaction {sender} time="{when}">{replied}{body}</reaction>'
     return (
-        f'<msg sender="{sender}" sender_type="{_sender_type(message)}" '
+        f'<msg {sender} sender_type="{_sender_type(message)}" '
         f'time="{when}">{replied}{body}</msg>'
     )

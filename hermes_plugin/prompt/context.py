@@ -20,6 +20,7 @@ from .elsewhere import elsewhere
 from .lines import clean as _clean
 from .lines import line as _line
 from .lines import quote as _quote
+from .lines import who as _who
 from .notes import FOLLOW_UP, PROXY, SEVERAL
 
 _MAX_AGE = timedelta(hours=3)
@@ -75,9 +76,14 @@ class TurnContext:
     def _current(self, message: Inbound) -> str:
         owner = "yes" if is_owner(message.sender_id) else "no"
         tools = "all" if full_access(message.sender_id) else "limited"
-        quote = _quote(message.reply_to_sender_name, message.reply_to_text)
+        quote = _quote(
+            message.reply_to_sender_name,
+            message.reply_to_text,
+            message.reply_to_sender_id,
+        )
+        sender = _who(message.sender_name, message.sender_id, default="?")
         return (
-            f'<current_message sender="{escape(message.sender_name)}" '
+            f"<current_message {sender} "
             f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
         )
 

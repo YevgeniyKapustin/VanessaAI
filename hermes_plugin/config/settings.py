@@ -33,8 +33,6 @@ class Settings:
     vpn_profile: str = ""
     vpn_for: tuple[str, ...] = DEFAULT_VPN_FOR
     vpn_idle_minutes: int = 5
-    # How often she may speak first in one chat; 0 switches it off.
-    initiative_per_day: int = 2
 
     bot_name_aliases: tuple[str, ...] = ()
     planner_model: str = ""
@@ -97,7 +95,6 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.proxy_tools = frozenset(_items(get_config("proxy_tools", [])))
     settings.vpn_for = tuple(_items(get_config("vpn_for", list(DEFAULT_VPN_FOR))))
     settings.vpn_idle_minutes = int(get_config("vpn_idle_minutes", 5) or 5)
-    settings.initiative_per_day = int(get_config("initiative_per_day", 2) or 0)
     for key in _TEXT_KEYS:
         setattr(settings, key, str(get_config(key, "") or "").strip())
     settings.decision_reaction_gate_model = str(get_config("gate_model", "") or "")

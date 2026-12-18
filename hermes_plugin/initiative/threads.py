@@ -13,8 +13,8 @@ from typing import Any
 
 from ..db import Database
 
-# Too old to ask about: the moment has passed.
-_STALE = timedelta(days=2).total_seconds()
+# Housekeeping only: she has long decided about these, or never will.
+_STALE = timedelta(days=14).total_seconds()
 # Two threads of one person this close in time are the same thing.
 _SAME = timedelta(hours=12).total_seconds()
 _ABOUT_LIMIT = 300
@@ -47,6 +47,9 @@ class Threads:
             due = self._parse_time(str(item.get("check") or ""))
             if user_id in humans and about and due is not None:
                 self._add(chat_id, user_id, about, due)
+
+    def when(self, thread: Thread) -> str:
+        return f"{datetime.fromtimestamp(thread.due, self._zone):%A %d.%m %H:%M}"
 
     def due(self, chat_id: int, now: float) -> list[Thread]:
         self._db.write("DELETE FROM open_threads WHERE due < ?", now - _STALE)

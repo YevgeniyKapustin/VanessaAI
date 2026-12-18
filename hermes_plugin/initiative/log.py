@@ -1,18 +1,26 @@
 """What she said on her own, and whether anybody cared.
 
-A message nobody answered, replied to or reacted to has missed. Each miss in a
-row makes her wait longer before she speaks first in that chat again.
+Nothing here forbids anything: she reads it and decides for herself.
 """
 
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from datetime import timedelta
 
 from ..db import Database
 
-# How long people have to notice her message.
+# How long people have to notice her message before it counts as unnoticed.
 _NOTICE = timedelta(hours=2).total_seconds()
+
+
+@dataclass(frozen=True, slots=True)
+class Said:
+    sent_at: float
+    text: str
+    # True: somebody answered or reacted; False: nobody; None: too early to say.
+    landed: bool | None
 
 
 class InitiativeLog:
@@ -32,34 +40,21 @@ class InitiativeLog:
             time.time(),
         )
 
-    def last_at(self, chat_id: int) -> float | None:
-        rows = self._db.rows(
-            "SELECT MAX(sent_at) FROM initiatives WHERE chat_id = ?", chat_id
-        )
-        return rows[0][0] if rows else None
-
-    def count_since(self, chat_id: int, since: float) -> int:
-        rows = self._db.rows(
-            "SELECT COUNT(*) FROM initiatives WHERE chat_id = ? AND sent_at >= ?",
-            chat_id,
-            since,
-        )
-        return rows[0][0]
-
-    def misses_in_row(self, chat_id: int) -> int:
-        """Missed messages since the last one that landed."""
+    def recent(self, chat_id: int, limit: int) -> list[Said]:
+        """Her last messages of her own, oldest first."""
         self._settle(chat_id)
         rows = self._db.rows(
-            "SELECT landed FROM initiatives WHERE chat_id = ? "
-            "AND landed IS NOT NULL ORDER BY id DESC LIMIT 10",
+            "SELECT i.sent_at, COALESCE(m.text, ''), i.landed FROM initiatives AS i "
+            "LEFT JOIN messages AS m ON m.chat_id = i.chat_id "
+            "AND m.message_id = i.message_id AND m.role = 'assistant' "
+            "WHERE i.chat_id = ? ORDER BY i.id DESC LIMIT ?",
             chat_id,
+            limit,
         )
-        misses = 0
-        for (landed,) in rows:
-            if landed:
-                break
-            misses += 1
-        return misses
+        return [
+            Said(sent_at, text, None if landed is None else bool(landed))
+            for sent_at, text, landed in reversed(rows)
+        ]
 
     def _settle(self, chat_id: int) -> None:
         """Decide the fate of messages whose time to be noticed is over."""

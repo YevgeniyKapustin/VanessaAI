@@ -9,14 +9,7 @@ from hermes_constants import get_hermes_home
 
 from .db import Database
 from .heart import Heart, Job
-from .initiative import (
-    Budget,
-    FollowUp,
-    Initiative,
-    InitiativeLog,
-    Rethink,
-    Threads,
-)
+from .initiative import FollowUp, Initiative, InitiativeLog, Rethink, Situation, Threads
 from .journal import Journal
 from .llm import Writer
 from .outbox import Outbox
@@ -37,12 +30,12 @@ def _initiative(
     zone: tzinfo,
 ) -> Initiative:
     log = InitiativeLog(db)
+    situation = Situation(db, log, zone)
     sources = (
-        FollowUp(threads, journal, archive, writer.ask).offer,
-        Rethink(db, journal, writer.ask).offer,
+        FollowUp(threads, journal, archive, situation, writer.ask).offer,
+        Rethink(db, journal, situation, writer.ask).offer,
     )
-    budget = Budget(db, log, zone)
-    return Initiative(journal, outbox, budget, log, sources)
+    return Initiative(journal, outbox, log, sources)
 
 
 def build_heart(

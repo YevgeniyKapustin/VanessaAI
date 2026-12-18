@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .config.content import get_bot_name_aliases, get_content, get_trigger_keywords
 from .config.settings import settings
 from .core.protocols import LLMChatCompleter
+from .core.session.channel_keys import dialogue_session_key
 from .decision import (
     DecisionEngine,
     IntentDetector,
@@ -46,6 +47,14 @@ class GateParts:
             or opens_with_bot_name(message.text, get_bot_name_aliases())
         )
         return self.addressed if called else self.ambient
+
+    def note_reply(self, message: Inbound) -> None:
+        self.engine.record_reply(message.chat_id)
+        if message.sender_is_bot:
+            key = dialogue_session_key(
+                channel="telegram", telegram_chat_id=message.chat_id
+            )
+            self.bots.record_reply(key, message.sender_id)
 
 
 def build_parts(completer: LLMChatCompleter, ignored: IgnoreList) -> GateParts:

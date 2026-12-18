@@ -23,6 +23,7 @@ from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
 from .proxy import is_proxy_question
+from .want import Want
 
 _UNSURE = frozenset({"error", "ambiguous"})
 
@@ -48,6 +49,7 @@ class Gate:
         self._archive = archive
         self._journal = journal
         self._parts = build_parts(completer, ignored)
+        self._want = Want(completer, archive)
 
     async def judge(self, message: Inbound) -> Verdict:
         """Record the message, then decide. Only a reply verdict reaches Hermes."""
@@ -59,7 +61,7 @@ class Gate:
             self._archive.meet(message.sender_id, message.sender_name)
         verdict = await self._decide(message)
         if verdict.reply:
-            self._note_reply(message)
+            self._parts.note_reply(message)
         return verdict
 
     async def _decide(self, message: Inbound) -> Verdict:
@@ -87,7 +89,12 @@ class Gate:
             )
             if not classified.reply:
                 return classified
-        return await self._apply_rules(message, session, proxy=proxy)
+        verdict = await self._apply_rules(message, session, proxy=proxy)
+        if verdict.reply and not await self._want.answer(
+            message, session.recent_messages
+        ):
+            return _silent("not_wanted")
+        return verdict
 
     def _session(self, chat_id: int) -> ChatSessionState:
         return build_chat_session_state(
@@ -186,11 +193,3 @@ class Gate:
         return Verdict(
             reply=result.action == DecisionAction.REPLY, reason=result.reason.value
         )
-
-    def _note_reply(self, message: Inbound) -> None:
-        self._parts.engine.record_reply(message.chat_id)
-        if message.sender_is_bot:
-            key = dialogue_session_key(
-                channel="telegram", telegram_chat_id=message.chat_id
-            )
-            self._parts.bots.record_reply(key, message.sender_id)

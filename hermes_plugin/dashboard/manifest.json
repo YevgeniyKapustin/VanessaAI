@@ -1,0 +1,14 @@
+{
+  "name": "vanessa",
+  "label": "Ванесса",
+  "description": "Что она думает, когда молчит и почему, что задумала и как меняется",
+  "icon": "Heart",
+  "version": "1.0.0",
+  "tab": {
+    "path": "/vanessa",
+    "position": "after:sessions"
+  },
+  "entry": "dist/index.js",
+  "css": "dist/style.css",
+  "api": "plugin_api.py"
+}

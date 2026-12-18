@@ -69,6 +69,18 @@ class Journal:
             message.message_id,
         )
 
+    def judged(self, message: Inbound, *, replied: bool, reason: str) -> None:
+        """The gate verdict on a heard message, for her owner to look at."""
+        self._db.write(
+            "UPDATE messages SET replied = ?, reason = ? "
+            "WHERE chat_id = ? AND message_id = ? AND role = ?",
+            int(replied),
+            reason,
+            message.chat_id,
+            message.message_id,
+            "user",
+        )
+
     def talk(self, chat_id: int, limit: int) -> list[ContextMessage]:
         """The last messages, for the gate."""
         return self._select(chat_id, limit, _TALK)

@@ -80,6 +80,17 @@ _POST_COLUMNS = (
     ("wish", "TEXT NOT NULL DEFAULT ''"),
     ("done_at", "REAL"),
 )
+# Why she answered a heard message or kept quiet: the gate verdict.
+_MESSAGE_COLUMNS = (("replied", "INTEGER"), ("reason", "TEXT"))
+
+
+def _add_columns(
+    connection: sqlite3.Connection, table: str, wanted: tuple[tuple[str, str], ...]
+) -> None:
+    columns = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+    for name, kind in wanted:
+        if name not in columns:
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def _upgrade(connection: sqlite3.Connection) -> None:
@@ -87,10 +98,8 @@ def _upgrade(connection: sqlite3.Connection) -> None:
     columns = {row[1] for row in connection.execute("PRAGMA table_info(notes)")}
     if "chat_id" not in columns:
         connection.execute("ALTER TABLE notes ADD COLUMN chat_id INTEGER")
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(posts)")}
-    for name, kind in _POST_COLUMNS:
-        if name not in columns:
-            connection.execute(f"ALTER TABLE posts ADD COLUMN {name} {kind}")
+    _add_columns(connection, "messages", _MESSAGE_COLUMNS)
+    _add_columns(connection, "posts", _POST_COLUMNS)
     # Posts made by a cron line: she reads the line as the wish.
     connection.execute(
         "UPDATE posts SET wish = 'cron line ' || cron WHERE wish = '' AND cron != ''"

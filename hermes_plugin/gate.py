@@ -54,6 +54,7 @@ class Gate:
         if not message.private and not message.sender_is_bot:
             self._archive.meet(message.sender_id, message.sender_name)
         verdict = await self._decide(message)
+        self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
         if verdict.reply:
             self._parts.note_reply(message)
         return verdict

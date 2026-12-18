@@ -53,8 +53,10 @@ If she answers, Hermes runs the turn with its own tools. The plugin adds
 her character, the recent chat and what she knows about the sender. Before the text goes out, it loses service tags and may
 pick up a sticker, a reaction or an old photo.
 
-Between messages she learns facts about people, captions photos and
-sends scheduled posts.
+Between messages she captions photos and sends scheduled posts. When a
+talk she took part in goes quiet, she has free time: her own turn, to do
+whatever she likes. Once a night she sleeps: she goes over the day,
+rethinks the people in it and looks over her own skills.
 
 ## Settings
 

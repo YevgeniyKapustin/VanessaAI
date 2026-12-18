@@ -15,6 +15,7 @@ from pathlib import Path
 from ..db import Database
 from ..journal import Journal
 from ..prompt.elsewhere import elsewhere
+from .chats import occupied, your_chats
 from .plans import Plans
 from .unsaid import Unsaid
 
@@ -48,7 +49,7 @@ class FreeTime:
             # Her own free-time words are not a talk that calls her back.
             self._db.set_mark(_SEEN, self._last_message())
         now, last = time.time(), self._last_message()
-        if self._due(now, last) and not self._busy():
+        if self._due(now, last) and not occupied():
             self._start(now, last)
         self._db.set_mark(_HEARD, last)
 
@@ -60,13 +61,6 @@ class FreeTime:
         return quiet and self._last_message(role="assistant") > (
             self._db.mark(_SEEN) or 0
         )
-
-    @staticmethod
-    def _busy() -> bool:
-        """A free time of hers is already on or about to begin."""
-        from cron.jobs import list_jobs
-
-        return any(str(job.get("name", "")).startswith(_NAME) for job in list_jobs())
 
     def _start(self, now: float, last: int) -> None:
         from cron.plugin_api import ensure_named_job
@@ -93,13 +87,7 @@ class FreeTime:
 
     def _listing(self) -> str:
         lines = [
-            f"- {chat_id}: group «{title or 'без названия'}»"
-            for chat_id, title in self._journal.groups().items()
+            f"- {chat_id}: {about}"
+            for chat_id, about in your_chats(self._db, self._journal).items()
         ]
-        rows = self._db.rows(
-            # SQLite takes the name from the row with MAX(id).
-            "SELECT chat_id, sender_name, MAX(id) FROM messages WHERE chat_id > 0 "
-            "AND role = 'user' GROUP BY chat_id"
-        )
-        lines += [f"- {chat_id}: private chat with {name}" for chat_id, name, _ in rows]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

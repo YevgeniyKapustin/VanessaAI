@@ -1,0 +1,117 @@
+"""Her tools for the night: read the day back, rethink the people in it."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import tzinfo
+from typing import Any
+
+from ..db import Database
+from ..free_time.chats import your_chats
+from ..free_time.tools import as_tool
+from ..journal import Journal
+from ..people import Archive, Person
+from .night import SINCE
+from .schemas import SCHEMAS
+
+_DAY_LIMIT = 400
+
+
+class SleepTools:
+    def __init__(
+        self, db: Database, journal: Journal, archive: Archive, zone: tzinfo
+    ) -> None:
+        self._db = db
+        self._journal = journal
+        self._archive = archive
+        self._zone = zone
+
+    def register(self, ctx: Any) -> None:
+        handlers: dict[str, Callable[[dict[str, Any]], Any]] = {
+            "vanessa_day": self._day,
+            "vanessa_people": self._people,
+        }
+        for name, handler in handlers.items():
+            ctx.register_tool(
+                name=name,
+                toolset="vanessa_sleep",
+                schema={"name": name, **SCHEMAS[name]},
+                handler=as_tool(handler),
+                default_platforms=("cron",),
+            )
+
+    def _day(self, args: dict[str, Any]) -> Any:
+        chat_id = self._chat(args)
+        _, talk = self._journal.since(chat_id, self._db.mark(SINCE) or 0)
+        lines = []
+        for item in talk[-_DAY_LIMIT:]:
+            moment = item.created_at
+            when = f"{moment.astimezone(self._zone):%d.%m %H:%M}" if moment else ""
+            who = (
+                "you"
+                if item.role == "assistant"
+                else f"{item.sender_name} (id:{item.sender_telegram_id})"
+            )
+            lines.append(f"[{when}] {who}: {item.content}")
+        return {"talk": "\n".join(lines) or "nothing was said"}
+
+    def _people(self, args: dict[str, Any]) -> Any:
+        actions: dict[str, Callable[[dict[str, Any]], Any]] = {
+            "people": self._everybody,
+            "person": self._person,
+            "portrait": self._portrait,
+            "note": self._note,
+            "forget": self._forget,
+        }
+        action = actions.get(str(args.get("action") or ""))
+        if action is None:
+            raise ValueError("unknown action")
+        return action(args)
+
+    def _everybody(self, _args: dict[str, Any]) -> Any:
+        return [
+            {"user_id": p.user_id, "name": p.name, "portrait": p.portrait}
+            for p in self._archive.people()
+        ]
+
+    def _person(self, args: dict[str, Any]) -> Any:
+        person = self._known(args)
+        notes = self._archive.facts(person.user_id, None, 40)
+        return {
+            "name": person.name,
+            "also_called": list(person.aliases),
+            "portrait": person.portrait,
+            "notes": [{"id": n.id, "kind": n.kind, "text": n.body} for n in notes],
+        }
+
+    def _portrait(self, args: dict[str, Any]) -> Any:
+        person = self._known(args)
+        self._archive.update(person.user_id, portrait=str(args.get("text") or ""))
+        return {"saved": True}
+
+    def _forget(self, args: dict[str, Any]) -> Any:
+        return {"forgotten": self._archive.forget(int(args.get("id") or 0), None)}
+
+    def _known(self, args: dict[str, Any]) -> Person:
+        person = self._archive.person(int(args.get("user_id") or 0))
+        if person is None:
+            raise ValueError("unknown person, see action people")
+        return person
+
+    def _note(self, args: dict[str, Any]) -> Any:
+        kind = str(args.get("kind") or "")
+        about = self._known(args).user_id if kind in ("fact", "quote") else None
+        saved = self._archive.add(
+            kind,
+            str(args.get("text") or ""),
+            chat_id=self._chat(args),
+            user_id=about,
+            title=str(args.get("title") or ""),
+        )
+        return {"saved": saved}
+
+    def _chat(self, args: dict[str, Any]) -> int:
+        chat_id = int(args.get("chat_id") or 0)
+        if chat_id not in your_chats(self._db, self._journal):
+            raise ValueError("unknown chat, use an id from <your_chats>")
+        return chat_id

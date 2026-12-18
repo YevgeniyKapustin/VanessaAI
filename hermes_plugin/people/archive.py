@@ -38,9 +38,11 @@ class Note:
     body: str
 
 
-def _visible(chat_id: int) -> tuple[str, tuple[int, ...]]:
-    """The SQL condition, with its values, for the notes a chat may see."""
-    return ("1", ()) if is_owner(chat_id) else ("chat_id = ?", (chat_id,))
+def _visible(chat_id: int | None) -> tuple[str, tuple[int, ...]]:
+    """The SQL condition for the notes a chat may see; None sees them all."""
+    if chat_id is None or is_owner(chat_id):
+        return "1", ()
+    return "chat_id = ?", (chat_id,)
 
 
 def _person(row: tuple) -> Person:
@@ -123,12 +125,12 @@ class Archive:
         )
         return True
 
-    def forget(self, note_id: int, chat_id: int) -> bool:
+    def forget(self, note_id: int, chat_id: int | None) -> bool:
         seen, values = _visible(chat_id)
         sql = f"DELETE FROM notes WHERE id = ? AND {seen}"  # noqa: S608 - constants only
         return self._db.write(sql, note_id, *values) > 0
 
-    def facts(self, user_id: int, chat_id: int, limit: int = 8) -> list[Note]:
+    def facts(self, user_id: int, chat_id: int | None, limit: int = 8) -> list[Note]:
         seen, values = _visible(chat_id)
         rows = self._db.rows(
             f"SELECT {_NOTE} FROM notes WHERE user_id = ? AND {seen} "  # noqa: S608 - constants only

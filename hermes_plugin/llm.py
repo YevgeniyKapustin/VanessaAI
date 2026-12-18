@@ -45,7 +45,7 @@ class HostCompleter:
 
 
 class Writer:
-    """Background texts: learning, scheduled posts, captions."""
+    """Background texts: scheduled posts, captions."""
 
     def __init__(self, llm: Any) -> None:
         self._llm = llm

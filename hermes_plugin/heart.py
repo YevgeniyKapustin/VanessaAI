@@ -1,4 +1,4 @@
-"""What runs between the messages: posts, learning, reactions."""
+"""What runs between the messages: posts, photos, her free time and sleep."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ class Heart:
             ]
 
     async def _beat(self, job: Job) -> None:
-        """One loop per job: learning takes minutes, a reminder must not wait."""
+        """One loop per job: a slow one, a reminder must not wait."""
         while True:
             await asyncio.sleep(_BEAT_SECONDS)
             try:

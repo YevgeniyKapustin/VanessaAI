@@ -66,7 +66,7 @@ class FreeTools:
                 name=name,
                 toolset="vanessa_free",
                 schema={"name": name, **_SCHEMAS[name]},
-                handler=_wrap(handler),
+                handler=as_tool(handler),
                 default_platforms=("cron",),
             )
 
@@ -91,7 +91,7 @@ class FreeTools:
         return {"planned": f"{moment:%Y-%m-%d %H:%M}"}
 
 
-def _wrap(handler: Callable[[dict[str, Any]], Any]) -> Callable[..., str]:
+def as_tool(handler: Callable[[dict[str, Any]], Any]) -> Callable[..., str]:
     def run(args: dict[str, Any], **_: Any) -> str:
         try:
             result = handler(args or {})

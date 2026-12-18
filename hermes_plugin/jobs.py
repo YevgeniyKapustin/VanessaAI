@@ -19,10 +19,11 @@ from .initiative import (
 from .journal import Journal
 from .llm import Writer
 from .outbox import Outbox
-from .people import Archive, Learner
+from .people import Archive
 from .photos import Album
 from .schedule import Posts
 from .scope import profile_scope
+from .sleep import Sleep, SleepTools
 from .vpn import Lease
 
 
@@ -52,17 +53,17 @@ def build_heart(
     writer: Writer,
     zone: tzinfo,
 ) -> Heart:
-    learner = Learner(db, journal, archive, writer.ask)
     initiative = _initiative(db, journal, outbox, posts, writer, zone)
     unsaid, plans = Unsaid(db, outbox, InitiativeLog(db)), Plans(db, zone)
     free_time = FreeTime(db, journal, unsaid, plans, zone)
     FreeTools(plans, journal, unsaid, zone).register(ctx)
+    SleepTools(db, journal, archive, zone).register(ctx)
 
     jobs: list[Job] = [
         album.tick,
-        learner.tick,
         initiative.tick,
         free_time.tick,
+        Sleep(db, journal, zone).tick,
     ]
     if lease is not None:
         jobs.append(lease.tick)

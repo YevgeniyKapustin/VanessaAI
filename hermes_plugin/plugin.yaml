@@ -19,6 +19,8 @@ provides_tools:
   - vanessa_post
   - vanessa_ask_owner
   - vanessa_vpn
+  - vanessa_say
+  - vanessa_free_time
 config_schema:
   owner_ids:
     type: list

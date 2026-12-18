@@ -24,6 +24,7 @@ from .vpn import Lease
 logger = logging.getLogger(__name__)
 
 _SEND_TIMEOUT = 20.0
+_VPN = "vanessa_vpn"
 
 
 class ToolError(ValueError):
@@ -46,24 +47,29 @@ class Tools:
         self._posts = posts
         self._outbox = outbox
         self._lease = lease
-        self.schemas = {**SCHEMAS, **({"vanessa_vpn": VPN_SCHEMA} if lease else {})}
+        self.schemas = {**SCHEMAS, **({_VPN: VPN_SCHEMA} if lease else {})}
         self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
             "vanessa_archive": self._on_archive,
             "vanessa_schedule": self._on_schedule,
             "vanessa_post": self._on_post,
             "vanessa_ask_owner": self._on_ask_owner,
-            "vanessa_vpn": self._on_vpn,
+            _VPN: self._on_vpn,
         }
 
     def register(self, ctx: Any) -> None:
-        for name, schema in self.schemas.items():
+        # Every tool is registered; without a VPN profile Hermes hides it with check_fn.
+        for name, schema in {**SCHEMAS, _VPN: VPN_SCHEMA}.items():
             ctx.register_tool(
                 name=name,
                 toolset="vanessa",
                 schema={"name": name, **schema},
                 handler=self._wrap(name),
+                check_fn=self._vpn_ready if name == _VPN else None,
                 default_platforms=("telegram",),
             )
+
+    def _vpn_ready(self) -> bool:
+        return self._lease is not None
 
     def _wrap(self, name: str) -> Callable[..., str]:
         def run(args: dict[str, Any], **_: Any) -> str:

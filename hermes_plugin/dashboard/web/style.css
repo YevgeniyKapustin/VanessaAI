@@ -201,7 +201,7 @@
 .vn-agenda time { color: var(--vn-ink-3); font-size: 13px; line-height: 20px; }
 .vn-agenda li > span { display: grid; gap: 2px; min-width: 0; }
 .vn-agenda b { font-weight: 600; }
-.vn-agenda code { justify-self: start; color: var(--vn-ink-3); }
+.vn-root .vn-agenda code { justify-self: start; padding: 1px var(--vn-s2); border-radius: var(--vn-r-ctl); background: var(--vn-fill-2); color: var(--vn-ink-2); }
 .vn-plain li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--vn-s3); padding: var(--vn-s1) 0; }
 .vn-plain time { color: var(--vn-ink-3); font-size: 13px; }
 .vn-facts { display: grid; gap: var(--vn-s1); margin-top: var(--vn-s4); padding-top: var(--vn-s4); border-top: 1px solid var(--vn-line); }

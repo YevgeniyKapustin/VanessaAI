@@ -12,6 +12,7 @@ from .plans import plans
 from .silence import silence
 from .stats import stats
 from .thoughts import sources, thoughts
+from .vault_search import search
 
 router = APIRouter()
 
@@ -58,3 +59,8 @@ def get_note(name: str = Query(..., min_length=1, max_length=200)) -> dict[str, 
     if found is None:
         raise HTTPException(status_code=404, detail="no such note")
     return found
+
+
+@router.get("/search")
+def get_search(q: str = Query(..., min_length=1, max_length=100)) -> dict[str, Any]:
+    return {"found": search(q)}

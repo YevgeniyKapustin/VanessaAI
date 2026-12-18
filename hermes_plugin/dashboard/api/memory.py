@@ -18,8 +18,8 @@ _FACTS = 60
 def memory() -> dict[str, Any]:
     vault = _vault()
     return {
-        "mind": _text(home() / "memories" / "MEMORY.md"),
-        "user": _text(home() / "memories" / "USER.md"),
+        "mind": read_text(home() / "memories" / "MEMORY.md"),
+        "user": read_text(home() / "memories" / "USER.md"),
         "notes": _notes(vault) if vault else [],
         "facts": rows_of(
             home() / "memory_store.db",
@@ -43,7 +43,7 @@ def note(name: str) -> dict[str, Any] | None:
         for item in _notes(vault)
         if item["name"] != name and name in _links(vault / f"{item['name']}.md")
     ]
-    return {"name": name, "text": _text(path), "backlinks": back}
+    return {"name": name, "text": read_text(path), "backlinks": back}
 
 
 def _vault() -> Path | None:
@@ -54,22 +54,39 @@ def _vault() -> Path | None:
 
 def _from_env_file() -> str:
     """The dashboard may run without the gateway's environment."""
-    for line in _text(home() / ".env").splitlines():
+    for line in read_text(home() / ".env").splitlines():
         key, _, value = line.partition("=")
         if key.strip() == _VAULT_KEY:
             return value.strip().strip("\"'")
     return ""
 
 
+def notebook_files() -> list[tuple[str, Path]]:
+    """Every note of the notebook by its name, hidden folders left out."""
+    vault = _vault()
+    return [(_name(vault, path), path) for path in _paths(vault)] if vault else []
+
+
+def _paths(vault: Path) -> list[Path]:
+    return [
+        path
+        for path in vault.rglob("*.md")
+        if not any(part.startswith(".") for part in path.relative_to(vault).parts)
+    ]
+
+
+def _name(vault: Path, path: Path) -> str:
+    return path.relative_to(vault).with_suffix("").as_posix()
+
+
 def _notes(vault: Path) -> list[dict[str, Any]]:
     found = [
         {
-            "name": path.relative_to(vault).with_suffix("").as_posix(),
+            "name": _name(vault, path),
             "at": int(path.stat().st_mtime),
             "size": path.stat().st_size,
         }
-        for path in vault.rglob("*.md")
-        if not any(part.startswith(".") for part in path.relative_to(vault).parts)
+        for path in _paths(vault)
     ]
     return sorted(found, key=lambda item: item["name"].lower())
 
@@ -80,7 +97,7 @@ def _inside(vault: Path, name: str) -> Path | None:
 
 
 def _links(path: Path) -> set[str]:
-    return {match.strip() for match in _LINK.findall(_text(path))}
+    return {match.strip() for match in _LINK.findall(read_text(path))}
 
 
 def _limits() -> dict[str, int]:
@@ -99,7 +116,7 @@ def _fact_count() -> int:
     return int(found[0]["n"]) if found else 0
 
 
-def _text(path: Path) -> str:
+def read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError:

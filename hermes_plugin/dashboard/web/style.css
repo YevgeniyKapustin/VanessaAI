@@ -298,3 +298,17 @@
 .vn-entries { display: grid; gap: var(--vn-s2); margin-top: var(--vn-s3); padding: 0; list-style: none; }
 .vn-entries li { padding: var(--vn-s2) var(--vn-s3); border-radius: var(--vn-r-ctl); background: var(--vn-fill-2); }
 .vn-entries .vn-md > :last-child { margin-bottom: 0; }
+.vn-ev-sub { min-width: 0; color: var(--vn-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+.vn-heard b { color: var(--vn-ink-2); font-weight: 600; }
+.vn-said > div { min-width: 0; flex: 1; }
+.vn-said-text { white-space: pre-line; overflow-wrap: anywhere; }
+.vn-run { margin-top: var(--vn-s1); }
+.vn-run > .vn-link { gap: var(--vn-s2); min-height: 32px; color: var(--vn-ink-3); }
+.vn-run-tools { color: var(--vn-ink-4); font-family: ui-monospace, monospace; font-size: 12px; }
+.vn-wikilink.vn-missing { color: var(--vn-ink-3); border-bottom-style: dashed; border-bottom-color: var(--vn-line-2); }
+.vn-dir-sub { text-transform: none; letter-spacing: 0; }
+.vn-files > .vn-dir { padding-top: var(--vn-s3); }
+.vn-more { min-height: 28px; padding-left: var(--vn-s2); font-size: 13px; }
+.vn-found { display: grid; gap: 2px; }
+.vn-file-found { display: grid; gap: 2px; align-items: start; }
+.vn-file-found span { white-space: normal; color: var(--vn-ink-3); font-size: 12px; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

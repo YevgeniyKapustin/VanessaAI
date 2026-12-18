@@ -22,9 +22,11 @@ _SCHEMA: dict[str, Any] = {
     "name": _NAME,
     "description": (
         "Your pinned status in the owner's chat: one message you edit, so it "
-        "makes no sound. Write it whenever you like and say what you like, "
+        "makes no sound. It is your state at a glance, like a status line: "
         "for example how long you have been up, how your last update went, "
-        "what you are busy with. The owner does not read commit hashes. "
+        "what you are busy with or how you feel. Talks and news belong in "
+        "the chats, not here. Your words, written whenever you like; the "
+        "owner does not read commit hashes. "
         "Something that needs them now goes as a normal message instead."
     ),
     "parameters": {

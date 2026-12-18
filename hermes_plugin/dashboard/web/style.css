@@ -291,3 +291,10 @@
 .vn-person { padding: var(--vn-s4) 0; border-bottom: 1px solid var(--vn-line); }
 .vn-person h2 small { color: var(--vn-ink-4); font-weight: 400; font-size: 13px; }
 .vn-person .vn-facts { margin-top: var(--vn-s2); padding-top: 0; border-top: 0; }
+.vn-head-part { margin-bottom: var(--vn-s5, 24px); }
+.vn-meter { height: 6px; margin: var(--vn-s2) 0 var(--vn-s1); border-radius: 3px; background: var(--vn-fill-2); overflow: hidden; }
+.vn-meter i { display: block; height: 100%; border-radius: 3px; background: var(--vn-accent); }
+.vn-meter.vn-full i { background: #d08770; }
+.vn-entries { display: grid; gap: var(--vn-s2); margin-top: var(--vn-s3); padding: 0; list-style: none; }
+.vn-entries li { padding: var(--vn-s2) var(--vn-s3); border-radius: var(--vn-r-ctl); background: var(--vn-fill-2); }
+.vn-entries .vn-md > :last-child { margin-bottom: 0; }

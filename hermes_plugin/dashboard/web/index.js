@@ -540,14 +540,28 @@
           return h("li", { key: b }, h("a", { href: "#", className: "vn-wikilink", onClick: function (e) { e.preventDefault(); props.open(b); } }, b));
         }))) : null);
   }
+  // One half of her head: how full it is against the Hermes limit, then each entry.
+  function HeadPart(props) {
+    const entries = props.text.split(/\n\s*§\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    const used = props.text.trim().length, share = props.limit ? used / props.limit : 0;
+    return h("section", { className: "vn-head-part" },
+      h("h2", null, props.title),
+      h("div", { className: "vn-meter" + (share > 0.9 ? " vn-full" : ""), role: "meter", "aria-valuenow": used, "aria-valuemax": props.limit,
+        "aria-label": props.title + ": занято" },
+        h("i", { style: { width: Math.min(100, Math.round(share * 100)) + "%" } })),
+      h("p", { className: "vn-fact-meta" }, num(used), " из ", num(props.limit), " знаков · ",
+        entries.length, " " + plural(entries.length, "запись", "записи", "записей")),
+      entries.length ? h("ul", { className: "vn-entries" }, entries.map(function (e, i) {
+        return h("li", { key: i }, h(Markdown, { text: e, open: props.open }));
+      })) : h(Empty, { text: "Пусто" }));
+  }
   function MindView(props) {
+    const limits = props.data.limits || {};
     return h("article", { className: "vn-note" },
       h("h1", null, "В голове"),
-      h("p", { className: "vn-note-lead" }, "Это у неё в каждом разговоре: ",
-        num(props.data.mind.length), " знаков о себе и мире, ", num(props.data.user.length), " — о тебе."),
-      h(Markdown, { text: props.data.mind, open: props.open }),
-      props.data.user ? h("h2", null, "О тебе") : null,
-      props.data.user ? h(Markdown, { text: props.data.user, open: props.open }) : null);
+      h("p", { className: "vn-note-lead" }, "Это у неё перед глазами в каждом разговоре. Места мало, как у человека: что не влезает, она уносит в записную книжку и факты."),
+      h(HeadPart, { title: "О себе и мире", text: props.data.mind, limit: limits.mind, open: props.open }),
+      h(HeadPart, { title: "О тебе", text: props.data.user, limit: limits.user, open: props.open }));
   }
   function FactsView(props) {
     const facts = props.data.facts || [];

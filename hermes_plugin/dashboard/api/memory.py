@@ -29,6 +29,7 @@ def memory() -> dict[str, Any]:
         ),
         "fact_count": _fact_count(),
         "people": people(),
+        "limits": _limits(),
     }
 
 
@@ -80,6 +81,17 @@ def _inside(vault: Path, name: str) -> Path | None:
 
 def _links(path: Path) -> set[str]:
     return {match.strip() for match in _LINK.findall(_text(path))}
+
+
+def _limits() -> dict[str, int]:
+    """How much fits in her head: the Hermes memory settings or their defaults."""
+    from hermes_cli.config import read_raw_config
+
+    settings = read_raw_config().get("memory") or {}
+    return {
+        "mind": int(settings.get("memory_char_limit") or 2200),
+        "user": int(settings.get("user_char_limit") or 1375),
+    }
 
 
 def _fact_count() -> int:

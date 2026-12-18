@@ -14,6 +14,8 @@ MAX_BLOCKS = 5
 SILENT = "[SILENT]"
 
 _NEXT = re.compile(r"\[next\]", re.IGNORECASE)
+# A new paragraph is a new message too, as a person writes in a chat.
+_BREAK = re.compile(r"\[next\]|\n[ \t]*\n", re.IGNORECASE)
 # The model sometimes translates the marker: any short bracket alone on a line.
 _LOST_NEXT = re.compile(r"(?m)^[ \t]*\[[^\[\]\n]{1,60}\][ \t]*$")
 _REACTION = re.compile(r"\[reaction:\s*([^\]\s]+)\s*\]", re.IGNORECASE)
@@ -105,7 +107,7 @@ def _blocks(text: str) -> tuple[str, ...]:
         # message that names a file: keep such an answer whole.
         return (_NEXT.sub("", text).strip(),)
     marked = _LOST_NEXT.sub("[next]", text)
-    parts = [part.strip() for part in _NEXT.split(marked) if part.strip()]
+    parts = [part.strip() for part in _BREAK.split(marked) if part.strip()]
     if len(parts) > MAX_BLOCKS:
         parts = [*parts[: MAX_BLOCKS - 1], "\n\n".join(parts[MAX_BLOCKS - 1 :])]
     return tuple(parts)

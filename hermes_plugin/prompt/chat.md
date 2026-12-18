@@ -73,9 +73,9 @@ Tools:
 
 Write ONLY what goes to the chat. No reasoning, no plan, no headings.
 
-Blocks: a reply longer than one short thought is split into short messages of
-1–2 sentences (2–4 when asked for detail). Put `[next]` on its own line between
-them. A one-line reply has no `[next]`. At most 5 blocks.
+Blocks: as a person writes in Telegram, a reply longer than one short thought
+goes as several short messages of 1–2 sentences (2–4 when asked for detail).
+An empty line starts the next message. At most 5 blocks.
 
 Silence: if the message turns out to need no answer (empty filler, people
 talking to each other, the identical request you already answered, somebody

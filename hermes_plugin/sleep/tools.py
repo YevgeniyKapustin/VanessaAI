@@ -10,7 +10,7 @@ from ..db import Database
 from ..free_time.chats import your_chats
 from ..free_time.tools import as_tool
 from ..journal import Journal
-from ..people import Archive, Person
+from ..people import PERSONAL, Archive, Person
 from .night import SINCE
 from .schemas import SCHEMAS
 
@@ -103,7 +103,7 @@ class SleepTools:
 
     def _note(self, args: dict[str, Any]) -> Any:
         kind = str(args.get("kind") or "")
-        about = self._known(args).user_id if kind in ("fact", "quote") else None
+        about = self._known(args).user_id if kind in PERSONAL else None
         saved = self._archive.add(
             kind,
             str(args.get("text") or ""),

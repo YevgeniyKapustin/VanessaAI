@@ -11,7 +11,7 @@ from typing import Any
 from .config.settings import settings
 from .journal import Journal
 from .outbox import Outbox
-from .people import Archive, origin
+from .people import PERSONAL, Archive, origin
 from .policy import full_access
 from .proxy import is_proxy_question
 from .schedule import Posts
@@ -114,7 +114,7 @@ class Tools:
         kind = str(args.get("kind") or "fact")
         about = (
             int(args.get("user_id") or turn.message.sender_id)
-            if kind in ("fact", "quote")
+            if kind in PERSONAL
             else None
         )
         if about is not None and self._archive.person(about) is None:

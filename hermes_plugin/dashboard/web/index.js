@@ -98,7 +98,7 @@
   // ---------------------------------------------------------------- data
   const SOURCE = { telegram: "чат", cron: "сама по себе", api_server: "API", subagent: "помощник", oneshot: "разовое", tui: "терминал" };
   const sourceName = function (s) { return SOURCE[s] || s; };
-  const KIND = { event: "события", fact: "факты", glossary: "слова", quote: "цитаты", recommendation: "советы" };
+  const KIND = { moment: "моменты", event: "события", fact: "факты", glossary: "слова", quote: "цитаты", recommendation: "советы" };
   const INITIATIVE = { free_time: "свободное время" };
   const cleanTitle = function (t) { return String(t || "").replace(/\s·\s.*$/, ""); };
   const failText = function (e) { return String((e && e.message) || e); };

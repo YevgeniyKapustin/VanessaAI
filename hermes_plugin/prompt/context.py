@@ -144,4 +144,4 @@ class TurnContext:
             f"{_clean(note.body)}{origin(note, chat_id, groups)}"
             for note in self._archive.facts(person.user_id)
         )
-        return f"{text} Facts: {facts or '—'}"
+        return f"{text} Remembered: {facts or '—'}"

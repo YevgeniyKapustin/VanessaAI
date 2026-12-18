@@ -24,7 +24,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_archive": _schema(
         "Your own memory about the people and the life of this chat. `search` it "
         "before you say you don't remember. `add` what you want to remember: "
-        "kind fact or quote is about `user_id` (the sender if none), "
+        "kind moment (what stayed with you from a time with somebody and how "
+        "it felt), fact or quote is about `user_id` (the sender if none), "
         "glossary, event and recommendation are about the chat. `delete` by id. "
         "You remember notes from all your chats; each shows where it came "
         "from when that is another chat, so you know what was said in private.",
@@ -33,11 +34,14 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         text=_text("Search words, or the note to save, in Russian."),
         kind=_text(
             "Kind of the new note.",
-            enum=["fact", "quote", "glossary", "event", "recommendation"],
+            enum=["moment", "fact", "quote", "glossary", "event", "recommendation"],
         ),
         title=_text("Short title for glossary, event and recommendation."),
         id={"type": "integer", "description": "Note id for delete."},
-        user_id={"type": "integer", "description": "Whom a fact or quote is about."},
+        user_id={
+            "type": "integer",
+            "description": "Whom a moment, fact or quote is about.",
+        },
     ),
     "vanessa_schedule": _schema(
         "Posts and reminders you will write in this chat by yourself later. Use "

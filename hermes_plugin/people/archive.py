@@ -12,7 +12,9 @@ from dataclasses import dataclass
 
 from ..db import Database
 
-KINDS = ("fact", "quote", "glossary", "event", "recommendation")
+KINDS = ("moment", "fact", "quote", "glossary", "event", "recommendation")
+# Kinds that are about one person, not about the chat.
+PERSONAL = frozenset({"moment", "fact", "quote"})
 _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400

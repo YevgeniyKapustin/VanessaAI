@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Vanessa installs her own committed code: check, swap, restart, confirm or roll back.
+# Vanessa installs her own committed code, then wakes up later to check it.
+#   self_deploy.sh             check, install, ask for a restart, plan the check
+#   self_deploy.sh --confirm   the new version works: push the commit
+#   self_deploy.sh --rollback  it does not: put the previous version back
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -9,30 +12,38 @@ live=$home/plugins/vanessa
 keep=$home/plugin-data/vanessa/deploy
 log=$home/logs/self_deploy.log
 ruff=${RUFF:-$(command -v ruff || echo "$home/tools/ruff/bin/ruff")}
+python=$(ls -d "$home"/tools/python-*/bin/python3 | tail -1)
 
-finish() {
-    sleep 5
-    started=$(date '+%Y-%m-%d %H:%M:%S')
-    export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-    hermes gateway restart
-    for _ in $(seq 36); do
-        sleep 5
-        if awk -v t="$started" '$1" "$2 >= t' "$home/logs/agent.log" \
-            | grep -q "hermes_plugins.vanessa.heart: loaded $1"; then
-            echo "loaded $1, pushing"
-            git -C "$repo" push origin HEAD:main
-            return
-        fi
-    done
-    echo "version $1 did not load, rolling back"
-    rm -rf "$keep/bad" && mv "$live" "$keep/bad" && mv "$keep/prev" "$live"
-    hermes gateway restart
+say() {
+    echo "$(date '+%F %T') $*" | tee -a "$log"
 }
 
-if [ "${1:-}" = --finish ]; then
-    finish "$2"
+restart() {
+    # Hermes restarts once every turn, this one too, has ended.
+    "$python" -I "$repo/scripts/restart_when_idle.py" "$home/hermes-agent" "$home" >/dev/null
+}
+
+plan_check() {
+    local prompt
+    prompt=$(sed -e "s|{version}|$1|g" -e "s|{repo}|$repo|g" -e "s|{home}|$home|g" \
+        "$repo/docs/self-deploy-check.md")
+    hermes cron create --name "vanessa-deploy-check-$1" --repeat 1 \
+        --no-wrap-response --deliver telegram 5m "$prompt" >/dev/null
+}
+
+case "${1:-}" in
+--confirm)
+    git -C "$repo" push --quiet origin HEAD:main
+    say "confirmed $(git -C "$repo" rev-parse --short HEAD), pushed"
     exit
-fi
+    ;;
+--rollback)
+    rm -rf "$keep/bad" && mv "$live" "$keep/bad" && mv "$keep/prev" "$live"
+    restart
+    say "rolled back to $(cat "$live/VERSION" 2>/dev/null || echo unknown), restart requested"
+    exit
+    ;;
+esac
 
 cd "$repo"
 if [ -n "$(git status --porcelain)" ]; then
@@ -49,5 +60,6 @@ rm -rf "$keep/new" && mkdir -p "$keep/new"
 git archive --format=tar HEAD:hermes_plugin | tar -x -C "$keep/new"
 echo "$version" > "$keep/new/VERSION"
 rm -rf "$keep/prev" && mv "$live" "$keep/prev" && mv "$keep/new" "$live"
-echo "$(date '+%F %T') installed $version, restarting" | tee -a "$log"
-setsid nohup bash "$0" --finish "$version" >>"$log" 2>&1 < /dev/null &
+plan_check "$version"
+restart
+say "installed $version; restart when idle, check in 5 minutes"

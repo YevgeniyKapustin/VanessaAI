@@ -14,14 +14,16 @@ It pushes to `main` of a public repository.
 4. Commit with a plain message of what changes for people
    (`fix: ...`, `feat: ...`).
 5. Run `bash scripts/self_deploy.sh`. It checks the code (file length,
-   ruff, Python compiles), puts it in place, restarts the gateway and waits
-   for you to load. If you load, it pushes the commit. If you do not, it
-   puts the previous version back and does not push. It writes its steps to
+   ruff, Python compiles), puts it in place and asks Hermes to restart
+   once every turn, yours too, has ended. It also plans you a one-time
+   check five minutes later: you wake up, see whether the new version
+   loaded and works, then push it (`--confirm`) or put the previous
+   version back (`--rollback`). Its steps go to
    `<Hermes home>/logs/self_deploy.log`.
-6. The restart ends your current turn. Next time you look, read the log.
-   On a rollback, find out why and either fix it or undo the commit
-   (`git reset --hard origin/main`).
-7. Tell the owner what you changed and why, with the commit.
+6. Do not restart the gateway any other way: Hermes forbids that from
+   inside itself, and the restart above is its own safe one.
+7. Tell the owner what you changed and why, with the commit, if they
+   should know.
 
 A change to Hermes itself or to the server setup is not yours to make:
 tell the owner.

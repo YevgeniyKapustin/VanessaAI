@@ -18,6 +18,9 @@ You installed a new version of yourself a few minutes ago: commit
 
 The steps of the deploy are in `{home}/logs/self_deploy.log`.
 
+Your pinned status in the owner's chat (`vanessa_status`) is yours to
+keep too: update it if you feel like it, in your own words.
+
 This is your own business. Write to the owner only if you rolled back or
 need them; then one or two short sentences in your usual voice. Otherwise
 answer exactly [SILENT].

@@ -21,6 +21,7 @@ provides_tools:
   - vanessa_vpn
   - vanessa_say
   - vanessa_free_time
+  - vanessa_status
 config_schema:
   owner_ids:
     type: list

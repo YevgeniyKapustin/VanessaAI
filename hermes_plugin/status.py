@@ -1,0 +1,77 @@
+"""Her pinned status in the owners' chats: one message in her own words.
+
+She writes it when she likes, from any turn or a cron worker; the gateway
+edits the pinned message on its next tick, so a change makes no sound.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from .config.settings import settings
+from .db import Database
+from .outbox import Outbox
+
+logger = logging.getLogger(__name__)
+
+_NAME = "vanessa_status"
+_SCHEMA: dict[str, Any] = {
+    "name": _NAME,
+    "description": (
+        "Your pinned status in the owner's chat: one message you edit, so it "
+        "makes no sound. Write it whenever you like and say what you like, "
+        "for example how long you have been up, how your last update went, "
+        "what you are busy with. The owner does not read commit hashes. "
+        "Something that needs them now goes as a normal message instead."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {"text": {"type": "string", "description": "The whole status."}},
+        "required": ["text"],
+    },
+}
+
+
+class Status:
+    def __init__(self, db: Database, outbox: Outbox) -> None:
+        self._db = db
+        self._outbox = outbox
+
+    def register(self, ctx: Any) -> None:
+        ctx.register_tool(name=_NAME, toolset=_NAME, schema=_SCHEMA, handler=self._tool)
+
+    def _tool(self, args: dict[str, Any] | None, **_: Any) -> str:
+        text = str((args or {}).get("text") or "").strip()
+        if not text:
+            return json.dumps({"error": "the status is empty"})
+        for chat_id in settings.owner_ids:
+            self._db.write(
+                "INSERT INTO status (chat_id, text, pending) VALUES (?, ?, 1) "
+                "ON CONFLICT(chat_id) DO UPDATE SET text = excluded.text, pending = 1",
+                chat_id,
+                text,
+            )
+        return json.dumps({"saved": True, "shows": "within a minute"})
+
+    async def tick(self) -> None:
+        rows = self._db.rows(
+            "SELECT chat_id, text, message_id FROM status WHERE pending = 1"
+        )
+        for chat_id, text, message_id in rows:
+            # Off the queue first: a refused edit is not tried forever.
+            self._db.write("UPDATE status SET pending = 0 WHERE chat_id = ?", chat_id)
+            if message_id and await self._outbox.edit(chat_id, message_id, text):
+                continue
+            await self._post(int(chat_id), str(text))
+
+    async def _post(self, chat_id: int, text: str) -> None:
+        """The first status, or the old one was deleted: a new pinned one."""
+        message_id = await self._outbox.post(chat_id, text)
+        if message_id is None:
+            return
+        self._db.write(
+            "UPDATE status SET message_id = ? WHERE chat_id = ?", message_id, chat_id
+        )
+        await self._outbox.pin(chat_id, message_id)

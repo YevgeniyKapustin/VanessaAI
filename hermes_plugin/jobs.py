@@ -24,6 +24,7 @@ from .photos import Album
 from .schedule import Posts
 from .scope import profile_scope
 from .sleep import Sleep, SleepTools
+from .status import Status
 from .vpn import Lease
 
 
@@ -58,12 +59,15 @@ def build_heart(
     free_time = FreeTime(db, journal, unsaid, plans, zone)
     FreeTools(plans, journal, unsaid, zone).register(ctx)
     SleepTools(db, journal, archive, zone).register(ctx)
+    status = Status(db, outbox)
+    status.register(ctx)
 
     jobs: list[Job] = [
         album.tick,
         initiative.tick,
         free_time.tick,
         Sleep(db, journal, zone).tick,
+        status.tick,
     ]
     if lease is not None:
         jobs.append(lease.tick)

@@ -28,7 +28,7 @@ plan_check() {
     prompt=$(sed -e "s|{version}|$1|g" -e "s|{repo}|$repo|g" -e "s|{home}|$home|g" \
         "$repo/docs/self-deploy-check.md")
     hermes cron create --name "vanessa-deploy-check-$1" --repeat 1 \
-        --no-wrap-response --deliver telegram 5m "$prompt" >/dev/null
+        --no-wrap-response --deliver local 5m "$prompt" >/dev/null
 }
 
 case "${1:-}" in

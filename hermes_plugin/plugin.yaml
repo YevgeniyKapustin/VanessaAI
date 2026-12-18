@@ -21,7 +21,6 @@ provides_tools:
   - vanessa_vpn
   - vanessa_say
   - vanessa_free_time
-  - vanessa_status
   - vanessa_day
   - vanessa_people
 config_schema:

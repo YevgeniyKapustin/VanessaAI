@@ -288,3 +288,6 @@
   .vn-files { position: static; }
   .vn-pane { padding: var(--vn-s4); }
 }
+.vn-person { padding: var(--vn-s4) 0; border-bottom: 1px solid var(--vn-line); }
+.vn-person h2 small { color: var(--vn-ink-4); font-weight: 400; font-size: 13px; }
+.vn-person .vn-facts { margin-top: var(--vn-s2); padding-top: 0; border-top: 0; }

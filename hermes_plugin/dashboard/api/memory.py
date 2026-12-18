@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .people import people
 from .sources import home, rows_of
 
 _VAULT_KEY = "OBSIDIAN_VAULT_PATH"
@@ -27,6 +28,7 @@ def memory() -> dict[str, Any]:
             _FACTS,
         ),
         "fact_count": _fact_count(),
+        "people": people(),
     }
 
 

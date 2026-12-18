@@ -82,6 +82,7 @@
     code: ["M8 8l-4 4l4 4", "M16 8l4 4l-4 4", "M13.5 5l-3 14"],
     note: ["M7 4h10v16l-5-3.5L7 20z"],
     flag: ["M5 21V4", "M5 5h12l-2 4l2 4H5"],
+    person: ["M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z", "M5 20a7 7 0 0 1 14 0"],
   };
   function Icon(props) {
     const s = props.size || 16;
@@ -462,7 +463,7 @@
   // ---------------------------------------------------------------- memory: like an Obsidian vault
   // Left: her notes and two special places, what is always in mind and the
   // facts. Right: the open note; [[links]] open the next one, backlinks below.
-  const MIND = "\u0000mind", FACTS = "\u0000facts";
+  const MIND = "\u0000mind", FACTS = "\u0000facts", PEOPLE = "\u0000people";
   function inline(text, open, keyBase) {
     const out = [], re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|`([^`]+)`|\*\*([^*]+)\*\*/g;
     let last = 0, m, i = 0;
@@ -560,6 +561,21 @@
           h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, f.category), " ", f.updated_at ? whenLabel(toSec(f.updated_at)) : ""));
       })) : h(Empty, { text: "Фактов пока нет" }));
   }
+  function PeopleView(props) {
+    const people = props.data.people || [];
+    return h("article", { className: "vn-note" },
+      h("h1", null, "Люди"),
+      h("p", { className: "vn-note-lead" }, "Как она видит знакомых: портрет её словами и то, что ей запомнилось. Это всплывает у неё, когда человек в разговоре."),
+      people.length ? people.map(function (p) {
+        return h("section", { key: p.id, className: "vn-person" },
+          h("h2", null, p.name, p.aliases.length ? h("small", null, " · " + p.aliases.join(", ")) : null),
+          p.portrait ? h("p", null, p.portrait) : h("p", { className: "vn-fact-meta" }, "Портрета пока нет"),
+          p.notes.length ? h("ul", { className: "vn-facts" }, p.notes.map(function (n) {
+            return h("li", { key: n.id }, h("span", null, n.body),
+              h("span", { className: "vn-fact-meta" }, h("span", { className: "vn-tag" }, KIND[n.kind] || n.kind), " ", whenLabel(toSec(n.created_at))));
+          })) : null);
+      }) : h(Empty, { text: "Она пока ни о ком не помнит" }));
+  }
   function MemoryPage() {
     const mem = useMemory();
     const [open, setOpen] = useState(null);
@@ -584,10 +600,12 @@
     let view;
     if (current === MIND) view = h(MindView, { data: d, open: setOpen });
     else if (current === FACTS) view = h(FactsView, { data: d });
+    else if (current === PEOPLE) view = h(PeopleView, { data: d });
     else view = h(NoteView, { name: current, stamp: (d.notes.find(function (x) { return x.name === current; }) || {}).at, open: setOpen });
     return h("div", { className: "vn-vault" },
       h("aside", { className: "vn-files", "aria-label": "Заметки" },
-        h("ul", null, item(MIND, "В голове", "thought"), item(FACTS, "Факты", "check", num(d.fact_count))),
+        h("ul", null, item(MIND, "В голове", "thought"), item(FACTS, "Факты", "check", num(d.fact_count)),
+          item(PEOPLE, "Люди", "person", num((d.people || []).length))),
         h("input", { className: "vn-search", type: "search", placeholder: "Найти заметку", value: query, "aria-label": "Найти заметку",
           onChange: function (e) { setQuery(e.target.value); } }),
         files.length ? h("ul", null, files) : h(Empty, { text: d.notes.length ? "Ничего не нашлось" : "Записная книжка пока пуста" })),
@@ -615,7 +633,7 @@
     return h("div", { className: "vn-root", ref: tone, "data-view": view },
       h("header", { className: "vn-head" },
         h("h2", null, "Ванесса"),
-        h("p", null, page === "memory" ? "Что она помнит: в голове, факты и её записная книжка" : "Что она думает и делает сейчас, а потом всё, что было"),
+        h("p", null, page === "memory" ? "Что она помнит: в голове, факты, люди и её записная книжка" : "Что она думает и делает сейчас, а потом всё, что было"),
         h(Chips, { label: "Страница", value: page, onPick: setPage, items: PAGES })),
       page === "memory" ? h(MemoryPage) : null,
       page === "memory" ? null : errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,

@@ -136,7 +136,7 @@ class TurnContext:
 
     def _card(self, person: Person, chat_id: int, *, full: bool) -> str:
         names = ", ".join((person.name, *person.aliases))
-        text = f"- {escape(names)}: {_clean(person.portrait)}"
+        text = f"- {escape(names)} (id:{person.user_id}): {_clean(person.portrait)}"
         if not full:
             return text
         groups = self._journal.groups()

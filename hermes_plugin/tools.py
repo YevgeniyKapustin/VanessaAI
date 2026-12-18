@@ -8,7 +8,6 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from .config.owners import is_owner
 from .config.settings import settings
 from .journal import Journal
 from .outbox import Outbox
@@ -94,9 +93,7 @@ class Tools:
             return {"deleted": self._forget(turn, args)}
         raise ToolError("unknown action")
 
-    def _forget(self, turn: Turn, args: dict[str, Any]) -> bool:
-        if not is_owner(turn.message.sender_id):
-            raise ToolError("only the owner can delete notes")
+    def _forget(self, _turn: Turn, args: dict[str, Any]) -> bool:
         return self._archive.forget(int(args.get("id") or 0))
 
     def _found(self, turn: Turn, text: str) -> list[dict[str, Any]]:
@@ -115,8 +112,13 @@ class Tools:
 
     def _remember(self, turn: Turn, text: str, args: dict[str, Any]) -> bool:
         kind = str(args.get("kind") or "fact")
-        # A person can only add facts about themselves, not about others.
-        about = turn.message.sender_id if kind in ("fact", "quote") else None
+        about = (
+            int(args.get("user_id") or turn.message.sender_id)
+            if kind in ("fact", "quote")
+            else None
+        )
+        if about is not None and self._archive.person(about) is None:
+            raise ToolError("unknown person")
         title = str(args.get("title") or "")
         return self._archive.add(
             kind, text, chat_id=turn.message.chat_id, user_id=about, title=title

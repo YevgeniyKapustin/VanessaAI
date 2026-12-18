@@ -23,6 +23,7 @@ from .prompt import (
     with_rules,
     without_intro,
 )
+from .recalled import recalled
 from .reply import parse
 from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
@@ -167,7 +168,14 @@ class Vanessa:
         request = apply_identity(request, block)
         if chat:
             request = hide_tools(self._turns, session_id, without_intro(request))
+            self._mark_recalled(request)
         return {"request": request, "source": "vanessa"}
+
+    def _mark_recalled(self, request: dict[str, Any]) -> None:
+        """Facts recalled for this turn: Hermes tells the chat in words, she reacts."""
+        turn = self._turns.current()
+        if turn is not None and recalled(request):
+            turn.recalled = True
 
     def on_reply(
         self, response_text: str = "", platform: str = "", **_: Any

@@ -15,7 +15,7 @@ from .files import without_paths
 from .humor.stickers import Stickers
 from .journal import Journal
 from .photos import Album
-from .reply import SILENT, parse
+from .reply import SILENT, Reply, parse
 from .text_format import polish
 from .turns import Turn
 
@@ -27,6 +27,8 @@ _PHOTO_TIMEOUT = 12.0
 _PAUSE_SECONDS = 0.9
 _STICKER_DELAY = 1.5
 _SAVED = "✍"
+# Facts recalled before her answer: a brain on the message, not a line in the chat.
+_RECALLED = "🧠"
 _NO_PHOTO = "Картинка не отправилась."
 
 
@@ -34,6 +36,15 @@ def _quote(turn: Turn) -> None:
     """Hermes sends the answer to a late message as one to the first message."""
     if turn.opener is not None and not turn.event.source.thread_id:
         turn.opener.reply_anchor_override = str(turn.message.message_id)
+
+
+def _reaction(reply: Reply, turn: Turn) -> str | None:
+    """Hers first; a brain for facts that came back when she left a reaction out."""
+    if reply.reaction is not None:
+        return reply.reaction
+    if turn.recalled and not turn.reacted:
+        return _RECALLED
+    return None
 
 
 class Delivery:
@@ -50,7 +61,8 @@ class Delivery:
         _quote(turn)
         chat_id = turn.message.chat_id
         index = self._stickers.pick(reply.sticker)
-        self._side_effects(turn, reply.reaction, index)
+        emoji = _reaction(reply, turn)
+        self._side_effects(turn, emoji, index)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO
         if not reply.blocks:

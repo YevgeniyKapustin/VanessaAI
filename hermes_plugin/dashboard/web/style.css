@@ -152,7 +152,7 @@
 .vn-section h3 { margin: 0 0 var(--vn-sp-2xs); padding: 0 var(--vn-sp-sm); font: var(--vn-t-section); letter-spacing: var(--vn-ls-section); text-transform: none; color: var(--vn-ink-3); }
 .vn-hint { margin-left: var(--vn-sp-2xs); font-weight: 400; color: var(--vn-ink-4); }
 .vn-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 var(--vn-sp-lg); align-items: start; }
-.vn-body > div > .vn-section:first-child { margin-top: 0; }
+.vn-body > div:not(.vn-cols) > .vn-section:first-child { margin-top: 0; }
 .vn-cols > .vn-section { margin-top: var(--vn-sp-lg); }
 .vn-cols { margin-top: 0; }
 .vn-tiles + .vn-section, .vn-section + .vn-tiles { margin-top: var(--vn-sp-lg); }

@@ -1,0 +1,47 @@
+"""What goes on in her other chats: she is one Vanessa in all of them."""
+
+from __future__ import annotations
+
+import time
+from datetime import timedelta, tzinfo
+from html import escape
+
+from ..journal import Journal
+from .lines import line
+
+# How far back she keeps the other talks in mind, and how much of each.
+_RECENT = timedelta(hours=6)
+_PER_CHAT = 12
+_CHATS = 6
+
+_ABOUT = """You are one and the same Vanessa in every chat. This is what went on
+lately in your other chats. A private chat is between you and that person: what
+is said there is normally expected to stay there, the way a friend keeps what
+was told to them alone. A group is seen by everybody in it."""
+
+
+def elsewhere(journal: Journal, chat_id: int, zone: tzinfo) -> str:
+    since = time.time() - _RECENT.total_seconds()
+    titles = journal.groups()
+    blocks = []
+    for other in journal.active_chats(since, besides=chat_id)[:_CHATS]:
+        talk = [
+            item
+            for item in journal.log(other, _PER_CHAT)
+            if item.created_at is None or item.created_at.timestamp() >= since
+        ]
+        if talk:
+            lines = "\n".join(line(item, zone) for item in talk)
+            blocks.append(f"{_open(other, titles, talk)}\n{lines}\n</chat>")
+    if not blocks:
+        return ""
+    return "<other_chats>\n{}\n{}\n</other_chats>".format(_ABOUT, "\n".join(blocks))
+
+
+def _open(chat_id: int, titles: dict[int, str], talk: list) -> str:
+    if chat_id < 0:
+        title = escape(titles.get(chat_id) or "без названия")
+        return f'<chat type="group" title="{title}">'
+    names = [item.sender_name for item in talk if item.role == "user"]
+    name = escape(names[-1] if names else "?")
+    return f'<chat type="private" with="{name}">'

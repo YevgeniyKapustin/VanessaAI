@@ -16,45 +16,15 @@ from ..people import Archive, Person
 from ..photos import Album
 from ..policy import full_access
 from ..proxy import is_proxy_question
+from .elsewhere import elsewhere
+from .lines import clean as _clean
+from .lines import line as _line
+from .lines import quote as _quote
 from .notes import FOLLOW_UP, PROXY, SEVERAL
 
-_TEXT_LIMIT = 1500
 _MAX_AGE = timedelta(hours=3)
 # The sender and the person they reply to; others get the portrait only.
 _FULL_CARDS = 2
-
-
-def _clean(text: str) -> str:
-    clipped = text if len(text) <= _TEXT_LIMIT else f"{text[:_TEXT_LIMIT]}…"
-    return escape(clipped, quote=False)
-
-
-def _quote(name: str | None, text: str | None) -> str:
-    if not text:
-        return ""
-    return f'<reply_text sender="{escape(name or "you")}">{_clean(text)}</reply_text>'
-
-
-def _sender_type(message: ContextMessage) -> str:
-    if message.role == "assistant":
-        return "self"
-    return "bot" if (message.sender_name or "").startswith("[бот ") else "human"
-
-
-def _line(message: ContextMessage, zone: tzinfo) -> str:
-    when = (
-        f"{message.created_at.astimezone(zone):%d.%m %H:%M}"
-        if message.created_at
-        else ""
-    )
-    sender = escape(message.sender_name or "Ванесса")
-    quote = _quote(message.reply_to_sender_name, message.reply_to_text)
-    if message.role == "reaction":
-        return f'<reaction sender="{sender}" time="{when}">{quote}{_clean(message.content)}</reaction>'
-    return (
-        f'<msg sender="{sender}" sender_type="{_sender_type(message)}" '
-        f'time="{when}">{quote}{_clean(message.content)}</msg>'
-    )
 
 
 class TurnContext:
@@ -94,6 +64,7 @@ class TurnContext:
                 "\n".join(_line(item, self._zone) for item in log) or "(empty)"
             ),
             self._photos(message),
+            elsewhere(self._journal, message.chat_id, self._zone),
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",

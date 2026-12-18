@@ -77,6 +77,17 @@ class Journal:
         """The last messages and reactions, for the reply prompt."""
         return self._select(chat_id, limit, (*_TALK, "reaction"))
 
+    def active_chats(self, since: float, besides: int) -> list[int]:
+        """Chats with talk after ``since``, the liveliest first."""
+        rows = self._db.rows(
+            "SELECT chat_id FROM messages WHERE chat_id != ? AND created_at >= ? "
+            "AND role IN (?, ?) GROUP BY chat_id ORDER BY MAX(id) DESC",
+            besides,
+            since,
+            *_TALK,
+        )
+        return [int(row[0]) for row in rows]
+
     def since(self, chat_id: int, row_id: int) -> tuple[int, list[ContextMessage]]:
         """Talk newer than a row, and the newest row id."""
         rows = self._db.rows(

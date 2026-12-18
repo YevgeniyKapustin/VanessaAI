@@ -53,14 +53,7 @@ CREATE TABLE IF NOT EXISTS posts (
     wish TEXT NOT NULL DEFAULT '',
     done_at REAL
 );
-CREATE TABLE IF NOT EXISTS open_threads (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chat_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    about TEXT NOT NULL,
-    due REAL NOT NULL,
-    created_at REAL NOT NULL
-);
+DROP TABLE IF EXISTS open_threads;
 CREATE TABLE IF NOT EXISTS initiatives (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat_id INTEGER NOT NULL,

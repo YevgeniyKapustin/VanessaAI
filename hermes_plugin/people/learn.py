@@ -7,16 +7,12 @@ import logging
 from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from ..core.messages import ContextMessage
 from ..db import Database
 from ..journal import Journal
 from .archive import Archive
-
-if TYPE_CHECKING:
-    # The initiative package reads people: a runtime import would be a loop.
-    from ..initiative import Threads
 
 logger = logging.getLogger(__name__)
 
@@ -65,13 +61,11 @@ class Learner:
         journal: Journal,
         archive: Archive,
         ask: Ask,
-        threads: Threads,
     ) -> None:
         self._db = db
         self._journal = journal
         self._archive = archive
         self._ask = ask
-        self._threads = threads
         self._busy: set[int] = set()
 
     async def tick(self) -> None:
@@ -105,7 +99,6 @@ class Learner:
         cards = "\n".join(self._card(user_id, chat_id) for user_id in sorted(humans))
         prompt = (
             _template()
-            .replace("{now}", self._threads.now_text())
             .replace("{cards}", cards)
             .replace("{transcript}", "\n".join(map(_line, talk)))
         )
@@ -119,7 +112,6 @@ class Learner:
                 chat_id=chat_id,
                 title=str(item.get("title") or ""),
             )
-        self._threads.take(_dicts(data.get("threads")), humans, chat_id)
 
     def _card(self, user_id: int, chat_id: int) -> str:
         person = self._archive.person(user_id)

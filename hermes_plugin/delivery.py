@@ -49,7 +49,7 @@ class Delivery:
             return reply.text or raw
         _quote(turn)
         chat_id = turn.message.chat_id
-        index = self._stickers.pick(chat_id, reply.sticker, only=not reply.blocks)
+        index = self._stickers.pick(reply.sticker)
         self._side_effects(turn, reply.reaction, index)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO

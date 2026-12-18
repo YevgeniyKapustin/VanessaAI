@@ -9,9 +9,11 @@ logger = logging.getLogger(__name__)
 
 
 def register(ctx: Any) -> None:
+    from hermes_constants import get_hermes_home
     from plugins.plugin_storage import plugin_data_dir, plugin_db
 
     from .app import Vanessa
+    from .audit import seed_audit
     from .bootstrap import (
         quiet_hermes,
         read_rules,
@@ -45,6 +47,8 @@ def register(ctx: Any) -> None:
     db = Database(plugin_db("vanessa"))
     zone = chat_zone(settings.timezone)
     journal, archive, posts = Journal(db), Archive(db), Posts(db, zone)
+    owner = min(settings.owner_ids, default=0)
+    seed_audit(db, posts, owner, get_hermes_home(), plugin_data_dir("vanessa"))
     writer = Writer(ctx.llm)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)

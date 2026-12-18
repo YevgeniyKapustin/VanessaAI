@@ -15,7 +15,7 @@ DEFAULT_GUEST_TOOLS = ("web_search", "web_extract", "vision_analyze")
 DEFAULT_VPN_FOR = ("mcp__gitlab__*", "mcp__kubernetes__*", "glab", "kubectl")
 # Her own tools that anybody in the chat may use.
 OWN_GUEST_TOOLS = frozenset(
-    {"vanessa_archive", "vanessa_schedule", "vanessa_ask_owner"}
+    {"vanessa_archive", "vanessa_schedule", "vanessa_ask_owner", "vanessa_diary"}
 )
 
 

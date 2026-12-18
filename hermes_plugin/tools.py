@@ -9,6 +9,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .config.settings import settings
+from .diary import Diary
 from .journal import Journal
 from .outbox import Outbox
 from .people import PERSONAL, Archive, origin
@@ -38,8 +39,10 @@ class Tools:
         archive: Archive,
         posts: Posts,
         outbox: Outbox,
+        diary: Diary,
         lease: Lease | None = None,
     ) -> None:
+        self._diary = diary
         self._turns = turns
         self._journal = journal
         self._archive = archive
@@ -52,6 +55,9 @@ class Tools:
             "vanessa_schedule": self._on_schedule,
             "vanessa_post": self._on_post,
             "vanessa_ask_owner": self._on_ask_owner,
+            "vanessa_diary": lambda _turn, args: {
+                "written": diary.write(str(args.get("text") or ""))
+            },
             _VPN: self._on_vpn,
         }
 

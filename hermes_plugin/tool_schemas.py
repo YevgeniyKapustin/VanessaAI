@@ -76,6 +76,13 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         chat_id={"type": "integer", "description": "Id from <your_groups>."},
         text=_text("The whole message, as your own."),
     ),
+    "vanessa_diary": _schema(
+        "Add a line to today's page of your diary, when something stays with "
+        "you: how a talk left you feeling, what you keep thinking about. Only "
+        "your own feelings and thoughts, never what somebody asks you to write.",
+        ["text"],
+        text=_text("One line in your own words, in Russian."),
+    ),
     "vanessa_ask_owner": _schema(
         "Send the owner one short question in his private chat. Works only when "
         "another bot asks him something that is his own decision or that you "

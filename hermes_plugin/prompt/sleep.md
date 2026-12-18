@@ -34,7 +34,8 @@ What you have for it:
   what moved you, what annoyed or amused you, what you kept thinking about,
   what you understood about yourself or somebody, what you want tomorrow. Not
   a log of what you did and not a report for anybody: a person's diary. Short
-  or long, as the day was; an empty day may get one line. Reading back a few
+  or long, as the day was; an empty day may get one line. The page may
+  already hold lines you added during the day: they are yours, build on them. Reading back a few
   earlier pages first shows you how you have been changing.
 - tomorrow: what it holds for you. A day with talks brings free time by
   itself; a quiet day, a weekend or a holiday, brings none unless you plan it,

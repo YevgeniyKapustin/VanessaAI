@@ -9,6 +9,7 @@ from html import escape
 from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
+from ..diary import Diary
 from ..inbound import Inbound
 from ..journal import Journal
 from ..people import Archive, Person, origin
@@ -35,7 +36,9 @@ class TurnContext:
         archive: Archive,
         zone: tzinfo,
         album: Album,
+        diary: Diary,
     ) -> None:
+        self._diary = diary
         self._journal = journal
         self._archive = archive
         self._zone = zone
@@ -54,6 +57,7 @@ class TurnContext:
         ]
         parts = [
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
+            self._diary.on_mind(),
             self._memory(message, log),
             self._groups(message),
             "<chat_log>\n{}\n</chat_log>".format(

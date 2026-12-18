@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from collections.abc import Callable
 from datetime import datetime, tzinfo
 from typing import Any
 
-from ..initiative import InitiativeLog
 from ..journal import Journal
-from ..outbox import Outbox
 from .clock import FreeTime
+from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
 
-_SEND_TIMEOUT = 20.0
 _SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_say": {
         "description": "Write a message to one of your chats, as yourself.",
@@ -47,14 +44,12 @@ class FreeTools:
         self,
         clock: FreeTime,
         journal: Journal,
-        outbox: Outbox,
-        log: InitiativeLog,
+        unsaid: Unsaid,
         zone: tzinfo,
     ) -> None:
         self._clock = clock
         self._journal = journal
-        self._outbox = outbox
-        self._log = log
+        self._unsaid = unsaid
         self._zone = zone
 
     def register(self, ctx: Any) -> None:
@@ -76,15 +71,10 @@ class FreeTools:
         known = {*self._journal.groups(), *self._journal.active_chats(0, besides=0)}
         if chat_id not in known:
             raise ValueError("unknown chat, use an id from <your_chats>")
-        if not text.strip() or self._clock.loop is None:
-            raise ValueError("nothing to send" if not text.strip() else "not ready")
-        future = asyncio.run_coroutine_threadsafe(
-            self._outbox.post(chat_id, text.strip()), self._clock.loop
-        )
-        message_id = future.result(_SEND_TIMEOUT)
-        if message_id is not None:
-            self._log.record(chat_id, "free_time", message_id)
-        return {"sent": message_id is not None}
+        if not text.strip():
+            raise ValueError("nothing to send")
+        self._unsaid.put(chat_id, text.strip())
+        return {"sent": True}
 
     def _next(self, args: dict[str, Any]) -> Any:
         moment = datetime.fromisoformat(str(args.get("at") or "").strip())
@@ -98,7 +88,7 @@ def _wrap(handler: Callable[[dict[str, Any]], Any]) -> Callable[..., str]:
     def run(args: dict[str, Any], **_: Any) -> str:
         try:
             result = handler(args or {})
-        except (ValueError, TimeoutError) as exc:
+        except ValueError as exc:
             result = {"error": str(exc)}
         return json.dumps(result, ensure_ascii=False)
 

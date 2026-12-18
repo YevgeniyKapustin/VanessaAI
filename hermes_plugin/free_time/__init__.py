@@ -2,5 +2,6 @@
 
 from .clock import FreeTime
 from .tools import FreeTools
+from .unsaid import Unsaid
 
-__all__ = ["FreeTime", "FreeTools"]
+__all__ = ["FreeTime", "FreeTools", "Unsaid"]

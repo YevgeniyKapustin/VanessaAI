@@ -6,7 +6,6 @@ a one-time Hermes cron job: her full agent turn, with every tool she has.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -35,15 +34,12 @@ class FreeTime:
         self._text = (
             Path(__file__).parent.parent / "prompt" / "free_time.md"
         ).read_text(encoding="utf-8")
-        # The gateway loop: her tools run in a cron thread and send through it.
-        self.loop: asyncio.AbstractEventLoop | None = None
 
     def plan(self, at: float) -> None:
         """Her own word on when the next free time begins."""
         self._db.set_mark(_NEXT, int(at))
 
     async def tick(self) -> None:
-        self.loop = asyncio.get_running_loop()
         now = time.time()
         if self._due(now) and not self._busy():
             self._start(now)

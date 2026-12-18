@@ -71,6 +71,12 @@ CREATE TABLE IF NOT EXISTS initiatives (
     sent_at REAL NOT NULL,
     landed INTEGER
 );
+CREATE TABLE IF NOT EXISTS unsaid (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ignored (
     chat_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (chat_id, user_id)
 );

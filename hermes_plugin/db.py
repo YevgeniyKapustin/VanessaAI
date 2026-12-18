@@ -51,6 +51,23 @@ CREATE TABLE IF NOT EXISTS posts (
     next_run REAL NOT NULL,
     created_by INTEGER
 );
+CREATE TABLE IF NOT EXISTS open_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    about TEXT NOT NULL,
+    due REAL NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS initiatives (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    message_id INTEGER NOT NULL,
+    user_id INTEGER,
+    sent_at REAL NOT NULL,
+    landed INTEGER
+);
 CREATE TABLE IF NOT EXISTS ignored (
     chat_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (chat_id, user_id)
 );

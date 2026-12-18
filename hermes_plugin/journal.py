@@ -41,9 +41,9 @@ class Journal:
             message.reply_to_text,
         )
 
-    def add_own(self, chat_id: int, text: str) -> None:
+    def add_own(self, chat_id: int, text: str, message_id: int | None = None) -> None:
         self._insert(
-            chat_id, None, "assistant", None, None, text, None, None, None, None
+            chat_id, message_id, "assistant", None, None, text, None, None, None, None
         )
 
     def add_reaction(

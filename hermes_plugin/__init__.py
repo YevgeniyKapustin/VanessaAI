@@ -65,5 +65,5 @@ def register(ctx: Any) -> None:
         read_rules(settings.work_rules),
     ).register(ctx)
     build_heart(
-        ctx, db, journal, archive, posts, outbox, lease, album, writer
+        ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()

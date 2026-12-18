@@ -9,6 +9,23 @@ from .sources import data_rows, home
 
 _MARKS = ("free_time_next", "free_time_started", "sleep_night")
 _PROMPT = 240
+# As in the initiative log: two hours to answer or react before it is unnoticed.
+_NOTICE = 2 * 3600
+_INITIATIVES = """
+SELECT i.kind, i.sent_at, COALESCE(m.text, '') AS text,
+       COALESCE(NULLIF(g.title, ''), 'private chat') AS chat,
+       CASE WHEN EXISTS (
+           SELECT 1 FROM messages r WHERE r.chat_id = i.chat_id
+           AND r.role IN ('user', 'reaction')
+           AND r.created_at BETWEEN i.sent_at AND i.sent_at + ?
+           AND (r.reply_to_message_id = i.message_id OR r.sender_id = i.user_id)
+       ) THEN 1 WHEN i.sent_at < strftime('%s', 'now') - ? THEN 0 END AS landed
+FROM initiatives i
+LEFT JOIN messages m ON m.chat_id = i.chat_id AND m.message_id = i.message_id
+     AND m.role = 'assistant'
+LEFT JOIN groups g ON g.chat_id = i.chat_id
+ORDER BY i.id DESC LIMIT 30
+"""
 
 
 def plans() -> dict[str, Any]:
@@ -18,9 +35,7 @@ def plans() -> dict[str, Any]:
             "SELECT text, wish, cron, task, next_run FROM posts "
             "WHERE done_at IS NULL ORDER BY next_run"
         ),
-        "initiatives": data_rows(
-            "SELECT kind, sent_at, landed FROM initiatives ORDER BY id DESC LIMIT 30"
-        ),
+        "initiatives": data_rows(_INITIATIVES, _NOTICE, _NOTICE),
         "unsaid": data_rows(
             "SELECT text, created_at FROM unsaid ORDER BY id DESC LIMIT 30"
         ),

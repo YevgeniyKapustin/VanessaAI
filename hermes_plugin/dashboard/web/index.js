@@ -391,8 +391,8 @@
     }
     if (e.kind === "initiative") {
       const x = e.x;
-      return { mark: "flag", title: "Wrote first", tag: INITIATIVE[x.kind] || x.kind, tone: "outline",
-        body: h("p", { className: "vn-think" }, x.landed == null ? "Waiting for a reaction" : x.landed ? "Landed" : "Did not land") };
+      return { mark: "flag", title: "Wrote first · " + x.chat, tag: x.landed == null ? INITIATIVE[x.kind] || x.kind : x.landed ? "answered" : "no answer",
+        tone: x.landed ? "success" : "outline", body: x.text ? h(Said, null, x.text) : null };
     }
     if (e.kind === "commit") {
       return { mark: "code", title: e.own ? "Changed herself" : "Code", tag: e.own ? "her" : e.c.author.split(" ")[0], tone: e.own ? "success" : "outline",

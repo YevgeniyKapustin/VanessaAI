@@ -50,6 +50,14 @@ class Outbox:
             return False
         return True
 
+    async def delete(self, chat_id: int, message_id: int) -> None:
+        if self._bot is None:
+            return
+        try:
+            await self._bot.delete_message(chat_id=chat_id, message_id=message_id)
+        except Exception as exc:  # noqa: BLE001 - any Telegram refusal
+            logger.warning("not deleted: chat=%s error=%s", chat_id, type(exc).__name__)
+
     async def pin(self, chat_id: int, message_id: int) -> None:
         if self._bot is None:
             return

@@ -20,6 +20,10 @@ What you have for it:
   right, whether one is missing, whether you would now do something differently.
 - your memory, with the `memory` tool: what you think about yourself and the
   world.
+  It has room for only so much, like a person's head: the night is a good
+  time to tidy it. What no longer holds can go, how to do something belongs in
+  a skill, what you know about people goes to `vanessa_people`; memory keeps
+  what you want to have in mind all the time.
 - `vanessa_free_time` plans a free time, if there is something you mean to do
   tomorrow.
 

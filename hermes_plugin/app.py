@@ -6,7 +6,6 @@ import asyncio
 import logging
 from typing import Any
 
-from .ack import Ack
 from .bootstrap import open_groups
 from .config.owners import is_owner
 from .delivery import Delivery
@@ -54,7 +53,6 @@ class Vanessa:
         self._manual = manual
         self._lease = lease
         self._work_rules = work_rules
-        self._ack = Ack(journal)
         self._stickers = Stickers()
         self._delivery = Delivery(journal, self._stickers, album)
 
@@ -134,7 +132,6 @@ class Vanessa:
         if refused:
             return refused
         names = called_names(tool_name, args)
-        self._ack.on_tool(self._turns.current(), names)
         if self._lease is None:
             return None
         problem = self._lease.before_tool(names, args, tool_call_id)

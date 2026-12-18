@@ -36,10 +36,6 @@ class Turn:
     event: Any
     adapter: Any
     loop: asyncio.AbstractEventLoop
-    # She said «гляну» already.
-    acked: bool = False
-    # Answered already: no «гляну» any more.
-    done: bool = False
     # Her reaction is on this message; Telegram keeps only one.
     reacted: bool = False
     # A message that came during another answer: the event of that first one.

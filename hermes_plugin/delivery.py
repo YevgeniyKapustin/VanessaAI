@@ -47,7 +47,6 @@ class Delivery:
         reply = parse(raw)
         if turn is None:
             return reply.text or raw
-        turn.done = True
         _quote(turn)
         chat_id = turn.message.chat_id
         index = self._stickers.pick(chat_id, reply.sticker, only=not reply.blocks)

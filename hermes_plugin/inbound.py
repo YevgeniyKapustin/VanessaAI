@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from typing import Any
 
 _PLACEHOLDERS = {
-    "photo": "[фото]",
-    "sticker": "[стикер]",
-    "video": "[видео]",
-    "voice": "[голосовое]",
-    "audio": "[аудио]",
-    "document": "[файл]",
-    "location": "[геолокация]",
+    "photo": "[photo]",
+    "sticker": "[sticker]",
+    "video": "[video]",
+    "voice": "[voice message]",
+    "audio": "[audio]",
+    "document": "[file]",
+    "location": "[location]",
 }
 # «/status@SomeBot», also after a tag: the bot the command is meant for.
 _COMMAND_FOR = re.compile(r"\s*(?:@\w+[\s,:-]*)*/[\w-]+@(\w+)")
@@ -50,8 +50,8 @@ class BotIdentity:
 
 def bot_label(name: str | None) -> str:
     """Other bots keep this label everywhere, so a prompt never reads them as people."""
-    clean = (name or "").strip().lstrip("@") or "без имени"
-    return clean if clean.startswith("[бот ") else f"[бот {clean}]"
+    clean = (name or "").strip().lstrip("@") or "no name"
+    return clean if clean.startswith("[bot ") else f"[bot {clean}]"
 
 
 def _int(value: Any) -> int | None:

@@ -100,7 +100,7 @@ class Heart:
         if not emoji or change.chat.id not in self._journal.groups():
             return
         user = change.user
-        name = (user.first_name or user.username) if user else "аноним"
+        name = (user.first_name or user.username) if user else "anonymous"
         if user and user.is_bot:
             name = bot_label(name)
         self._journal.add_reaction(

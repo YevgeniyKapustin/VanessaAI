@@ -25,7 +25,7 @@ Everything you can do in a talk you can do now: look through your talks with
 notebook, read or look something up on the web, plan something with
 `cronjob_manage`. A thought you want to keep belongs in your memory, the way a
 person remembers what they were thinking about. Your diary is in the vault,
-`Дневник/YYYY-MM-DD.md`, a page for each day: a thought worth it can go on
+`Diary/YYYY-MM-DD.md`, a page for each day: a thought worth it can go on
 today's page now, the rest you write there at night.
 
 Get carried away by a topic as far as it takes you: what you dig up is yours

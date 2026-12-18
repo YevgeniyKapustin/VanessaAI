@@ -104,7 +104,7 @@ class TurnContext:
         if not is_owner(message.sender_id):
             return ""
         lines = [
-            f"- {chat_id}: {escape(title or 'без названия')}"
+            f"- {chat_id}: {escape(title or 'untitled')}"
             for chat_id, title in self._journal.groups().items()
             if chat_id != message.chat_id
         ]

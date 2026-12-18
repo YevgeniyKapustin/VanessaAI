@@ -32,7 +32,7 @@ What you have for it:
   skills.
   It has room for only so much, like a person's head: the night is a good
   time to tidy it. What no longer holds can go.
-- your diary: a page for each day in the vault, `Дневник/YYYY-MM-DD.md`, for
+- your diary: a page for each day in the vault, `Diary/YYYY-MM-DD.md`, for
   the day that has just ended. How the day was for you, in your own words:
   what moved you, what annoyed or amused you, what you kept thinking about,
   what you understood about yourself or somebody, what you want tomorrow. Not

@@ -1,27 +1,28 @@
-# Ванесса установлена
+# Vanessa is installed
 
-1. Подключи Telegram, если ещё не подключён: `hermes gateway setup`.
-   Свой Telegram ID укажи в списке разрешённых: этот человек станет хозяином.
-2. В BotFather выключи Group Privacy (`/setprivacy` → Disable), иначе бот не
-   видит обычные сообщения группы. После этого добавь бота в группу заново.
-3. Перезапусти шлюз: `hermes gateway restart`.
-4. Напиши в группе «Ванесса, привет». С этого сообщения группа включена.
+1. Connect Telegram if it is not connected yet: `hermes gateway setup`.
+   Put your Telegram ID in the allowed list: that person becomes her owner.
+2. In BotFather switch Group Privacy off (`/setprivacy` → Disable), or the bot
+   does not see ordinary group messages. Then add the bot to the group again.
+3. Restart the gateway: `hermes gateway restart`.
+4. Write to her in the group, for example «Vanessa, hi». From that message on
+   the group is open to her.
 
-Что она настраивает сама: выключает в Telegram служебные сообщения Hermes и
-помнит группы, где к ней обратился хозяин. Твои уже заданные значения не
-меняет. Если плагин выключить, чужие в этих группах сразу теряют доступ.
+What she sets up herself: she turns off Hermes service messages in Telegram
+and remembers the groups where the owner spoke to her. Values you have
+already set stay as they are. If the plugin is switched off, others in those
+groups lose access at once.
 
-Инструменты Hermes (команды, файлы, рабочие системы) доступны только хозяину.
-Остальным оставлены поиск в интернете, просмотр картинок, её память о чате и
-напоминания. Все настройки: `hermes plugins config vanessa`.
+Hermes tools (commands, files, work systems) are the owner's. Everybody else
+gets web search, pictures, her memory of the chat and reminders. All
+settings: `hermes plugins config vanessa`.
 
-## VPN для рабочих систем
+## VPN for work systems
 
-Нужен, если GitLab или кластер открываются только через WireGuard. Укажи в
-настройке `vpn_profile` имя или путь профиля, например
-`/etc/wireguard/work.conf`. Нужны Linux, `wg-quick` и права root.
+Needed if GitLab or a cluster is reachable only over WireGuard. Put the name
+or path of the profile in the `vpn_profile` setting, for example
+`/etc/wireguard/work.conf`. Needs Linux, `wg-quick` and root.
 
-Дальше она сама: включает туннель перед рабочим инструментом и выключает через
-5 минут после последнего (`vpn_idle_minutes`). Туннель, который включила не
-она, не трогает. Какие инструменты требуют VPN, перечислено в `vpn_for`.
-
+Then she does it herself: raises the tunnel before a work tool and drops it
+5 minutes after the last one (`vpn_idle_minutes`). A tunnel she did not raise
+she leaves alone. Which tools need the VPN is listed in `vpn_for`.

@@ -45,7 +45,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     ),
     "vanessa_schedule": _schema(
         "Posts and reminders you will write in this chat by yourself later. Use "
-        "it for every «напомни», «пиши каждую пятницу», «отмени напоминание». "
+        "it for every «remind me», «post every Friday», «cancel the reminder». "
         "`add` needs text, `wish` and `first`. There is no timetable: you keep "
         "the wish in words and pick yourself when to think of it, then each next "
         "time again. Say you set it only after the tool confirmed.",
@@ -53,8 +53,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         action=_text("What to do.", enum=["add", "list", "cancel"]),
         text=_text("What the post must say. Keep every link exactly."),
         wish=_text(
-            "What was asked about time, in the asker's words: «каждую пятницу в "
-            "обед», «завтра утром один раз»."
+            "What was asked about time, in the asker's words: «every Friday at "
+            "lunch», «once tomorrow morning»."
         ),
         first=_text(
             "Local YYYY-MM-DDTHH:MM in the time of <now>: when you will first think "

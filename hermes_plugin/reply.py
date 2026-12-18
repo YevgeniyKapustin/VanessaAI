@@ -29,7 +29,7 @@ _RAW_CALL = re.compile(
     r"<[|\uff5c\s]*DSML.*|^[ \t]*<(?:tool_calls?|function_calls|invoke)\b.*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
-_BROKEN = "Сорвалось на полпути, напиши ещё раз."
+_BROKEN = "Something broke halfway, write again."
 _VARIATION = "\ufe0f"
 REACTIONS = frozenset(
     [

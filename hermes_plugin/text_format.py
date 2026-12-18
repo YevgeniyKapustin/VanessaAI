@@ -4,23 +4,16 @@ import re
 
 from .core.code_fences import map_outside_fences as _map_outside_fences
 
-_LOWERCASE_OK = frozenset({"хз", "ок", "ага", "угу", "мм", "..."})
-_SENTENCE_START = re.compile(
-    r"(^|[.!?…]\s+|\.{3}\s+)([a-zа-яё])",
-)
-_LICH_SPELLING = re.compile(r"(?<![а-яё])([Лл])ич(?![ьЬа-яё])")
-
-
-def fix_participant_spelling(text: str) -> str:
-    return _LICH_SPELLING.sub(r"\1ичь", text)
+# A lone short word («ok», «hm») stays as she wrote it, in any language.
+_SHORT_WORD = re.compile(r"^(?:[^\W\d_]{1,3}|\.\.\.)$")
+_SENTENCE_START = re.compile(r"(^|[.!?…]\s+|\.{3}\s+)([^\W\d_])")
 
 
 def capitalize_sentences(text: str) -> str:
     stripped = text.strip()
-    if not stripped or stripped.lower() in _LOWERCASE_OK:
+    if not stripped or _SHORT_WORD.match(stripped):
         return stripped
-    result = _map_outside_fences(stripped, _capitalize_prose)
-    return fix_participant_spelling(result)
+    return _map_outside_fences(stripped, _capitalize_prose)
 
 
 def _capitalize_prose(text: str) -> str:
@@ -44,7 +37,7 @@ _MIN_NAME_TOKEN_LEN = 3
 def _sender_name_tokens(sender_name: str) -> list[str]:
     """Split a display name into the tokens a bot might address the person by.
 
-    Handles names like ``"Евгений (Капуста)"`` -> ``["Евгений", "Капуста"]``.
+    Handles names like ``"Alex (Fox)"`` -> ``["Alex", "Fox"]``.
     Numeric-only tokens (fallback telegram ids) are ignored.
     """
     tokens: list[str] = []
@@ -56,7 +49,7 @@ def _sender_name_tokens(sender_name: str) -> list[str]:
 
 
 def _leading_address_pattern(name: str) -> re.Pattern[str]:
-    """Regex matching an opening name-address like ``«Евгений, ...`` / ``Евгений: ...``."""
+    """Regex matching an opening name-address like ``«Alex, ...`` / ``Alex: ...``."""
     core = re.escape(name)
     return re.compile(
         rf"^\s*{_ADDRESS_WRAP}{core}{_ADDRESS_WRAP}\s*{_ADDRESS_SEPARATOR}\s*",
@@ -77,13 +70,13 @@ def _strip_first_address(stripped: str, sender_name: str) -> str:
 
 
 def strip_leading_address(text: str, sender_name: str | None = None) -> str:
-    """Remove a leading name-address from a reply (e.g. «Евгений, …»).
+    """Remove a leading name-address from a reply (e.g. «Alex, …»).
 
     The persona must not call the addressee by name — who she's talking to is
     obvious from the reply/quote context. Enforced here deterministically (in
     addition to the prompt) so a reply never opens with the sender's name.
     Only a genuine address prefix (name followed by a comma/colon/ellipsis) is
-    stripped; a name used as a sentence subject ("Евгений знает...") is kept.
+    stripped; a name used as a sentence subject ("Alex knows...") is kept.
     """
     if not sender_name or not text:
         return text

@@ -3,34 +3,34 @@ pack: VanessaBot
 stickers:
   love:
     index: 0
-    description: 'тепло и одобрение, «согласна / спасибо»'
+    description: 'warmth and approval: "agreed" / "thanks"'
   greeting:
     index: 1
-    description: 'машет рукой — только приветствие («привет», «здарова», «хай»)'
+    description: 'waves: a greeting only ("hi", "hey")'
   farewell:
     index: 2
-    description: 'машет рукой — только прощание («пока», «бывай», «до связи»)'
+    description: 'waves: a goodbye only ("bye", "see you")'
   delight:
     index: 3
-    description: 'восторг, радость'
+    description: 'delight, joy'
   irritation:
     index: 4
-    description: 'раздражение, «горит», выдох под нагрузкой'
+    description: 'irritation, a sigh under load'
   thinking:
     index: 5
-    description: 'задумчивость, раздумья'
+    description: 'thinking it over'
   embarrassment:
     index: 6
-    description: 'смущение, «ладно, виновата»'
+    description: 'embarrassment: "ok, my bad"'
   bemused:
     index: 7
-    description: 'сказали что-то странное, но ты всё равно отвечаешь — нейтрально-озадаченная реакция'
+    description: 'something odd was said and you answer anyway: neutral, puzzled'
   tease:
     index: 8
-    description: 'ироничная ухмылка, лёгкий флирт, подкол'
+    description: 'an ironic smirk, light flirting, a tease'
   weary:
     index: 9
-    description: 'собеседник утомляет ерундой или повторными просьбами — устала, не впечатлена'
+    description: 'someone wears you out with nonsense or the same request again: tired, unimpressed'
 aliases:
   angry: irritation
   upset: irritation

@@ -32,7 +32,7 @@ def quote(name: str | None, text: str | None, sender_id: int | None = None) -> s
 def _sender_type(message: ContextMessage) -> str:
     if message.role == "assistant":
         return "self"
-    return "bot" if (message.sender_name or "").startswith("[бот ") else "human"
+    return "bot" if (message.sender_name or "").startswith("[bot ") else "human"
 
 
 def line(message: ContextMessage, zone: tzinfo) -> str:
@@ -41,7 +41,7 @@ def line(message: ContextMessage, zone: tzinfo) -> str:
         if message.created_at
         else ""
     )
-    sender = who(message.sender_name, message.sender_telegram_id, default="Ванесса")
+    sender = who(message.sender_name, message.sender_telegram_id, default="Vanessa")
     replied = quote(
         message.reply_to_sender_name,
         message.reply_to_text,

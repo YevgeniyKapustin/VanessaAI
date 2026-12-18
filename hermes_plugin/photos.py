@@ -56,7 +56,7 @@ def _pictures(event: Any) -> list[str]:
 
 
 def _stems(text: str) -> set[str]:
-    """Words without their endings: «котом» finds «кот»."""
+    """Words without their endings: "cats" finds "cat"."""
     words = _WORD.findall(text.casefold())
     return {word[: max(3, len(word) - 2)] for word in words}
 

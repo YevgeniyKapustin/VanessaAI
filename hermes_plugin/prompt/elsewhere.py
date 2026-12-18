@@ -40,7 +40,7 @@ def elsewhere(journal: Journal, chat_id: int, zone: tzinfo) -> str:
 
 def _open(chat_id: int, titles: dict[int, str], talk: list) -> str:
     if chat_id < 0:
-        title = escape(titles.get(chat_id) or "без названия")
+        title = escape(titles.get(chat_id) or "untitled")
         return f'<chat type="group" title="{title}">'
     names = [item.sender_name for item in talk if item.role == "user"]
     name = escape(names[-1] if names else "?")

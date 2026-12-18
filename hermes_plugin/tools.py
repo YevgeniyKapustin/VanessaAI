@@ -165,9 +165,9 @@ class Tools:
     def _on_ask_owner(self, turn: Turn, args: dict[str, Any]) -> Any:
         if not is_proxy_question(turn.message):
             raise ToolError("works only for an agent's question to the owner")
-        title = self._journal.groups().get(turn.message.chat_id) or "чат агентов"
+        title = self._journal.groups().get(turn.message.chat_id) or "the agents' chat"
         question = str(args.get("question") or "").strip()
-        text = f"Вопрос из «{title}» от {turn.message.sender_name}:\n{question}"
+        text = f"A question from «{title}» by {turn.message.sender_name}:\n{question}"
         owners = sorted(settings.owner_ids)
         return {"sent": bool(question and owners) and self._send(turn, owners[0], text)}
 

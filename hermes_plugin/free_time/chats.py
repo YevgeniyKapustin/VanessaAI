@@ -12,7 +12,7 @@ _HER_TIME = ("vanessa-free-time", "vanessa-sleep")
 def your_chats(db: Database, journal: Journal) -> dict[int, str]:
     """Chat id: what the chat is, for her."""
     chats = {
-        chat_id: f"group «{title or 'без названия'}»"
+        chat_id: f"group «{title or 'untitled'}»"
         for chat_id, title in journal.groups().items()
     }
     rows = db.rows(

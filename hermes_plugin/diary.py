@@ -15,7 +15,7 @@ from pathlib import Path
 from hermes_constants import get_hermes_home
 
 _VAULT_KEY = "OBSIDIAN_VAULT_PATH"
-_FOLDER = "Дневник"
+_FOLDER = "Diary"
 # How much of the latest page she keeps in mind, and how long one line may be.
 _TAIL = 800
 _LINE = 300

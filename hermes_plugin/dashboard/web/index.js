@@ -144,7 +144,7 @@
     return out;
   }
   // What a run of hers was, in words: her cron jobs have technical names.
-  const JOBS = [[/^vanessa-free-time/, "Free time"], [/^vanessa-task-/, "Her own task"], [/^vanessa-sleep|night|ночь/i, "Night"]];
+  const JOBS = [[/^vanessa-free-time/, "Free time"], [/^vanessa-task-/, "Her own task"], [/^vanessa-sleep|night/i, "Night"]];
   function runTitle(g) {
     if (g.source === "telegram") return "Conversation";
     const t = cleanTitle(g.title), hit = JOBS.find(function (j) { return j[0].test(t); });
@@ -583,7 +583,7 @@
     return state;
   }
   // her diary folder: she names it herself, in her own language
-  const DIARY = /^(Дневник|Diary)\//;
+  const DIARY = /^Diary\//;
   function MemoryPage() {
     const mem = useMemory();
     const [open, setOpen] = useState(MIND);

@@ -29,7 +29,7 @@ def has_file(text: str) -> bool:
 
 def without_paths(text: str) -> str:
     """For the chat log: paths of the host are nobody's business."""
-    return _TAG.sub("[файл]", text)
+    return _TAG.sub("[file]", text)
 
 
 def _is_chat_picture(raw: str) -> bool:

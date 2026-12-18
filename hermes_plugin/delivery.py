@@ -29,7 +29,7 @@ _STICKER_DELAY = 1.5
 _SAVED = "✍"
 # Facts recalled before her answer: a brain on the message, not a line in the chat.
 _RECALLED = "🧠"
-_NO_PHOTO = "Картинка не отправилась."
+_NO_PHOTO = "The picture did not go through."
 
 
 def _quote(turn: Turn) -> None:
@@ -78,14 +78,14 @@ class Delivery:
             self._side_effects(turn, _SAVED, None)
 
     def _send_photo(self, turn: Turn, number: int) -> bool:
-        """Before the text, so that «держи» is never said about nothing."""
+        """Before the text, so that "here it is" is never said about nothing."""
         chat_id = turn.message.chat_id
         path = self._album.file(chat_id, number)
         if path is None:
             return False
         sent = self._wait(turn, self._upload(turn, str(path)), _PHOTO_TIMEOUT)
         if sent:
-            self._journal.add_own(chat_id, f"[фото {number}]")
+            self._journal.add_own(chat_id, f"[photo {number}]")
         return sent
 
     async def _upload(self, turn: Turn, path: str) -> bool:

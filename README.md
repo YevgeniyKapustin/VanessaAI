@@ -32,7 +32,7 @@ hermes gateway restart
 ```
 
 Switch off Group Privacy for the bot in BotFather, or she will not see
-ordinary group messages. Then write «Ванесса, привет» in the group. A
+ordinary group messages. Then write «Vanessa, hi» in the group. A
 group is open to her after the owner's first word there. The owner is
 whoever is in `TELEGRAM_ALLOWED_USERS`; her private chat is the owner's
 only.

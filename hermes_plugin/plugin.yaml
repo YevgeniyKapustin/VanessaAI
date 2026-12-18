@@ -2,9 +2,8 @@ manifest_version: 2
 name: vanessa
 version: 0.1.0
 description: >
-  Ванесса: характер, молчание по умолчанию и правила группового чата поверх
-  Hermes. Отвечает только когда обращаются к ней; инструменты Hermes доступны
-  хозяину, остальным — по списку guest_tools.
+  Vanessa: a member of a Telegram group who reads every message and decides
+  herself when to speak. Hermes tools are the owner's; others get guest_tools.
 author: Evgeniy Kapustin
 kind: standalone
 provides_hooks:
@@ -27,40 +26,40 @@ config_schema:
   owner_ids:
     type: list
     default: []
-    description: Telegram ID хозяина. Пусто — берутся из TELEGRAM_ALLOWED_USERS.
+    description: Telegram IDs of the owner. Empty means TELEGRAM_ALLOWED_USERS.
   owner_names:
     type: list
     default: []
-    description: Имена хозяина. Так она его называет и узнаёт вопросы агентов к нему.
+    description: The owner's names: how agents' questions to the owner are recognised.
   proxy_chat_ids:
     type: list
     default: []
-    description: Чаты, где она отвечает агентам за хозяина.
+    description: Chats where she answers agents on the owner's behalf.
   guest_tools:
     type: list
     default: [web_search, web_extract, vision_analyze]
-    description: Инструменты Hermes, доступные всем остальным участникам. Можно с маской; "*" — все, включая команды на хосте.
+    description: Hermes tools everybody else may use. Masks allowed; "*" means all, including commands on the host.
   proxy_tools:
     type: list
     default: []
-    description: Инструменты Hermes, доступные агентам в этих чатах. Можно с маской, например mcp__plane__*.
+    description: Hermes tools agents may use in those chats. Masks allowed, e.g. mcp__plane__*.
   work_rules:
     type: str
     default: ""
-    description: Путь к файлу с правилами для рабочих задач. Видят те, кому доступны все инструменты.
+    description: A file with rules for work tasks. Seen only by those with all tools.
   timezone:
     type: str
     default: ""
-    description: Часовой пояс для напоминаний, например Asia/Tbilisi. Пусто — пояс машины.
+    description: Time zone for her clock, e.g. Europe/London. Empty means the machine's.
   vpn_profile:
     type: str
     default: ""
-    description: Профиль WireGuard для wg-quick (имя или путь к файлу). Пусто — VPN она не трогает.
+    description: A WireGuard profile for wg-quick (name or path). Empty means she leaves VPN alone.
   vpn_for:
     type: list
     default: [mcp__gitlab__*, mcp__kubernetes__*, glab, kubectl]
-    description: Для чего включать VPN. Имена инструментов (можно с маской), слова из команд, адреса.
+    description: What needs the VPN: tool names (masks allowed), command words, addresses.
   vpn_idle_minutes:
     type: int
     default: 5
-    description: Через сколько минут без работы выключать VPN, который она включила сама.
+    description: Minutes without work before she drops a VPN she raised herself.

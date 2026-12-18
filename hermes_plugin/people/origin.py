@@ -13,5 +13,5 @@ def origin(note: Note, here: int, groups: dict[int, str]) -> str:
         return ""
     if note.chat_id > 0:
         return " (told you in a private chat)"
-    title = escape(groups.get(note.chat_id) or "без названия")
+    title = escape(groups.get(note.chat_id) or "untitled")
     return f" (from the group «{title}»)"

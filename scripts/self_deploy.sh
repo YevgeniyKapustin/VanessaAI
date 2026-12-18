@@ -5,6 +5,8 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 home=${HERMES_HOME:-$HOME/.hermes}
 live=$home/plugins/vanessa
+# Outside plugins/: Hermes would load every folder there as one more copy of her.
+keep=$home/plugin-data/vanessa/deploy
 log=$home/logs/self_deploy.log
 ruff=${RUFF:-$(command -v ruff || echo "$home/tools/ruff/bin/ruff")}
 
@@ -23,7 +25,7 @@ finish() {
         fi
     done
     echo "version $1 did not load, rolling back"
-    rm -rf "$live.bad" && mv "$live" "$live.bad" && mv "$live.prev" "$live"
+    rm -rf "$keep/bad" && mv "$live" "$keep/bad" && mv "$keep/prev" "$live"
     hermes gateway restart
 }
 
@@ -43,9 +45,9 @@ bash scripts/check_python_file_length.sh
 python3 -m compileall -q hermes_plugin
 
 version=$(git rev-parse --short HEAD)
-rm -rf "$live.new" && mkdir -p "$live.new"
-git archive --format=tar HEAD:hermes_plugin | tar -x -C "$live.new"
-echo "$version" > "$live.new/VERSION"
-rm -rf "$live.prev" && mv "$live" "$live.prev" && mv "$live.new" "$live"
+rm -rf "$keep/new" && mkdir -p "$keep/new"
+git archive --format=tar HEAD:hermes_plugin | tar -x -C "$keep/new"
+echo "$version" > "$keep/new/VERSION"
+rm -rf "$keep/prev" && mv "$live" "$keep/prev" && mv "$keep/new" "$live"
 echo "$(date '+%F %T') installed $version, restarting" | tee -a "$log"
 setsid nohup bash "$0" --finish "$version" >>"$log" 2>&1 < /dev/null &

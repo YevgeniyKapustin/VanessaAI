@@ -1,7 +1,7 @@
 """Cards of people plus chat notes: memes, events, recommendations, quotes.
 
-A note belongs to the chat it was made in and is not seen from another one. The
-owner's private chat sees them all, also old notes whose chat is unknown.
+She remembers every note wherever she is, the way a person does. A note keeps
+the chat it came from, so she knows what she was told in private.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ import re
 import time
 from dataclasses import dataclass
 
-from ..config.owners import is_owner
 from ..db import Database
 
 KINDS = ("fact", "quote", "glossary", "event", "recommendation")
@@ -18,7 +17,7 @@ _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400
 _WORD = re.compile(r"\w{3,}")
-_NOTE = "id, user_id, kind, title, body"
+_NOTE = "id, user_id, kind, title, body, chat_id"
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,13 +35,7 @@ class Note:
     kind: str
     title: str
     body: str
-
-
-def _visible(chat_id: int | None) -> tuple[str, tuple[int, ...]]:
-    """The SQL condition for the notes a chat may see; None sees them all."""
-    if chat_id is None or is_owner(chat_id):
-        return "1", ()
-    return "chat_id = ?", (chat_id,)
+    chat_id: int | None = None
 
 
 def _person(row: tuple) -> Person:
@@ -125,29 +118,23 @@ class Archive:
         )
         return True
 
-    def forget(self, note_id: int, chat_id: int | None) -> bool:
-        seen, values = _visible(chat_id)
-        sql = f"DELETE FROM notes WHERE id = ? AND {seen}"  # noqa: S608 - constants only
-        return self._db.write(sql, note_id, *values) > 0
+    def forget(self, note_id: int) -> bool:
+        return self._db.write("DELETE FROM notes WHERE id = ?", note_id) > 0
 
-    def facts(self, user_id: int, chat_id: int | None, limit: int = 8) -> list[Note]:
-        seen, values = _visible(chat_id)
+    def facts(self, user_id: int, limit: int = 8) -> list[Note]:
         rows = self._db.rows(
-            f"SELECT {_NOTE} FROM notes WHERE user_id = ? AND {seen} "  # noqa: S608 - constants only
+            f"SELECT {_NOTE} FROM notes WHERE user_id = ? "  # noqa: S608 - constants only
             "ORDER BY id DESC LIMIT ?",
             user_id,
-            *values,
             limit,
         )
         return [Note(*row) for row in reversed(rows)]
 
-    def search(self, query: str, chat_id: int, limit: int = 6) -> list[Note]:
+    def search(self, query: str, limit: int = 6) -> list[Note]:
         """Notes that share the most word stems with the query, best first."""
         stems = {word[:5] for word in _WORD.findall(query.casefold())}
         scored = []
-        seen, values = _visible(chat_id)
-        sql = f"SELECT {_NOTE} FROM notes WHERE {seen}"  # noqa: S608 - constants only
-        for row in self._db.rows(sql, *values):
+        for row in self._db.rows(f"SELECT {_NOTE} FROM notes"):  # noqa: S608 - constants only
             words = {
                 word[:5] for word in _WORD.findall(f"{row[3]} {row[4]}".casefold())
             }

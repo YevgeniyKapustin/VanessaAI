@@ -76,12 +76,15 @@ class SleepTools:
 
     def _person(self, args: dict[str, Any]) -> Any:
         person = self._known(args)
-        notes = self._archive.facts(person.user_id, None, 40)
+        notes = self._archive.facts(person.user_id, 40)
         return {
             "name": person.name,
             "also_called": list(person.aliases),
             "portrait": person.portrait,
-            "notes": [{"id": n.id, "kind": n.kind, "text": n.body} for n in notes],
+            "notes": [
+                {"id": n.id, "kind": n.kind, "text": n.body, "chat_id": n.chat_id}
+                for n in notes
+            ],
         }
 
     def _portrait(self, args: dict[str, Any]) -> Any:
@@ -90,7 +93,7 @@ class SleepTools:
         return {"saved": True}
 
     def _forget(self, args: dict[str, Any]) -> Any:
-        return {"forgotten": self._archive.forget(int(args.get("id") or 0), None)}
+        return {"forgotten": self._archive.forget(int(args.get("id") or 0))}
 
     def _known(self, args: dict[str, Any]) -> Person:
         person = self._archive.person(int(args.get("user_id") or 0))

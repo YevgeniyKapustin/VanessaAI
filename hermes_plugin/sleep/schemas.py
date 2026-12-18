@@ -24,7 +24,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "notes about them, with ids. `portrait` replaces your portrait of a "
             "person with `text`. `note` keeps a note: fact or quote is about "
             "`user_id`; glossary, event and recommendation are about the chat. "
-            "A note belongs to the chat it came from, `chat_id`. `forget` drops "
+            "A note keeps the chat it came from, `chat_id`. `forget` drops "
             "a note by `id`."
         ),
         "parameters": {

@@ -26,8 +26,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "before you say you don't remember. `add` when somebody asks you to "
         "remember something: kind fact or quote is about the current sender; "
         "glossary, event and recommendation are about the chat. `delete` by id. "
-        "Notes stay in the chat they were made in; only the owner's private "
-        "chat sees all of them.",
+        "You remember notes from all your chats; each shows where it came "
+        "from when that is another chat, so you know what was said in private.",
         ["action"],
         action=_text("What to do.", enum=["search", "add", "delete"]),
         text=_text("Search words, or the note to save, in Russian."),

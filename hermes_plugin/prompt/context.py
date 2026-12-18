@@ -11,7 +11,7 @@ from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..inbound import Inbound
 from ..journal import Journal
-from ..people import Archive, Person
+from ..people import Archive, Person, origin
 from ..photos import Album
 from ..policy import full_access
 from ..proxy import is_proxy_question
@@ -123,9 +123,11 @@ class TurnContext:
             self._card(person, message.chat_id, full=index < _FULL_CARDS)
             for index, person in enumerate(people[:8])
         ]
+        groups = self._journal.groups()
         lines += [
             f"- [{note.kind}] {escape(note.title)}: {_clean(note.body)}"
-            for note in self._archive.search(message.text, message.chat_id, 5)
+            f"{origin(note, message.chat_id, groups)}"
+            for note in self._archive.search(message.text, 5)
             if note.user_id is None
         ]
         if not lines:
@@ -137,6 +139,9 @@ class TurnContext:
         text = f"- {escape(names)}: {_clean(person.portrait)}"
         if not full:
             return text
-        known = self._archive.facts(person.user_id, chat_id)
-        facts = "; ".join(note.body for note in known)
-        return f"{text} Facts: {_clean(facts or '—')}"
+        groups = self._journal.groups()
+        facts = "; ".join(
+            f"{_clean(note.body)}{origin(note, chat_id, groups)}"
+            for note in self._archive.facts(person.user_id)
+        )
+        return f"{text} Facts: {facts or '—'}"

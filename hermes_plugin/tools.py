@@ -12,7 +12,7 @@ from .config.owners import is_owner
 from .config.settings import settings
 from .journal import Journal
 from .outbox import Outbox
-from .people import Archive
+from .people import Archive, origin
 from .policy import full_access
 from .proxy import is_proxy_question
 from .schedule import Posts
@@ -97,19 +97,20 @@ class Tools:
     def _forget(self, turn: Turn, args: dict[str, Any]) -> bool:
         if not is_owner(turn.message.sender_id):
             raise ToolError("only the owner can delete notes")
-        return self._archive.forget(int(args.get("id") or 0), turn.message.chat_id)
+        return self._archive.forget(int(args.get("id") or 0))
 
     def _found(self, turn: Turn, text: str) -> list[dict[str, Any]]:
         names = {person.user_id: person.name for person in self._archive.people()}
+        here, groups = turn.message.chat_id, self._journal.groups()
         return [
             {
                 "id": note.id,
                 "about": names.get(note.user_id, "chat"),
                 "kind": note.kind,
                 "title": note.title,
-                "text": note.body,
+                "text": note.body + origin(note, here, groups),
             }
-            for note in self._archive.search(text, turn.message.chat_id)
+            for note in self._archive.search(text)
         ]
 
     def _remember(self, turn: Turn, text: str, args: dict[str, Any]) -> bool:

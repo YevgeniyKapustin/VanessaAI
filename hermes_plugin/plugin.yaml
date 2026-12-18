@@ -19,8 +19,6 @@ provides_tools:
   - vanessa_post
   - vanessa_ask_owner
   - vanessa_vpn
-provides_middleware:
-  - llm_request
 config_schema:
   owner_ids:
     type: list

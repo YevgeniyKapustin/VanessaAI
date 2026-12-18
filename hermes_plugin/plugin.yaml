@@ -30,7 +30,7 @@ config_schema:
   owner_names:
     type: list
     default: []
-    description: The owner's names: how agents' questions to the owner are recognised.
+    description: The owner's names, by which agents' questions to the owner are recognised.
   proxy_chat_ids:
     type: list
     default: []
@@ -38,7 +38,7 @@ config_schema:
   guest_tools:
     type: list
     default: [web_search, web_extract, vision_analyze]
-    description: Hermes tools everybody else may use. Masks allowed; "*" means all, including commands on the host.
+    description: 'Hermes tools everybody else may use. Masks allowed; "*" means all, including commands on the host.'
   proxy_tools:
     type: list
     default: []
@@ -58,7 +58,7 @@ config_schema:
   vpn_for:
     type: list
     default: [mcp__gitlab__*, mcp__kubernetes__*, glab, kubectl]
-    description: What needs the VPN: tool names (masks allowed), command words, addresses.
+    description: 'What needs the VPN: tool names (masks allowed), command words, addresses.'
   vpn_idle_minutes:
     type: int
     default: 5

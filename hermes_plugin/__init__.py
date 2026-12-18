@@ -22,7 +22,6 @@ def register(ctx: Any) -> None:
     from .config.settings import configure
     from .db import Database
     from .gate import Gate
-    from .humor.memes import Memes
     from .jobs import build_heart
     from .journal import Journal
     from .llm import HostCompleter, Writer
@@ -53,7 +52,7 @@ def register(ctx: Any) -> None:
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
     gate = Gate(journal, archive, HostCompleter(ctx.llm))
-    context = TurnContext(journal, archive, Memes(), zone, album)
+    context = TurnContext(journal, archive, zone, album)
     lease = build_lease(db)
     tools = Tools(turns, journal, archive, posts, outbox, lease)
     tools.register(ctx)

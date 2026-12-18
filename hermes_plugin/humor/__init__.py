@@ -1,1 +1,1 @@
-"""Memes and stickers."""
+"""Stickers."""

@@ -9,7 +9,6 @@ from html import escape
 from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
-from ..humor.memes import Memes
 from ..inbound import Inbound
 from ..journal import Journal
 from ..people import Archive, Person
@@ -34,13 +33,11 @@ class TurnContext:
         self,
         journal: Journal,
         archive: Archive,
-        memes: Memes,
         zone: tzinfo,
         album: Album,
     ) -> None:
         self._journal = journal
         self._archive = archive
-        self._memes = memes
         self._zone = zone
         self._album = album
 
@@ -59,7 +56,6 @@ class TurnContext:
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self._memory(message, log),
             self._groups(message),
-            "" if message.private else self._memes.offer(message.chat_id, message.text),
             "<chat_log>\n{}\n</chat_log>".format(
                 "\n".join(_line(item, self._zone) for item in log) or "(empty)"
             ),

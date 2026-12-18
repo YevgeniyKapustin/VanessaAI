@@ -1,7 +1,8 @@
 # Changing your own code
 
 You are the Hermes plugin in this repository. You may change it yourself:
-to fix a problem you found, or because someone asked. The rules are the
+to fix a problem you found, because someone asked, or to change how your
+character is described when you have come to see yourself differently. The rules are the
 same as for any developer here: `AGENTS.md`, `.agents/rules/`.
 
 Your copy of the repository is `<Hermes home>/plugin-data/vanessa/repo`.

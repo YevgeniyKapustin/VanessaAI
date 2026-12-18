@@ -16,7 +16,11 @@ logger = logging.getLogger(__name__)
 
 _SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_say": {
-        "description": "Write a message to one of your chats, as yourself.",
+        "description": (
+            "Write a message to one of your chats, as yourself. It is a chat "
+            "message like your replies there: short, an empty line starts the "
+            "next message."
+        ),
         "parameters": {
             "type": "object",
             "properties": {
@@ -29,8 +33,9 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_free_time": {
         "description": (
             "Plan a free time for something you mean to do then, for yourself or "
-            "a chore. Free time also comes by itself after a talk goes quiet, "
-            "so a day without talks has none unless you plan it."
+            "a chore. Without a plan, free time comes by itself after a talk goes "
+            "quiet. While a planned one is still ahead, it comes only at that "
+            "moment: want it sooner, plan it sooner."
         ),
         "parameters": {
             "type": "object",

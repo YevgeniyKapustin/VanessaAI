@@ -21,7 +21,24 @@ def your_chats(db: Database, journal: Journal) -> dict[int, str]:
         "AND role = 'user' GROUP BY chat_id"
     )
     chats |= {chat_id: f"private chat with {name}" for chat_id, name, _ in rows}
-    return chats
+    return {
+        chat_id: about + _unanswered(db, chat_id) for chat_id, about in chats.items()
+    }
+
+
+def _unanswered(db: Database, chat_id: int) -> str:
+    """Her last messages there that nobody has written after, as she sees it."""
+    rows = db.rows(
+        "SELECT COUNT(*) FROM messages WHERE chat_id = ? AND role = 'assistant' "
+        "AND id > COALESCE((SELECT MAX(id) FROM messages "
+        "WHERE chat_id = ? AND role = 'user'), 0)",
+        chat_id,
+        chat_id,
+    )
+    count = int(rows[0][0] or 0)
+    if not count:
+        return ""
+    return f"; your last {count} messages there, nobody has written since"
 
 
 def occupied() -> bool:

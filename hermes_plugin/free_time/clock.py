@@ -56,6 +56,8 @@ class FreeTime:
     def _due(self, now: float, last: int) -> bool:
         if self._db.mark(_STARTED) is None or self._plans.due(now):
             return True
+        if self._plans.ahead(now):
+            return False  # she chose when; a quiet talk does not call her back
         # She has talked since her last free time, and now all is quiet.
         quiet = last == self._db.mark(_HEARD)
         return quiet and self._last_message(role="assistant") > (
@@ -67,7 +69,10 @@ class FreeTime:
 
         moment = datetime.now(UTC) + _SOON
         parts = (self._listing(), elsewhere(self._journal, 0, self._zone))
-        prompt = self._text.replace("{chats}", "\n".join(parts))
+        local = datetime.now(self._zone)
+        prompt = self._text.replace("{chats}", "\n".join(parts)).replace(
+            "{now}", f"{local:%A %Y-%m-%d %H:%M}"
+        )
         ensure_named_job(
             f"{_NAME}-{moment:%Y%m%d%H%M}",
             prompt=prompt.replace("{plans}", self._plans.take(now)),

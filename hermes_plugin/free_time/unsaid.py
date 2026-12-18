@@ -6,14 +6,18 @@ bot. Her words wait here, and the gateway sends them on its next tick.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
 from ..db import Database
 from ..initiative import InitiativeLog
 from ..outbox import Outbox
+from ..reply import parse
 
 logger = logging.getLogger(__name__)
+
+_PAUSE_SECONDS = 0.9
 
 
 class Unsaid:
@@ -37,9 +41,21 @@ class Unsaid:
         for row_id, chat_id, text in rows:
             # Gone from the queue first: a failed send is not tried again forever.
             self._db.write("DELETE FROM unsaid WHERE id = ?", row_id)
-            message_id = await self._outbox.post(int(chat_id), str(text))
+            message_id = await self._post(int(chat_id), str(text))
             if message_id is not None:
                 self._log.record(int(chat_id), "free_time", message_id)
                 logger.info("free time: said in chat=%s", chat_id)
                 sent += 1
         return sent
+
+    async def _post(self, chat_id: int, text: str) -> int | None:
+        """Paragraphs go as separate messages, the way her replies in a talk do."""
+        first = None
+        for number, block in enumerate(parse(text).blocks):
+            if number:
+                await asyncio.sleep(_PAUSE_SECONDS)
+            message_id = await self._outbox.post(chat_id, block)
+            if message_id is None:
+                break
+            first = first or message_id
+        return first

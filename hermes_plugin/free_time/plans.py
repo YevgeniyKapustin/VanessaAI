@@ -18,6 +18,10 @@ class Plans:
     def due(self, now: float) -> bool:
         return bool(self._db.rows("SELECT 1 FROM plans WHERE at <= ? LIMIT 1", now))
 
+    def ahead(self, now: float) -> bool:
+        """She has picked a moment still to come for her next free time."""
+        return bool(self._db.rows("SELECT 1 FROM plans WHERE at > ? LIMIT 1", now))
+
     def take(self, now: float) -> str:
         """The plans whose time has come, as a block; they are used up."""
         rows = self._db.rows(

@@ -222,3 +222,7 @@
   .vn-files { position: static; }
   .vn-pane-body { padding: 1rem; }
 }
+.vn-md .vn-table { overflow-x: auto; margin: 0.75rem 0; }
+.vn-md table { border-collapse: collapse; font-size: 0.875rem; }
+.vn-md th, .vn-md td { border: 1px solid var(--vn-line); padding: 0.375rem 0.625rem; text-align: left; vertical-align: top; }
+.vn-md th { font-weight: 600; }

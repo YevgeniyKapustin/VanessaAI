@@ -461,14 +461,28 @@
     if (last < text.length) out.push(text.slice(last));
     return out;
   }
-  // A small Markdown reader: headings, lists, quotes, code, paragraphs.
+  // A table: the header row, the |---| row, then the body rows.
+  const SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+  function cells(line) {
+    return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
+  }
+  function Table(rows, key, props) {
+    const row = function (cols, tag, r) {
+      return h("tr", { key: r }, cols.map(function (c, i) { return h(tag, { key: i }, inline(c, props.open, key + "-" + r + "-" + i, props.has)); }));
+    };
+    return h("div", { key: key, className: "vn-table" }, h("table", null,
+      h("thead", null, row(cells(rows[0]), "th", 0)),
+      h("tbody", null, rows.slice(2).map(function (l, r) { return row(cells(l), "td", r + 1); }))));
+  }
+  // A small Markdown reader: headings, lists, quotes, code, tables, paragraphs.
   function Markdown(props) {
     const lines = (props.text || "").replace(/^---\n[\s\S]*?\n---\n/, "").split("\n");
     const blocks = [];
-    let list = null, para = [], code = null;
+    let list = null, para = [], code = null, rows = null;
     function flush() {
       if (para.length) { blocks.push(h("p", { key: blocks.length }, inline(para.join(" "), props.open, "p" + blocks.length, props.has))); para = []; }
       if (list) { blocks.push(h("ul", { key: blocks.length }, list)); list = null; }
+      if (rows) { blocks.push(Table(rows, blocks.length, props)); rows = null; }
     }
     lines.forEach(function (line, n) {
       if (code !== null) {
@@ -476,6 +490,9 @@
         return;
       }
       if (/^```/.test(line)) { flush(); code = []; return; }
+      if (rows && /^\s*\|/.test(line)) { rows.push(line); return; }
+      if (/^\s*\|/.test(line) && SEPARATOR.test(lines[n + 1] || "")) { flush(); rows = [line]; return; }
+      if (rows) flush();
       const head = /^(#{1,4})\s+(.*)$/.exec(line), item = /^\s*[-*+]\s+(.*)$/.exec(line) || /^\s*\d+[.)]\s+(.*)$/.exec(line);
       if (head) { flush(); blocks.push(h("h" + Math.min(head[1].length + 1, 5), { key: blocks.length }, inline(head[2], props.open, "h" + n, props.has))); }
       else if (item) { if (para.length) flush(); list = list || []; list.push(h("li", { key: n }, inline(item[1], props.open, "l" + n, props.has))); }

@@ -1,10 +1,10 @@
-"""Her quick look at a group message that is not addressed to her.
+"""Her quick look at a group message.
 
 A full turn runs as an agent with tools answering a person, and in that frame
-the model nearly always writes something. So a message nobody addressed to her
-first gets a short call of her own model, with her persona and the chat log
-but no tools: she decides to speak, react or let it pass. The full turn runs
-only when she chose to speak.
+the model nearly always writes something. So every group message, a tag of her
+too, first gets a short call of her own model, with her persona and the chat
+log but no tools: she decides to speak, react or let it pass. The full turn
+runs only when she chose to speak.
 """
 
 from __future__ import annotations

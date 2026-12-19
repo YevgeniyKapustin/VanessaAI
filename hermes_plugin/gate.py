@@ -4,9 +4,9 @@ The gate records every message and keeps two outside rules: her private
 chat and commands are her owner's, and talk with other bots stays within
 an hourly fuse against two bots answering each other forever.
 
-The rest is hers. A group message addressed to her goes straight to her
-turn. Any other one first gets her quick look (``decision/look.py``): she
-speaks, reacts or lets it pass.
+The rest is hers. Every group message first gets her quick look
+(``decision/look.py``), a tag or a reply to her too: a tag is not always
+a call. She speaks, reacts or lets it pass.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from .config.owners import is_owner
 from .core.session.channel_keys import dialogue_session_key
 from .decision.look import Look
 from .gate_parts import build_parts
-from .inbound import Inbound, addressed
+from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
 
@@ -59,8 +59,6 @@ class Gate:
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
-        if addressed(message):
-            return Verdict(reply=True, reason="addressed")
         glance = await self._look.glance(message)
         return Verdict(glance.speak, glance.reason, glance.reaction)
 

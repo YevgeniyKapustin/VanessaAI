@@ -27,11 +27,11 @@ your own on top of it without the owner's agreement.
   read for a profile and background jobs need `scope.py`.
 - No code decides for her whether to answer: the gate records messages
   and keeps the owner-only private chat and a fuse against two bots
-  answering each other forever (`decision/`). A group message that tags
-  her or replies to her goes to her full turn; any other one first gets
-  her quick look (`decision/look.py`, her model with no tools: speak,
-  react or pass), because in a full agent turn the model answers nearly
-  everything (owner's decision, 2026-12-19). Do not bring back reply
+  answering each other forever (`decision/`). Every group message, a tag
+  or a reply to her too, first gets her quick look (`decision/look.py`,
+  her model with no tools: speak, react or pass), because in a full
+  agent turn the model answers nearly everything and a tag is not always
+  a call (owner's decisions, 2026-12-19). Do not bring back reply
   rules or a separate classifier without the owner's agreement.
 
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector

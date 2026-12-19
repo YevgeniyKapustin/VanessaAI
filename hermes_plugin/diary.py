@@ -1,8 +1,8 @@
 """Her diary: a page a day in the vault, and what is on her mind from it.
 
 A person carries the mood of the day from one talk to the next. She does it
-with her diary: the end of her latest page is with her in every talk, and she
-may add a line to today's page whenever something stays with her.
+with her diary: her latest page is with her in every talk, whole as she wrote
+it, and she may add a line to today's page whenever something stays with her.
 """
 
 from __future__ import annotations
@@ -16,9 +16,6 @@ from hermes_constants import get_hermes_home
 
 _VAULT_KEY = "OBSIDIAN_VAULT_PATH"
 _FOLDER = "Diary"
-# How much of the latest page she keeps in mind, and how long one line may be.
-_TAIL = 800
-_LINE = 300
 
 
 def _vault() -> Path | None:
@@ -44,22 +41,20 @@ class Diary:
         self._zone = zone
 
     def on_mind(self) -> str:
-        """The end of her latest page, as she wrote it."""
+        """Her latest page, as she wrote it."""
         page = self._latest()
         if page is None:
             return ""
         text = page.read_text(encoding="utf-8", errors="replace").strip()
-        if len(text) > _TAIL:
-            text = "…" + text[-_TAIL:]
         return (
-            f'<on_your_mind page="{page.stem}">\nThe end of your diary, your own '
+            f'<on_your_mind page="{page.stem}">\nYour latest diary page, your own '
             f"words: what is on your mind and how you are.\n{escape(text)}\n"
             "</on_your_mind>"
         )
 
     def write(self, text: str) -> bool:
         """Adds one line to today's page."""
-        line = " ".join(text.split())[:_LINE]
+        line = " ".join(text.split())
         folder = self._folder()
         if not line or folder is None:
             return False

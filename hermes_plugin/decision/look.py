@@ -23,6 +23,9 @@ logger = logging.getLogger(__name__)
 
 _TIMEOUT = 20.0
 _PROMPT = Path(__file__).parent.parent / "prompt" / "look.md"
+# Last in the message: with the request far above, the model answers the
+# message itself instead of deciding.
+_ASK = "\n\nYour decision about <current_message>: PASS, REACT <emoji> or SPEAK."
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,14 +45,22 @@ def _rules() -> str:
 
 
 def _glance(answer: str) -> Glance:
-    words = answer.strip().strip("`").split()
-    word = words[0].upper().strip(".:") if words else ""
+    words = answer.strip().replace("`", "").split()
+    word = words[0].upper().strip(".:—-") if words else ""
     if word == "SPEAK":
         return Glance(speak=True, reason="look_speak")
-    if word == "REACT" and len(words) > 1:
-        emoji = words[1].replace("\ufe0f", "")
-        if emoji in REACTIONS:
-            return Glance(speak=False, reason="look_react", reaction=emoji)
+    if word == "REACT":
+        return _reaction(words[1:])
+    if word == "PASS" or not words:
+        return _PASS
+    # She wrote the reply itself instead of a decision: she wants to speak.
+    return Glance(speak=True, reason="look_wrote")
+
+
+def _reaction(words: list[str]) -> Glance:
+    emoji = words[0].replace("\ufe0f", "") if words else ""
+    if emoji in REACTIONS:
+        return Glance(speak=False, reason="look_react", reaction=emoji)
     return _PASS
 
 
@@ -63,7 +74,7 @@ class Look:
         system = f"{identity('', chat=False)}\n\n{_rules()}"
         messages = [
             {"role": "system", "content": system},
-            {"role": "user", "content": self._context.build([message])},
+            {"role": "user", "content": self._context.build([message]) + _ASK},
         ]
         try:
             result = await self._llm.acomplete(
@@ -72,4 +83,7 @@ class Look:
         except Exception:
             logger.warning("look failed, letting the message pass", exc_info=True)
             return _PASS
-        return _glance(result.text or "")
+        answer = (result.text or "").strip()
+        glance = _glance(answer)
+        logger.info("look %s: %s", message.message_id, answer[:160])
+        return glance

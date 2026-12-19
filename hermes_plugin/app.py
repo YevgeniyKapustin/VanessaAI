@@ -8,7 +8,7 @@ from typing import Any
 
 from .bootstrap import open_groups
 from .config.owners import is_owner
-from .delivery import Delivery
+from .delivery import Delivery, react
 from .files import for_guest
 from .gate import Gate
 from .humor.stickers import Stickers
@@ -92,6 +92,7 @@ class Vanessa:
             message.message_id,
         )
         if not verdict.reply:
+            await react(event, message, verdict.reaction)
             return {**_SKIP, "reason": verdict.reason}
         adapter = gateway.adapters[event.source.platform]
         self._enable_group(message, event.source.chat_name, adapter)

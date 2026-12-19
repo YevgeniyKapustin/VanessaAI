@@ -10,7 +10,7 @@ from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..diary import Diary
-from ..inbound import Inbound
+from ..inbound import Inbound, addressed
 from ..journal import Journal
 from ..people import Archive, Person, origin
 from ..photos import Album
@@ -82,8 +82,9 @@ class TurnContext:
             message.reply_to_sender_id,
         )
         sender = _who(message.sender_name, message.sender_id, default="?")
+        to_you = "yes" if addressed(message) else "no"
         return (
-            f"<current_message {sender} "
+            f'<current_message {sender} to_you="{to_you}" '
             f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
         )
 

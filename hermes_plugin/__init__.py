@@ -21,6 +21,7 @@ def register(ctx: Any) -> None:
     )
     from .config.settings import configure
     from .db import Database
+    from .decision.look import Look
     from .diary import Diary
     from .gate import Gate
     from .jobs import build_heart
@@ -52,9 +53,9 @@ def register(ctx: Any) -> None:
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
-    gate = Gate(journal, archive)
     diary = Diary(zone)
     context = TurnContext(journal, archive, zone, album, diary)
+    gate = Gate(journal, archive, Look(ctx.llm, context))
     lease = build_lease(db)
     tools = Tools(turns, journal, archive, posts, outbox, diary, lease)
     tools.register(ctx)

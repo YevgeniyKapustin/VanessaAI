@@ -1,9 +1,12 @@
-"""Does a message reach Vanessa? In a group, every one does: she decides.
+"""Does a message reach Vanessa's full turn?
 
-The gate only records the message and keeps two outside rules: her private
+The gate records every message and keeps two outside rules: her private
 chat and commands are her owner's, and talk with other bots stays within
-an hourly fuse against two bots answering each other forever. Whether to answer, react or stay
-silent is hers to choose in her own turn.
+an hourly fuse against two bots answering each other forever.
+
+The rest is hers. A group message addressed to her goes straight to her
+turn. Any other one first gets her quick look (``decision/look.py``): she
+speaks, reacts or lets it pass.
 """
 
 from __future__ import annotations
@@ -12,8 +15,9 @@ from dataclasses import dataclass
 
 from .config.owners import is_owner
 from .core.session.channel_keys import dialogue_session_key
+from .decision.look import Look
 from .gate_parts import build_parts
-from .inbound import Inbound
+from .inbound import Inbound, addressed
 from .journal import Journal
 from .people import Archive
 
@@ -22,12 +26,14 @@ from .people import Archive
 class Verdict:
     reply: bool
     reason: str
+    reaction: str | None = None
 
 
 class Gate:
-    def __init__(self, journal: Journal, archive: Archive) -> None:
+    def __init__(self, journal: Journal, archive: Archive, look: Look) -> None:
         self._archive = archive
         self._journal = journal
+        self._look = look
         self._parts = build_parts()
 
     async def judge(self, message: Inbound) -> Verdict:
@@ -38,7 +44,7 @@ class Gate:
         self._journal.add_user(message)
         if not message.private and not message.sender_is_bot:
             self._archive.meet(message.sender_id, message.sender_name)
-        verdict = self._decide(message)
+        verdict = await self._decide(message)
         self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
         return verdict
 
@@ -46,14 +52,17 @@ class Gate:
         """She spoke in answer to it: only real answers count for the fuse."""
         self._parts.note_reply(message)
 
-    def _decide(self, message: Inbound) -> Verdict:
+    async def _decide(self, message: Inbound) -> Verdict:
         if message.private or message.is_command:
             hers = is_owner(message.sender_id) and not message.for_other_bot
             return Verdict(reply=hers, reason="owner_only")
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
-        return Verdict(reply=True, reason="hers")
+        if addressed(message):
+            return Verdict(reply=True, reason="addressed")
+        glance = await self._look.glance(message)
+        return Verdict(glance.speak, glance.reason, glance.reaction)
 
     def _bot_blocked(self, message: Inbound) -> str | None:
         key = dialogue_session_key(channel="telegram", telegram_chat_id=message.chat_id)

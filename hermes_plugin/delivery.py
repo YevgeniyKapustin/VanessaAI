@@ -13,6 +13,7 @@ from typing import Any
 
 from .files import without_paths
 from .humor.stickers import Stickers
+from .inbound import Inbound
 from .journal import Journal
 from .photos import Album
 from .reply import SILENT, Reply, parse
@@ -30,6 +31,18 @@ _SAVED = "✍"
 # Facts recalled before her answer: a brain on the message, not a line in the chat.
 _RECALLED = "🧠"
 _NO_PHOTO = "The picture did not go through."
+
+
+async def react(event: Any, message: Inbound, emoji: str | None) -> None:
+    """Her emoji on a message she chose not to answer in words."""
+    if not emoji or not message.message_id:
+        return
+    try:
+        await event.raw_message.get_bot().set_message_reaction(
+            chat_id=message.chat_id, message_id=message.message_id, reaction=emoji
+        )
+    except Exception:
+        logger.warning("reaction was not sent", exc_info=True)
 
 
 def _quote(turn: Turn) -> None:

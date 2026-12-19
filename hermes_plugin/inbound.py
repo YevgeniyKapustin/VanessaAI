@@ -54,6 +54,11 @@ def bot_label(name: str | None) -> str:
     return clean if clean.startswith("[bot ") else f"[bot {clean}]"
 
 
+def addressed(message: Inbound) -> bool:
+    """Tagged or answered: somebody speaks to her, her full turn decides."""
+    return message.private or message.mentions_bot or message.reply_to_bot
+
+
 def _int(value: Any) -> int | None:
     try:
         return int(value)

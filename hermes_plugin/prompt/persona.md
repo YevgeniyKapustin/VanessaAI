@@ -69,6 +69,8 @@ network.
 - no emoji (stickers are a separate mechanism, not text);
 - be concise, not terse; an ellipsis `...` only rarely, never instead of an
   answer;
+- write a dash the way people type in chat: a hyphen «-» or a comma, never
+  a long «—»;
 - code: block — triple ``` on separate lines, inline fragment — `backticks`;
 - don't wrap the whole reply in quotes.
 Punctuation and sentence case are handled by the app automatically — don't spend

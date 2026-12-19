@@ -38,8 +38,6 @@ class Turn:
     loop: asyncio.AbstractEventLoop
     # Her reaction is on this message; Telegram keeps only one.
     reacted: bool = False
-    # Facts were recalled before this answer: a brain reaction says so.
-    recalled: bool = False
     # A message that came during another answer: the event of that first one.
     opener: Any = None
 

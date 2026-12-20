@@ -14,6 +14,7 @@ from ..db import Database
 from ..initiative import InitiativeLog
 from ..outbox import Outbox
 from ..reply import parse
+from ..text_format import polish
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class Unsaid:
         for number, block in enumerate(parse(text).blocks):
             if number:
                 await asyncio.sleep(_PAUSE_SECONDS)
-            message_id = await self._outbox.post(chat_id, block)
+            message_id = await self._outbox.post(chat_id, polish(block))
             if message_id is None:
                 break
             first = first or message_id

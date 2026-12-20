@@ -16,6 +16,7 @@ def register(ctx: Any) -> None:
     from .audit import seed_audit
     from .bootstrap import (
         quiet_hermes,
+        quiet_plugin_update_notice,
         read_rules,
         use_owner_chat_as_home,
     )
@@ -42,6 +43,7 @@ def register(ctx: Any) -> None:
     if not settings.owner_ids:
         logger.warning("no owner: set TELEGRAM_ALLOWED_USERS or the owner_ids setting")
     quiet_hermes()
+    quiet_plugin_update_notice()
     use_owner_chat_as_home(settings.owner_ids)
 
     db = Database(plugin_db("vanessa"))

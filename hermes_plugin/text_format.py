@@ -1,4 +1,4 @@
-"""Finish a reply the way she writes: capital letters, no final period, no name."""
+"""Finish a reply the way she writes: no long dash, no final period, no name."""
 
 import re
 
@@ -86,6 +86,14 @@ def strip_leading_address(text: str, sender_name: str | None = None) -> str:
     return _strip_first_address(stripped, sender_name)
 
 
+_LONG_DASHES = str.maketrans({"\u2014": "-", "\u2013": "-"})
+
+
+def plain_dashes(text: str) -> str:
+    """Chat does not type long dashes: a hyphen stands in their place."""
+    return _map_outside_fences(text, lambda part: part.translate(_LONG_DASHES))
+
+
 def strip_trailing_periods(text: str) -> str:
     """Remove the trailing period(s) of a reply.
 
@@ -102,4 +110,5 @@ def strip_trailing_periods(text: str) -> str:
 def polish(text: str, sender_name: str | None = None) -> str:
     """One chat block, ready to send."""
     plain = strip_leading_address(text, sender_name)
-    return capitalize_sentences(strip_trailing_periods(plain))
+    plain = plain_dashes(strip_trailing_periods(plain))
+    return capitalize_sentences(plain)

@@ -22,14 +22,18 @@ def identity(
     sticker_tags: str, manual: str = "", work_rules: str = "", *, chat: bool
 ) -> str:
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
-    return _identity(owner, sticker_tags, manual, work_rules, chat=chat)
+    return _identity(
+        settings.persona, owner, sticker_tags, manual, work_rules, chat=chat
+    )
 
 
 @lru_cache(maxsize=4)
 def _identity(
+    persona_file: str,
     owner: str, sticker_tags: str, manual: str, work_rules: str, *, chat: bool
 ) -> str:
-    persona = (_DIR / "persona.md").read_text(encoding="utf-8").strip()
+    path = Path(persona_file) if persona_file else _DIR / "persona.md"
+    persona = path.read_text(encoding="utf-8").strip()
     persona = persona.replace("{owner}", owner)
     if not chat:
         return persona

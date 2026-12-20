@@ -43,6 +43,14 @@ config_schema:
     type: list
     default: []
     description: Hermes tools agents may use in those chats. Masks allowed, e.g. mcp__plane__*.
+  name:
+    type: str
+    default: Vanessa
+    description: Her name, as her own messages are signed in the chat log.
+  persona:
+    type: str
+    default: ""
+    description: A file with another persona instead of the built-in one. Empty means Vanessa.
   work_rules:
     type: str
     default: ""

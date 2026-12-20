@@ -27,6 +27,9 @@ class Settings:
     guest_tools: frozenset[str] = OWN_GUEST_TOOLS.union(DEFAULT_GUEST_TOOLS)
     proxy_tools: frozenset[str] = frozenset()
 
+    # Her name and a file with another persona: one plugin can live as somebody else.
+    name: str = "Vanessa"
+    persona: str = ""
     # A file with rules for work tasks: shown to those who may use every tool.
     work_rules: str = ""
     timezone: str = ""
@@ -42,6 +45,7 @@ class Settings:
 
 
 _TEXT_KEYS = (
+    "persona",
     "work_rules",
     "timezone",
     "vpn_profile",
@@ -71,6 +75,7 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.proxy_tools = frozenset(_items(get_config("proxy_tools", [])))
     settings.vpn_for = tuple(_items(get_config("vpn_for", list(DEFAULT_VPN_FOR))))
     settings.vpn_idle_minutes = int(get_config("vpn_idle_minutes", 5) or 5)
+    settings.name = str(get_config("name", "") or "").strip() or "Vanessa"
     for key in _TEXT_KEYS:
         setattr(settings, key, str(get_config(key, "") or "").strip())
     return settings

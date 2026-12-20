@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import tzinfo
 from html import escape
 
+from ..config.settings import settings
 from ..core.messages import ContextMessage
 
 _TEXT_LIMIT = 1500
@@ -41,7 +42,7 @@ def line(message: ContextMessage, zone: tzinfo) -> str:
         if message.created_at
         else ""
     )
-    sender = who(message.sender_name, message.sender_telegram_id, default="Vanessa")
+    sender = who(message.sender_name, message.sender_telegram_id, default=settings.name)
     replied = quote(
         message.reply_to_sender_name,
         message.reply_to_text,

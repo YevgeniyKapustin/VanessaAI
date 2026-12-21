@@ -1,0 +1,99 @@
+"""What her running turn is busy with, for the quick look meanwhile.
+
+A long turn answers only at its end. When someone writes in that chat during
+it, her quick look sees this note and may answer at once.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from collections import OrderedDict, deque
+from dataclasses import dataclass, field
+from types import ModuleType
+from typing import Any
+
+from gateway.session_context import get_session_env
+
+from .inbound import Inbound
+
+_SHELF = "vanessa_work"
+_MAX_JOBS = 256
+_STEPS = 6
+_HINT = 80
+
+
+@dataclass(slots=True)
+class _Job:
+    asked: str
+    started: float = field(default_factory=time.monotonic)
+    steps: deque[str] = field(default_factory=lambda: deque(maxlen=_STEPS))
+
+
+def _jobs() -> OrderedDict[str, _Job]:
+    """Kept across a plugin reload, as the turns are."""
+    shelf = sys.modules.setdefault(_SHELF, ModuleType(_SHELF))
+    return vars(shelf).setdefault("jobs", OrderedDict())
+
+
+def _hint(args: Any) -> str:
+    """The first text argument of a tool call, its first line."""
+    values = args.values() if isinstance(args, dict) else []
+    text = next((value for value in values if isinstance(value, str)), "")
+    line = text.strip().splitlines()[0] if text.strip() else ""
+    return line[:_HINT]
+
+
+def _running_key(gateway: Any, source: Any) -> str | None:
+    """The session key of this chat while an agent runs in it.
+
+    The key, not the session id: a long turn may compress its history, and
+    Hermes gives it a new session id then.
+    """
+    from gateway.run import _AGENT_PENDING_SENTINEL
+
+    key_for = getattr(gateway, "_session_key_for_source", None)
+    key = key_for(source) if key_for else None
+    agent = (getattr(gateway, "_running_agents", None) or {}).get(key)
+    if agent is None or agent is _AGENT_PENDING_SENTINEL:
+        return None
+    return key
+
+
+def noted(text: str, said: str | None) -> str:
+    """The message as it joins her running turn, with what she already said."""
+    return f"{text}\n\n[You already answered it in the chat: {said}]" if said else text
+
+
+class Work:
+    def __init__(self) -> None:
+        self._jobs = _jobs()
+
+    def begin(self, messages: list[Inbound]) -> None:
+        """A turn of hers starts in a chat."""
+        key = get_session_env("HERMES_SESSION_KEY")
+        if not key:
+            return
+        asked = "\n".join(f"{m.sender_name}: {m.text[:300]}" for m in messages)
+        self._jobs[key] = _Job(asked)
+        self._jobs.move_to_end(key)
+        while len(self._jobs) > _MAX_JOBS:
+            self._jobs.popitem(last=False)
+
+    def step(self, tool_name: str, args: Any) -> None:
+        job = self._jobs.get(get_session_env("HERMES_SESSION_KEY"))
+        if job is not None:
+            hint = _hint(args)
+            job.steps.append(f"{tool_name}: {hint}" if hint else tool_name)
+
+    def busy(self, gateway: Any, source: Any) -> str | None:
+        """A note on her running turn in this chat; None when she is free."""
+        job = self._jobs.get(_running_key(gateway, source) or "")
+        if job is None:
+            return None
+        minutes = int((time.monotonic() - job.started) // 60)
+        steps = "\n".join(job.steps) or "none yet"
+        return (
+            f"Asked:\n{job.asked or 'background work'}\n"
+            f"Working for {minutes} min. Last steps:\n{steps}"
+        )

@@ -13,11 +13,12 @@ from functools import partial
 from typing import Any
 
 from . import chips
-from .files import without_paths
+from .files import for_guest, without_paths
 from .humor.stickers import Stickers
 from .inbound import Inbound
 from .journal import Journal
 from .photos import Album
+from .policy import full_access
 from .reply import SILENT, parse
 from .text_format import polish
 from .turns import Turn
@@ -47,6 +48,14 @@ async def react(
         logger.warning("reaction was not sent", exc_info=True)
         return
     journal.add_own_reaction(message.chat_id, message.message_id, emoji)
+
+
+def _busy_text(message: Inbound, line: str | None) -> str:
+    if not line:
+        return ""
+    if not full_access(message.sender_id):
+        line = for_guest(line)
+    return polish(line, None if message.private else message.sender_name)
 
 
 def _quote(turn: Turn) -> None:
@@ -82,6 +91,25 @@ class Delivery:
         known = partial(self._journal.ids_after, chat_id)
         chips.attach(turn, last, reply.chips, known)
         return last
+
+    async def say(
+        self, adapter: Any, event: Any, message: Inbound, line: str | None
+    ) -> str | None:
+        """A short line from her quick look while her long turn goes on."""
+        text = _busy_text(message, line)
+        if not text:
+            return None
+        try:
+            result = await adapter.send(
+                str(message.chat_id), text, reply_to=event.message_id
+            )
+        except Exception:
+            logger.warning("busy line was not sent", exc_info=True)
+            return None
+        if not result.success:
+            return None
+        self._journal.add_own(message.chat_id, without_paths(text))
+        return text
 
     def mark_saved(self, turn: Turn | None) -> None:
         """Her memory or skills changed: a reaction, never over her own one."""

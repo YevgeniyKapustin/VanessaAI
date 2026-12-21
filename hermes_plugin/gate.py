@@ -11,6 +11,7 @@ a call. She speaks, reacts or lets it pass.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from .config.owners import is_owner
@@ -21,12 +22,15 @@ from .inbound import Inbound
 from .journal import Journal
 from .people import Archive
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True, slots=True)
 class Verdict:
     reply: bool
     reason: str
     reaction: str | None = None
+    line: str | None = None
 
 
 class Gate:
@@ -36,31 +40,41 @@ class Gate:
         self._look = look
         self._parts = build_parts()
 
-    async def judge(self, message: Inbound) -> Verdict:
-        """Record the message, then decide whether it reaches her turn."""
+    async def judge(self, message: Inbound, work: str | None = None) -> Verdict:
+        """Record the message, then decide whether it reaches her turn.
+
+        work notes her turn running in this chat now, if any.
+        """
         if message.is_edit:
             self._journal.edit(message)
             return Verdict(reply=False, reason="edit")
         self._journal.add_user(message)
         if not message.private and not message.sender_is_bot:
             self._archive.meet(message.sender_id, message.sender_name)
-        verdict = await self._decide(message)
+        verdict = await self._decide(message, work)
         self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
+        logger.info(
+            "gate: reply=%s reason=%s chat=%s message=%s",
+            verdict.reply,
+            verdict.reason,
+            message.chat_id,
+            message.message_id,
+        )
         return verdict
 
     def answered(self, message: Inbound) -> None:
         """She spoke in answer to it: only real answers count for the fuse."""
         self._parts.note_reply(message)
 
-    async def _decide(self, message: Inbound) -> Verdict:
+    async def _decide(self, message: Inbound, work: str | None) -> Verdict:
         if message.private or message.is_command:
             hers = is_owner(message.sender_id) and not message.for_other_bot
             return Verdict(reply=hers, reason="owner_only")
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
-        glance = await self._look.glance(message)
-        return Verdict(glance.speak, glance.reason, glance.reaction)
+        glance = await self._look.glance(message, work)
+        return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
 
     def _bot_blocked(self, message: Inbound) -> str | None:
         key = dialogue_session_key(channel="telegram", telegram_chat_id=message.chat_id)

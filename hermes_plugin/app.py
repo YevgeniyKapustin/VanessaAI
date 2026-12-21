@@ -28,6 +28,7 @@ from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
 from .typing_hold import held
 from .vpn import Lease
+from .work import Work, noted
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,7 @@ class Vanessa:
         self._work_rules = work_rules
         self._stickers = Stickers()
         self._delivery = Delivery(journal, self._stickers, album)
+        self._work = Work()
 
     def register(self, ctx: Any) -> None:
         ctx.register_hook("pre_gateway_dispatch", self.on_message)
@@ -84,18 +86,14 @@ class Vanessa:
             return {**_SKIP, "reason": "no_sender"}
         if not message.is_edit:
             self._album.add(message, event)
-        verdict = await self._gate.judge(message)
-        logger.info(
-            "gate: reply=%s reason=%s chat=%s message=%s",
-            verdict.reply,
-            verdict.reason,
-            message.chat_id,
-            message.message_id,
-        )
+        work = self._work.busy(gateway, event.source)
+        verdict = await self._gate.judge(message, work)
         if not verdict.reply:
             await react(event, message, verdict.reaction, self._journal)
             return {**_SKIP, "reason": verdict.reason}
         adapter = gateway.adapters[event.source.platform]
+        said = await self._delivery.say(adapter, event, message, verdict.line)
+        event.text = noted(event.text or "", said)
         self._enable_group(message, event.source.chat_name, adapter)
         self._album.show(message.chat_id, event)
         # She may still choose silence after reading the context.
@@ -117,6 +115,7 @@ class Vanessa:
             return None
         self._turns.bind_sender(session_id, sender_id)
         messages = [turn.message for turn in self._turns.waiting()]
+        self._work.begin(messages)
         if not messages:
             return None
         follow_up = is_background_result()
@@ -131,6 +130,7 @@ class Vanessa:
         **_: Any,
     ) -> dict | None:
         """``pre_tool_call``: no owner's tools for guests, a VPN for work tools."""
+        self._work.step(tool_name, args)
         refused = check_tool(self._turns, tool_name, session_id, args)
         if refused:
             return refused

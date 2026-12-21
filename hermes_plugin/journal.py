@@ -116,6 +116,15 @@ class Journal:
         newest = rows[-1][0] if rows else row_id
         return newest, [_to_context(row[1:]) for row in rows]
 
+    def ids_after(self, chat_id: int, message_id: int) -> set[int]:
+        """Ids of the chat's messages newer than one: none of them is hers."""
+        rows = self._db.rows(
+            "SELECT message_id FROM messages WHERE chat_id = ? AND message_id > ?",
+            chat_id,
+            message_id,
+        )
+        return {int(row[0]) for row in rows}
+
     def enable_group(self, chat_id: int, title: str) -> None:
         self._db.write("INSERT OR REPLACE INTO groups VALUES (?, ?)", chat_id, title)
 

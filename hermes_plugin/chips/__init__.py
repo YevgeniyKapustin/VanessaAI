@@ -1,6 +1,6 @@
 """Her follow-ups as buttons: she offers them, a press asks one."""
 
-from .keyboard import send
+from .attach import attach
 from .press import register
 
-__all__ = ["register", "send"]
+__all__ = ["attach", "register"]

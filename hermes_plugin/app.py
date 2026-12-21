@@ -23,7 +23,7 @@ from .prompt import (
     with_rules,
     without_intro,
 )
-from .reply import parse
+from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
 from .typing_hold import held
@@ -188,7 +188,7 @@ class Vanessa:
             return parse(response_text).text or response_text
 
     def _deliver(self, turn: Turn | None, text: str) -> str:
-        sent, spoke = self._delivery.deliver(turn, text)
-        if turn is not None and spoke:
+        sent = self._delivery.deliver(turn, text)
+        if turn is not None and sent != SILENT:
             self._gate.answered(turn.message)  # only real answers count for the fuse
         return sent

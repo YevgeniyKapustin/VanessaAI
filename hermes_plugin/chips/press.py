@@ -66,8 +66,9 @@ async def _pressed(adapter: Any, query: Any) -> None:
         await query.answer()
         if label is None:
             return
-        # Everybody sees which follow-up was asked, and nobody asks it twice.
-        await query.edit_message_reply_markup(keyboard([label], asked=True))
+        # Everybody sees who asked which follow-up, and nobody asks it twice.
+        asked = f"{query.from_user.first_name}: {label}"
+        await query.edit_message_reply_markup(keyboard([asked], asked=True))
     except Exception:  # a stale or double press
         logger.info("chips: press was not acknowledged", exc_info=True)
         if label is None:

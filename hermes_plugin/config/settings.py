@@ -37,6 +37,12 @@ class Settings:
     vpn_for: tuple[str, ...] = DEFAULT_VPN_FOR
     vpn_idle_minutes: int = 5
 
+    # Traits of her life, on or off per profile.
+    reflection: bool = True  # her nights and her diary
+    memory: bool = True  # notes and portraits of people
+    free_time: bool = True
+    other_chats: bool = True  # what she said elsewhere lately
+
     session_window_size: int = 20
 
     decision_bot_peer_max_in_row: int = 0
@@ -50,6 +56,7 @@ _TEXT_KEYS = (
     "timezone",
     "vpn_profile",
 )
+_TRAITS = ("reflection", "memory", "free_time", "other_chats")
 
 settings = Settings()
 
@@ -57,6 +64,15 @@ settings = Settings()
 def _items(raw: Any) -> list[str]:
     values: Iterable[Any] = raw.split(",") if isinstance(raw, str) else raw or ()
     return [text for value in values if (text := str(value).strip())]
+
+
+def _flag(raw: Any) -> bool:
+    """A trait is on unless the setting says off."""
+    if raw is None:
+        return True
+    if isinstance(raw, str):
+        return raw.strip().lower() not in ("false", "no", "off", "0", "")
+    return bool(raw)
 
 
 def _ids(raw: Any) -> frozenset[int]:
@@ -78,4 +94,6 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.name = str(get_config("name", "") or "").strip() or "Vanessa"
     for key in _TEXT_KEYS:
         setattr(settings, key, str(get_config(key, "") or "").strip())
+    for key in _TRAITS:
+        setattr(settings, key, _flag(get_config(key, None)))
     return settings

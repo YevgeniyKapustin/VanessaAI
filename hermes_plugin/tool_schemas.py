@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .config.settings import settings
+
 
 def _schema(description: str, required: list[str], **properties: Any) -> dict[str, Any]:
     return {
@@ -100,6 +102,15 @@ VPN_SCHEMA = _schema(
     action=_text("What to do.", enum=["on", "off", "status"]),
     minutes={"type": "integer", "description": "How long to keep it, for `on`."},
 )
+
+
+def own_schemas() -> dict[str, dict[str, Any]]:
+    """Her tools, without those of traits switched off in this profile."""
+    off = {
+        "vanessa_archive": not settings.memory,
+        "vanessa_diary": not settings.reflection,
+    }
+    return {name: schema for name, schema in SCHEMAS.items() if not off.get(name)}
 
 
 def _argument(name: str, spec: dict[str, Any]) -> str:

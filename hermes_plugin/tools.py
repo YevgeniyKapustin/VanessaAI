@@ -17,7 +17,7 @@ from .policy import full_access
 from .proxy import is_proxy_question
 from .schedule import Posts
 from .schedule.posts import ScheduleError
-from .tool_schemas import SCHEMAS, VPN_SCHEMA
+from .tool_schemas import VPN_SCHEMA, own_schemas
 from .turns import Turn, Turns
 from .vpn import Lease
 
@@ -49,7 +49,7 @@ class Tools:
         self._posts = posts
         self._outbox = outbox
         self._lease = lease
-        self.schemas = {**SCHEMAS, **({_VPN: VPN_SCHEMA} if lease else {})}
+        self.schemas = {**own_schemas(), **({_VPN: VPN_SCHEMA} if lease else {})}
         self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
             "vanessa_archive": self._on_archive,
             "vanessa_schedule": self._on_schedule,
@@ -63,7 +63,7 @@ class Tools:
 
     def register(self, ctx: Any) -> None:
         # Every tool is registered; without a VPN profile Hermes hides it with check_fn.
-        for name, schema in {**SCHEMAS, _VPN: VPN_SCHEMA}.items():
+        for name, schema in {**own_schemas(), _VPN: VPN_SCHEMA}.items():
             ctx.register_tool(
                 name=name,
                 toolset="vanessa",

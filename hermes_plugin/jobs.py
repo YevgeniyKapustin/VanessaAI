@@ -7,6 +7,7 @@ from typing import Any
 
 from hermes_constants import get_hermes_home
 
+from .config.settings import settings
 from .db import Database
 from .free_time import FreeTime, FreeTools, Plans, Unsaid
 from .heart import Heart, Job
@@ -55,16 +56,13 @@ def build_heart(
 ) -> Heart:
     initiative = _initiative(db, journal, outbox, posts, writer, zone)
     unsaid, plans = Unsaid(db, outbox, InitiativeLog(db)), Plans(db, zone)
-    free_time = FreeTime(db, journal, unsaid, plans, zone)
-    FreeTools(plans, journal, unsaid, zone).register(ctx)
-    SleepTools(db, journal, archive, zone).register(ctx)
-
-    jobs: list[Job] = [
-        album.tick,
-        initiative.tick,
-        free_time.tick,
-        Sleep(db, journal, zone).tick,
-    ]
+    jobs: list[Job] = [album.tick, initiative.tick]
+    if settings.free_time:
+        FreeTools(plans, journal, unsaid, zone).register(ctx)
+        jobs.append(FreeTime(db, journal, unsaid, plans, zone).tick)
+    if settings.reflection:
+        SleepTools(db, journal, archive, zone).register(ctx)
+        jobs.append(Sleep(db, journal, zone).tick)
     if lease is not None:
         jobs.append(lease.tick)
     home = get_hermes_home()

@@ -71,3 +71,19 @@ config_schema:
     type: int
     default: 5
     description: Minutes without work before she drops a VPN she raised herself.
+  reflection:
+    type: bool
+    default: true
+    description: Her nights and her diary, where she goes over the day and the people in it.
+  memory:
+    type: bool
+    default: true
+    description: Her notes and portraits of people, vanessa_archive and the memory in every turn.
+  free_time:
+    type: bool
+    default: true
+    description: Free time of her own when the chats go quiet.
+  other_chats:
+    type: bool
+    default: true
+    description: Every turn shows what she said in her other chats lately.

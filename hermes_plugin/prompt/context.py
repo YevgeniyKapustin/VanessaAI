@@ -58,14 +58,16 @@ class TurnContext:
         ]
         parts = [
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
-            self._diary.on_mind(),
-            self._memory(message, log),
+            self._diary.on_mind() if settings.reflection else "",
+            self._memory(message, log) if settings.memory else "",
             self._groups(message),
             "<chat_log>\n{}\n</chat_log>".format(
                 "\n".join(_line(item, self._zone) for item in log) or "(empty)"
             ),
             self._photos(message),
-            elsewhere(self._journal, message.chat_id, self._zone),
+            elsewhere(self._journal, message.chat_id, self._zone)
+            if settings.other_chats
+            else "",
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",

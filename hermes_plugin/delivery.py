@@ -31,7 +31,9 @@ _SAVED = "✍"
 _NO_PHOTO = "The picture did not go through."
 
 
-async def react(event: Any, message: Inbound, emoji: str | None) -> None:
+async def react(
+    event: Any, message: Inbound, emoji: str | None, journal: Journal
+) -> None:
     """Her emoji on a message she chose not to answer in words."""
     if not emoji or not message.message_id:
         return
@@ -41,6 +43,8 @@ async def react(event: Any, message: Inbound, emoji: str | None) -> None:
         )
     except Exception:
         logger.warning("reaction was not sent", exc_info=True)
+        return
+    journal.add_own_reaction(message.chat_id, message.message_id, emoji)
 
 
 def _quote(turn: Turn) -> None:
@@ -138,13 +142,16 @@ class Delivery:
         bot, message = turn.event.raw_message.get_bot(), turn.message
         try:
             if emoji and message.message_id:
-                await bot.set_message_reaction(
-                    chat_id=message.chat_id,
-                    message_id=message.message_id,
-                    reaction=emoji,
-                )
+                await self._put_reaction(bot, message, emoji)
             if index is not None:
                 await asyncio.sleep(_STICKER_DELAY)
                 await self._stickers.send(bot, message.chat_id, index)
         except Exception:
             logger.warning("reaction or sticker was not sent", exc_info=True)
+
+    async def _put_reaction(self, bot: Any, message: Inbound, emoji: str) -> None:
+        await bot.set_message_reaction(
+            chat_id=message.chat_id, message_id=message.message_id, reaction=emoji
+        )
+        if emoji != _SAVED:
+            self._journal.add_own_reaction(message.chat_id, message.message_id, emoji)

@@ -61,6 +61,10 @@ class Journal:
             chat_id, None, "reaction", *user, emoji, message_id, None, name, text
         )
 
+    def add_own_reaction(self, chat_id: int, message_id: int, emoji: str) -> None:
+        """Telegram never tells a bot about its own reactions."""
+        self.add_reaction(chat_id, message_id, (None, None), emoji)
+
     def edit(self, message: Inbound) -> None:
         self._db.write(
             "UPDATE messages SET text = ? WHERE chat_id = ? AND message_id = ?",

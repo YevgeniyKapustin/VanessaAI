@@ -91,7 +91,7 @@ class Vanessa:
             message.message_id,
         )
         if not verdict.reply:
-            await react(event, message, verdict.reaction)
+            await react(event, message, verdict.reaction, self._journal)
             return {**_SKIP, "reason": verdict.reason}
         adapter = gateway.adapters[event.source.platform]
         self._enable_group(message, event.source.chat_name, adapter)

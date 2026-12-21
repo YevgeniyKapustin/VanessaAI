@@ -39,9 +39,13 @@ _QUIET: dict[str, Any] = {
     # reply. The hourly cap of her own gate stops an endless loop.
     "gateway.bot_loop_guard.bot_replies_expect_reply": True,
     "gateway.bot_loop_guard.max_hops": 20,
+    # She is one person in a group. A session per member split her in parallel
+    # copies that did not know each other's work and took it for somebody else's.
+    "group_sessions_per_user": False,
 }
 # Written by the Hermes installer, so not somebody's choice.
 _STOCK: dict[str, Any] = {
+    "group_sessions_per_user": True,
     "display.busy_input_mode": "interrupt",
     "display.busy_ack_enabled": True,
     "gateway.bot_loop_guard.bot_replies_expect_reply": False,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,9 @@ def register(ctx: Any) -> None:
     from .zone import chat_zone
 
     settings = configure(ctx.get_config)
-    if not settings.owner_ids:
+    # A cron or CLI process has no chats to police: the owner is only needed
+    # in the gateway, where guests write to her.
+    if not settings.owner_ids and "gateway.run" in sys.modules:
         logger.warning("no owner: set TELEGRAM_ALLOWED_USERS or the owner_ids setting")
     quiet_hermes()
     quiet_plugin_update_notice()

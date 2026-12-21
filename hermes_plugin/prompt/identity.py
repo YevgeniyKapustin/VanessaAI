@@ -22,17 +22,24 @@ def identity(
     sticker_tags: str, manual: str = "", work_rules: str = "", *, chat: bool
 ) -> str:
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
-    return _identity(
-        settings.persona, owner, sticker_tags, manual, work_rules, chat=chat
-    )
+    path = Path(settings.persona) if settings.persona else _DIR / "persona.md"
+    # She may rewrite her persona: a new version of the file is a new prompt.
+    changed = path.stat().st_mtime_ns
+    return _identity(path, changed, owner, sticker_tags, manual, work_rules, chat=chat)
 
 
 @lru_cache(maxsize=4)
 def _identity(
-    persona_file: str,
-    owner: str, sticker_tags: str, manual: str, work_rules: str, *, chat: bool
+    path: Path,
+    changed: int,
+    owner: str,
+    sticker_tags: str,
+    manual: str,
+    work_rules: str,
+    *,
+    chat: bool,
 ) -> str:
-    path = Path(persona_file) if persona_file else _DIR / "persona.md"
+    del changed
     persona = path.read_text(encoding="utf-8").strip()
     persona = persona.replace("{owner}", owner)
     if not chat:

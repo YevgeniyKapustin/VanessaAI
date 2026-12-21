@@ -26,6 +26,7 @@ from .prompt import (
 from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
+from .typing_hold import held
 from .vpn import Lease
 
 logger = logging.getLogger(__name__)
@@ -69,7 +70,8 @@ class Vanessa:
         if event.source.platform.value != TELEGRAM:
             return None
         try:
-            return await self._admit(event, gateway)
+            with held(event, gateway):
+                return await self._admit(event, gateway)
         except Exception:
             # Without this Hermes would treat the failed hook as "answer".
             logger.exception("gate failed, staying silent")

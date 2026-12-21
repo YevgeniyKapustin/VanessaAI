@@ -11,7 +11,8 @@ import logging
 from collections.abc import Coroutine
 from typing import Any
 
-from .files import without_paths
+from . import chips
+from .files import has_file, without_paths
 from .humor.stickers import Stickers
 from .inbound import Inbound
 from .journal import Journal
@@ -59,24 +60,27 @@ class Delivery:
         self._album = album
         self._stickers = stickers
 
-    def deliver(self, turn: Turn | None, raw: str) -> str:
-        """Runs on the agent's thread; the sends run on the gateway loop."""
+    def deliver(self, turn: Turn | None, raw: str) -> tuple[str, bool]:
+        """What Hermes sends, and whether she spoke.
+
+        Runs on the agent's thread; the sends run on the gateway loop.
+        """
         reply = parse(raw)
         if turn is None:
-            return reply.text or raw
+            return reply.text or raw, False
         _quote(turn)
         chat_id = turn.message.chat_id
         index = self._stickers.pick(reply.sticker)
         emoji = reply.reaction
         self._side_effects(turn, emoji, index)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
-            return _NO_PHOTO
+            return _NO_PHOTO, False
         if not reply.blocks:
-            return SILENT
+            return SILENT, False
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
         self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
-        return self._send_blocks(turn, blocks)
+        return self._send_blocks(turn, blocks, reply.chips), True
 
     def mark_saved(self, turn: Turn | None) -> None:
         """Her memory or skills changed: a reaction, never over her own one."""
@@ -98,8 +102,14 @@ class Delivery:
         result = await turn.adapter.send_image_file(str(turn.message.chat_id), path)
         return bool(result.success)
 
-    def _send_blocks(self, turn: Turn, blocks: list[str]) -> str:
-        """Send all but the last block. What was not sent joins the last one."""
+    def _send_blocks(
+        self, turn: Turn, blocks: list[str], offered: tuple[str, ...] = ()
+    ) -> str:
+        """Send all but the last block. What was not sent joins the last one.
+
+        The last block with her follow-ups goes out here too: Hermes has no
+        buttons for an answer.
+        """
         anchor = turn.event.message_id
         while len(blocks) > 1:
             if not self._wait(turn, self._send(turn, blocks[0], anchor)):
@@ -108,7 +118,20 @@ class Delivery:
             anchor = None
             # The first block already quotes the question.
             (turn.opener or turn.event).reply_anchor_override = ""
+        if self._with_chips(turn, blocks, offered, anchor):
+            return SILENT
         return "\n\n".join(blocks)
+
+    def _with_chips(
+        self,
+        turn: Turn,
+        blocks: list[str],
+        offered: tuple[str, ...],
+        anchor: str | None,
+    ) -> bool:
+        if not offered or len(blocks) > 1 or has_file(blocks[0]):
+            return False
+        return self._wait(turn, chips.send(turn, blocks[0], offered, anchor))
 
     async def _send(self, turn: Turn, text: str, anchor: str | None) -> bool:
         result = await turn.adapter.send(

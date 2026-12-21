@@ -11,6 +11,7 @@ from .files import has_file
 logger = logging.getLogger(__name__)
 
 MAX_BLOCKS = 5
+MAX_CHIPS = 3
 SILENT = "[SILENT]"
 
 _NEXT = re.compile(r"\[next\]", re.IGNORECASE)
@@ -20,6 +21,8 @@ _BREAK = re.compile(r"\[next\]|\n[ \t]*\n", re.IGNORECASE)
 _LOST_NEXT = re.compile(r"(?m)^[ \t]*\[[^\[\]\n]{1,60}\][ \t]*$")
 _REACTION = re.compile(r"\[reaction:\s*([^\]\s]+)\s*\]", re.IGNORECASE)
 _STICKER = re.compile(r"\[sticker:\s*([\w-]+)\s*\]", re.IGNORECASE)
+# A follow-up she offers as a button under the answer.
+_CHIP = re.compile(r"\[chip:\s*([^\[\]\n]{1,60}?)\s*\]", re.IGNORECASE)
 _PHOTO = re.compile(r"\[photo:\s*(\d{1,9})\s*\]", re.IGNORECASE)
 _SILENCE = re.compile(r"^\s*\[(?:silent|ignore)\]", re.IGNORECASE)
 _ANSWER = re.compile(r"^\s*\[answer\]\s*", re.IGNORECASE)
@@ -85,6 +88,7 @@ class Reply:
     reaction: str | None = None
     sticker: str | None = None
     photo: int | None = None
+    chips: tuple[str, ...] = ()
 
     @property
     def text(self) -> str:
@@ -128,7 +132,9 @@ def parse(raw: str) -> Reply:
     body = _without_raw_call(_ANSWER.sub("", raw))
     reaction = _allowed_reaction(_first(_REACTION, body))
     sticker, photo = _first(_STICKER, body), _first(_PHOTO, body)
-    for marker in (_REACTION, _STICKER, _PHOTO):
+    chips = tuple(dict.fromkeys(_CHIP.findall(body)))[:MAX_CHIPS]
+    for marker in (_REACTION, _STICKER, _PHOTO, _CHIP):
         body = marker.sub("", body)
     blocks = _blocks(body) if body.strip() else ()
-    return Reply(blocks, reaction, sticker, int(photo) if photo else None)
+    number = int(photo) if photo else None
+    return Reply(blocks, reaction, sticker, number, chips)

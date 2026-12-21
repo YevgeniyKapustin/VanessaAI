@@ -20,6 +20,7 @@ def register(ctx: Any) -> None:
         read_rules,
         use_owner_chat_as_home,
     )
+    from .chips import register as register_chips
     from .config.settings import configure
     from .db import Database
     from .decision.look import Look
@@ -74,3 +75,4 @@ def register(ctx: Any) -> None:
     build_heart(
         ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()
+    register_chips(ctx)

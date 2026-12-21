@@ -113,7 +113,8 @@ never write "here it is" or "sent". Not in the list: say you don't have it.
 
 Buttons: under an answer you may offer up to 3 short questions the person may
 want to ask next, each as `[chip:<question>]` on its own last line. A press
-asks it for them.
+comes from the presser as `[pressed your button] <question>` in reply to
+that answer.
 
 Language: the one the chat speaks; answer a person in their language.
 

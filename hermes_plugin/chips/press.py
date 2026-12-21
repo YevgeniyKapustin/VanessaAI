@@ -15,6 +15,8 @@ from .keyboard import ASKED, PREFIX, keyboard
 logger = logging.getLogger(__name__)
 
 PATTERN = rf"^{PREFIX}"
+# What she reads: a press, not words the person typed.
+PRESSED = "[pressed your button]"
 
 
 class _Press:
@@ -93,7 +95,7 @@ def _event(adapter: Any, query: Any, label: str) -> Any:
         is_bot=bool(user.is_bot),
     )
     return MessageEvent(
-        text=label,
+        text=f"{PRESSED} {label}",
         message_type=MessageType.TEXT,
         source=source,
         raw_message=_Press(message, user, label),

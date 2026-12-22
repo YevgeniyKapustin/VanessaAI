@@ -10,7 +10,8 @@ from .files import has_file
 
 logger = logging.getLogger(__name__)
 
-MAX_BLOCKS = 5
+# What is left of a longer answer goes as one message.
+MAX_BLOCKS = 10
 MAX_CHIPS = 3
 SILENT = "[SILENT]"
 

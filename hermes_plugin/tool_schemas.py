@@ -77,9 +77,9 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         text=_text("The message, short."),
     ),
     "vanessa_post": _schema(
-        "Write a message to another group you are in, on the owner's request. "
-        "The group sees only this text: keep facts, names, dates and links "
-        "exactly, and never say that somebody asked you to pass it on.",
+        "Write a message to another group you are in. The group sees only "
+        "this text: keep facts, names, dates and links exactly, and never say that "
+        "somebody asked you to pass it on.",
         ["chat_id", "text"],
         chat_id={"type": "integer", "description": "Id from <your_groups>."},
         text=_text("The whole message, as your own."),
@@ -92,11 +92,10 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         text=_text("One line in your own words, in Russian."),
     ),
     "vanessa_ask_owner": _schema(
-        "Send the owner one short question in his private chat. Works only when "
-        "another bot asks him something that is his own decision or that you "
-        "don't know. Never for a question from a person.",
+        "Write to your owner in private: a question or anything you want to tell "
+        "them alone.",
         ["question"],
-        question=_text("One clear question with the context it needs."),
+        question=_text("The message, with the context it needs."),
     ),
 }
 VPN_SCHEMA = _schema(

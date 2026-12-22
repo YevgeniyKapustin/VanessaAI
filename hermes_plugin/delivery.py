@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Coroutine
 from functools import partial
 from typing import Any
@@ -25,7 +26,9 @@ from .turns import Turn
 
 logger = logging.getLogger(__name__)
 
-# Four blocks must fit into the 30 s Hermes gives a hook.
+# Hermes gives a hook 30 s: after this many no new block is begun, the rest goes
+# as one message.
+_SENDING_SECONDS = 20.0
 _SEND_TIMEOUT = 6.0
 _PHOTO_TIMEOUT = 12.0
 _PAUSE_SECONDS = 0.9
@@ -134,7 +137,8 @@ class Delivery:
     def _send_blocks(self, turn: Turn, blocks: list[str]) -> str:
         """Send all but the last block. What was not sent joins the last one."""
         anchor = turn.event.message_id
-        while len(blocks) > 1:
+        until = time.monotonic() + _SENDING_SECONDS
+        while len(blocks) > 1 and time.monotonic() < until:
             if not self._wait(turn, self._send(turn, blocks[0], anchor)):
                 break
             blocks.pop(0)

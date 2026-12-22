@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime, timedelta, tzinfo
+from datetime import datetime, tzinfo
 from html import escape
 
 from ..config.owners import is_owner
@@ -19,12 +19,11 @@ from ..policy import full_access
 from ..proxy import is_proxy_question
 from .elsewhere import elsewhere
 from .lines import clean as _clean
-from .lines import line as _line
 from .lines import quote as _quote
 from .lines import who as _who
 from .notes import FOLLOW_UP, PROXY, SEVERAL
+from .talk import Talk, shown
 
-_MAX_AGE = timedelta(hours=3)
 # The sender and the person they reply to; others get the portrait only.
 _FULL_CARDS = 2
 
@@ -35,6 +34,7 @@ class TurnContext:
     def __init__(
         self,
         journal: Journal,
+        talk: Talk,
         archive: Archive,
         zone: tzinfo,
         album: Album,
@@ -42,30 +42,34 @@ class TurnContext:
     ) -> None:
         self._diary = diary
         self._journal = journal
+        self._talk = talk
         self._archive = archive
         self._zone = zone
         self._album = album
 
     def build(self, messages: Sequence[Inbound], *, follow_up: bool = False) -> str:
         """``follow_up``: background work for this message has just ended."""
-        message = messages[-1]
         asked = {item.message_id for item in messages}
+        log = self._talk.unread(messages[-1].chat_id, asked)
+        return self._block(messages, log, FOLLOW_UP if follow_up else "")
+
+    def glance(self, message: Inbound) -> str:
+        """For a short look at one message: what she has not read stays unread."""
+        log = self._talk.recent(message.chat_id, {message.message_id})
+        return self._block([message], log)
+
+    def _block(
+        self, messages: Sequence[Inbound], log: list[ContextMessage], note: str = ""
+    ) -> str:
+        message = messages[-1]
         now = datetime.now(self._zone)
-        log = [
-            item
-            for item in self._journal.log(message.chat_id, settings.session_window_size)
-            if (not item.id or item.id not in asked)
-            and (item.created_at is None or now - item.created_at < _MAX_AGE)
-        ]
         parts = [
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self._diary.on_mind() if settings.reflection else "",
             self._memory(message, log) if settings.memory else "",
             self._groups(message),
             on_her_own(self._zone),
-            "<chat_log>\n{}\n</chat_log>".format(
-                "\n".join(_line(item, self._zone) for item in log) or "(empty)"
-            ),
+            f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
             self._photos(message),
             elsewhere(self._journal, message.chat_id, self._zone)
             if settings.other_chats
@@ -73,7 +77,7 @@ class TurnContext:
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",
-            FOLLOW_UP if follow_up else "",
+            note,
         ]
         return "\n".join(part for part in parts if part)
 
@@ -105,8 +109,8 @@ class TurnContext:
         return "<photos>\n{}\n</photos>".format("\n".join(lines)) if lines else ""
 
     def _groups(self, message: Inbound) -> str:
-        """Where the owner can have her write; nobody else sees this list."""
-        if not is_owner(message.sender_id):
+        """Where she can write; a guest's turn has no tool for it."""
+        if not full_access(message.sender_id):
             return ""
         lines = [
             f"- {chat_id}: {escape(title or 'untitled')}"

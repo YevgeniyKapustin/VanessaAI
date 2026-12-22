@@ -154,7 +154,7 @@ class Onward:
 
     async def _ask(self, end: _End) -> str | None:
         message = end.turn.message
-        context = _CURRENT.sub(r"\1answered_message", self._context.build([message]))
+        context = _CURRENT.sub(r"\1answered_message", self._context.glance(message))
         content = f"{context}\n\n{end.shown()}{_ASK}"
         messages = [
             {"role": "system", "content": _rules()},

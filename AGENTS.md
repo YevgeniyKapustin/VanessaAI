@@ -36,6 +36,8 @@ your own on top of it without the owner's agreement.
   rules or a separate classifier without the owner's agreement.
 - A turn ends with her words and nothing runs after it. `decision/onward.py`
   looks back after an answer and starts the next turn when work is left.
+- A turn reads all the talk since her last one (`prompt/talk.py`), a quick look
+  only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to
   its first and last 500 characters without a warning. `bootstrap.py` raises
   the limit; keep the block short anyway, it stays in the history.

@@ -2,8 +2,10 @@
 
 from .context import TurnContext
 from .identity import apply_identity, identity, with_rules, without_intro
+from .talk import Talk
 
 __all__ = [
+    "Talk",
     "TurnContext",
     "apply_identity",
     "identity",

@@ -34,7 +34,7 @@ def register(ctx: Any) -> None:
     from .outbox import Outbox
     from .people import Archive
     from .photos import Album
-    from .prompt import TurnContext
+    from .prompt import Talk, TurnContext
     from .schedule import Posts
     from .tool_schemas import manual
     from .tools import Tools
@@ -61,7 +61,7 @@ def register(ctx: Any) -> None:
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
     diary = Diary(zone)
-    context = TurnContext(journal, archive, zone, album, diary)
+    context = TurnContext(journal, Talk(db, journal), archive, zone, album, diary)
     gate = Gate(journal, archive, Look(ctx.llm, context))
     lease = build_lease(db)
     tools = Tools(turns, journal, archive, posts, outbox, diary, lease)

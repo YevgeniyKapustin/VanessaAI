@@ -29,12 +29,15 @@ _TIMEOUT = 30.0
 _PROMPT = Path(__file__).parent.parent / "prompt" / "onward.md"
 # Turns in a row without a word from anybody: a fuse against going on forever.
 _FUSE = 20
-_ASK = "\n\nYour decision: GO ON — <what is left>, or DONE."
+_ASK = (
+    "\n\nYour two lines: WAITING FOR: <what> or nothing; "
+    "then GO ON — <what is left>, or DONE."
+)
 _MESSAGE = (
     f"{GO_ON} Nobody wrote: you already answered <current_message> and stopped "
     "halfway. Left: {left}\n"
     "Do it now. Write to the chat when it is done or when you need somebody. "
-    "Nothing new to tell: `[SILENT]`."
+    "You asked for an OK and wait for it, or nothing new to tell: `[SILENT]`."
 )
 
 
@@ -44,9 +47,10 @@ def _rules() -> str:
 
 
 def _left(answer: str) -> str | None:
-    """What she still has to do; None when she is done."""
-    line = answer.strip().replace("`", "")
-    if not line.upper().startswith("GO ON"):
+    """What she still has to do; None when she is done or waits for people."""
+    waiting, _, decision = answer.replace("`", "").strip().partition("\n")
+    line = decision.strip()
+    if "nothing" not in waiting.lower() or not line.upper().startswith("GO ON"):
         return None
     return line[len("GO ON") :].strip(" .:—-\n") or "the rest of the work"
 
@@ -138,5 +142,6 @@ class Onward:
             messages, timeout=_TIMEOUT, purpose="onward"
         )
         text = (result.text or "").strip()
-        logger.info("look back %s: %s", turn.message.message_id, text[:160])
+        said = " / ".join(text.split("\n"))[:240]
+        logger.info("look back %s: %s", turn.message.message_id, said)
         return _left(text)

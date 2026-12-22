@@ -26,7 +26,10 @@ _TIMEOUT = 20.0
 _PROMPT = Path(__file__).parent.parent / "prompt" / "look.md"
 # Last in the message: with the request far above, the model answers the
 # message itself instead of deciding.
-_ASK = "\n\nYour decision about <current_message>: PASS, REACT <emoji> or SPEAK."
+_ASK = (
+    "\n\nYour decision about <current_message>: PASS, REACT <emoji>, SPEAK or "
+    "SAY <a word before you go off to do it>."
+)
 # She is in the middle of a long turn: the chat waits for its end otherwise.
 _BUSY = (
     "\n\nYou are busy with <your_work>; it reaches the chat only when done. "
@@ -48,7 +51,7 @@ class Glance:
     speak: bool
     reason: str
     reaction: str | None = None
-    # A short line she writes at once while her long turn goes on.
+    # A short line she writes at once, before her turn or while it goes on.
     line: str | None = None
 
 
@@ -65,7 +68,9 @@ def _glance(answer: str, *, busy: bool = False) -> Glance:
     answer = answer.replace("`", "").strip()
     found = _DECISION.match(answer)
     word, rest = (found[1].upper(), found[2]) if found else ("", answer)
-    if answer and word in ("", "SAY"):
+    if word == "SAY":
+        return _said(" ".join(rest.split()))
+    if answer and not word:
         return _wrote(rest, busy=busy)
     return _decided(word, rest)
 

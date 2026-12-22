@@ -16,6 +16,7 @@ provides_hooks:
 provides_tools:
   - vanessa_archive
   - vanessa_schedule
+  - vanessa_meanwhile
   - vanessa_post
   - vanessa_ask_owner
   - vanessa_vpn

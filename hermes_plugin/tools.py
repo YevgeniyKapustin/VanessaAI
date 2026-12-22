@@ -11,6 +11,7 @@ from typing import Any
 from .attach import lost
 from .config.settings import settings
 from .diary import Diary
+from .files import for_guest
 from .journal import Journal
 from .outbox import Outbox
 from .people import PERSONAL, Archive, origin
@@ -18,9 +19,11 @@ from .policy import full_access
 from .proxy import is_proxy_question
 from .schedule import Posts
 from .schedule.posts import ScheduleError
+from .text_format import polish
 from .tool_schemas import VPN_SCHEMA, own_schemas
 from .turns import Turn, Turns
 from .vpn import Lease
+from .vpn.tool import on_vpn
 
 logger = logging.getLogger(__name__)
 
@@ -54,12 +57,13 @@ class Tools:
         self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
             "vanessa_archive": self._on_archive,
             "vanessa_schedule": self._on_schedule,
+            "vanessa_meanwhile": self._on_meanwhile,
             "vanessa_post": self._on_post,
             "vanessa_ask_owner": self._on_ask_owner,
             "vanessa_diary": lambda _turn, args: {
                 "written": diary.write(str(args.get("text") or ""))
             },
-            _VPN: self._on_vpn,
+            _VPN: lambda _turn, args: on_vpn(lease, args),
         }
 
     def register(self, ctx: Any) -> None:
@@ -157,6 +161,13 @@ class Tools:
         )
         return post.describe(self._posts.zone)
 
+    def _on_meanwhile(self, turn: Turn, args: dict[str, Any]) -> Any:
+        message, text = turn.message, str(args.get("text") or "")
+        if not full_access(message.sender_id):
+            text = for_guest(text)
+        name = None if message.private else message.sender_name
+        return {"sent": self._send(turn, message.chat_id, polish(text, name))}
+
     def _on_post(self, turn: Turn, args: dict[str, Any]) -> Any:
         chat_id = int(args.get("chat_id") or 0)
         if chat_id not in self._journal.groups():
@@ -171,17 +182,6 @@ class Tools:
         text = f"A question from «{title}» by {turn.message.sender_name}:\n{question}"
         owners = sorted(settings.owner_ids)
         return {"sent": bool(question and owners) and self._send(turn, owners[0], text)}
-
-    def _on_vpn(self, _turn: Turn, args: dict[str, Any]) -> Any:
-        if self._lease is None:
-            raise ToolError("no VPN is set up")
-        action = args.get("action")
-        if action == "on":
-            problem = self._lease.switch_on(int(args.get("minutes") or 0))
-            return {"error": problem} if problem else self._lease.status()
-        if action == "off":
-            return {"off": self._lease.switch_off()}
-        return self._lease.status()
 
     def _send(self, turn: Turn, chat_id: int, text: str) -> bool:
         if not text.strip():

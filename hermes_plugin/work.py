@@ -67,8 +67,8 @@ def _running_key(gateway: Any, source: Any) -> str | None:
 
 
 def noted(text: str, said: str | None) -> str:
-    """The message as it joins her running turn, with what she already said."""
-    return f"{text}\n\n[You already answered it in the chat: {said}]" if said else text
+    """The message as it comes to her turn, with what she already said to it."""
+    return f"{text}\n\n[You already wrote in the chat: {said}]" if said else text
 
 
 class Work:

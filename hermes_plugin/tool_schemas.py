@@ -70,6 +70,12 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "the whole task.",
         },
     ),
+    "vanessa_meanwhile": _schema(
+        "Write in this chat right now, in the middle of your work, and go on "
+        "working. Your answer goes there at the end as always.",
+        ["text"],
+        text=_text("The message, short."),
+    ),
     "vanessa_post": _schema(
         "Write a message to another group you are in, on the owner's request. "
         "The group sees only this text: keep facts, names, dates and links "

@@ -16,6 +16,7 @@ SELECT m.id, m.timestamp AS at, s.source, s.title, s.chat_type,
          ORDER BY u.id DESC LIMIT 1) AS heard
 FROM messages m JOIN sessions s ON s.id = m.session_id
 WHERE m.role = 'assistant' AND m.id < ? AND (? = '' OR s.source = ?)
+  AND (? OR COALESCE(s.chat_type, '') != 'dm')
   AND COALESCE(NULLIF(m.reasoning, ''), m.reasoning_content, '') != ''
 ORDER BY m.id DESC LIMIT ?
 """
@@ -23,9 +24,12 @@ _NEWEST = 2**62
 _SHOWN = 4000
 
 
-def thoughts(limit: int, before: int | None, source: str) -> dict[str, Any]:
+def thoughts(
+    limit: int, before: int | None, source: str, *, private: bool = True
+) -> dict[str, Any]:
     """The newest thoughts first; ``before`` pages back by message id."""
-    rows = state_rows(_THOUGHTS, before or _NEWEST, source, source, limit)
+    start = before or _NEWEST
+    rows = state_rows(_THOUGHTS, start, source, source, private, limit)
     items = [_thought(row) for row in rows]
     return {"items": items, "next": items[-1]["id"] if len(items) == limit else None}
 

@@ -1,4 +1,4 @@
-"""The bots of this gateway: every profile has its own token and owners."""
+"""The bots of this gateway: every profile has its own token, owners and readers."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ _PLUGIN = "vanessa"
 class Bot:
     home: Path
     owners: frozenset[int]
+    readers: frozenset[int]
     token: str = field(repr=False)
 
 
@@ -27,10 +28,12 @@ def bots() -> Iterator[Bot]:
     for _, home in profiles_to_serve(multiplex=True):
         secrets = build_profile_secret_scope(home)
         token = secrets.get("TELEGRAM_BOT_TOKEN")
-        own = _settings(home).get("owner_ids")
-        owners = ids(own) or ids(secrets.get("TELEGRAM_ALLOWED_USERS", ""))
+        own = _settings(home)
+        owners = ids(own.get("owner_ids")) or ids(
+            secrets.get("TELEGRAM_ALLOWED_USERS", "")
+        )
         if token and owners:
-            yield Bot(home, owners, token)
+            yield Bot(home, owners, ids(own.get("page_readers")), token)
 
 
 def page_url() -> str | None:

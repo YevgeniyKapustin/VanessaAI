@@ -23,6 +23,8 @@ OWN_GUEST_TOOLS = frozenset(
 class Settings:
     owner_ids: frozenset[int] = frozenset()
     owner_names: tuple[str, ...] = ()
+    # Others who may open her mini app; it gives them nothing else.
+    page_readers: frozenset[int] = frozenset()
     proxy_chat_ids: frozenset[int] = frozenset()
     guest_tools: frozenset[str] = OWN_GUEST_TOOLS.union(DEFAULT_GUEST_TOOLS)
     proxy_tools: frozenset[str] = frozenset()
@@ -83,6 +85,7 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     """Apply the plugin's config entry. Owners default to the gateway allowlist."""
     owners = ids(get_config("owner_ids", []))
     settings.owner_ids = owners or ids(os.getenv("TELEGRAM_ALLOWED_USERS", ""))
+    settings.page_readers = ids(get_config("page_readers", []))
     settings.owner_names = tuple(_items(get_config("owner_names", [])))
     settings.proxy_chat_ids = ids(get_config("proxy_chat_ids", []))
     settings.guest_tools = OWN_GUEST_TOOLS.union(

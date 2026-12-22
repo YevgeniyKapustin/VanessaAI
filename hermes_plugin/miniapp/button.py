@@ -1,4 +1,4 @@
-"""The button that opens the screen, in the private chat of each owner."""
+"""The button that opens the screen, in the private chat of who may see it."""
 
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ async def show_button(bot: Any) -> None:
     from telegram.error import TelegramError
 
     button = MenuButtonWebApp(_LABEL, WebAppInfo(url))
-    for owner in settings.owner_ids:
+    for person in settings.owner_ids | settings.page_readers:
         try:
-            await bot.set_chat_menu_button(chat_id=owner, menu_button=button)
+            await bot.set_chat_menu_button(chat_id=person, menu_button=button)
         except TelegramError as exc:
-            # An owner who never wrote to this bot has no chat with it.
+            # Who never wrote to this bot has no chat with it.
             logger.info("no mini app button: %s", type(exc).__name__)

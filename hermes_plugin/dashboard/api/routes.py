@@ -16,7 +16,7 @@ from .thoughts import sources, thoughts
 from .vault_search import search
 
 # The sign-in of the mini app, see ``miniapp/door.py``.
-_DOOR = "vanessa-telegram"
+_DOOR, _OWNER = "vanessa-telegram", "owner"
 
 router = APIRouter()
 
@@ -29,7 +29,7 @@ def get_app(
     visitor = getattr(request.state, "token_principal", None)
     if visitor is None or visitor.provider != _DOOR:
         raise HTTPException(status_code=403, detail="open it from Telegram")
-    return app(visitor.principal, day)
+    return app(visitor.principal, day, owner=_OWNER in visitor.scopes)
 
 
 @router.get("/thoughts")

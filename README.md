@@ -22,7 +22,8 @@ plans, and what she keeps in mind.
 The owner can read her diary from a phone too. When the dashboard has a
 public https address (`dashboard.public_url`), a 📖 button appears in the
 private chat with the bot. It opens a mini app with the diary, what she is
-doing now and her memory. Only the owner can open it, and it only reads.
+doing now and her memory. It only reads. The owner can open it, and those listed in the
+`page_readers` setting, who do not see what was said in private chats.
 
 <br clear="right"/>
 

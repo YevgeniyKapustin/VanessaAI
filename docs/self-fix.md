@@ -23,6 +23,9 @@ It pushes to `main` of a public repository.
    loaded and works, then push it (`--confirm`) or put the previous
    version back (`--rollback`). Its steps go to
    `<Hermes home>/logs/self_deploy.log`.
+   When only `prompt/chat.md` or `prompt/persona.md` changed, there is no
+   restart and no check: the new text works from your next answer on and
+   the commit is pushed at once.
 6. Do not restart the gateway any other way: Hermes forbids that from
    inside itself, and the restart above is its own safe one.
 7. Tell the owner what you changed and why, with the commit, if they

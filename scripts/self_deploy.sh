@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Vanessa installs her own committed code, then wakes up later to check it.
-#   self_deploy.sh             check, install, ask for a restart, plan the check
+#   self_deploy.sh             check, install, ask for a restart, plan the check;
+#                              only her texts changed: install and push, no restart
 #   self_deploy.sh --confirm   the new version works: push the commit
 #   self_deploy.sh --rollback  it does not: put the previous version back
 set -euo pipefail
@@ -21,6 +22,28 @@ say() {
 restart() {
     # Hermes restarts once every turn, this one too, has ended.
     "$python" -I "$repo/scripts/restart_when_idle.py" "$home/hermes-agent" "$home" >/dev/null
+}
+
+only_texts() {
+    # The plugin reads these two again by itself, see prompt/identity.py. The other
+    # prompts go with the code that reads their answers. An installed version nobody
+    # has confirmed yet still needs its own restart and check.
+    local old changed
+    old=$(cat "$live/VERSION" 2>/dev/null) || return 1
+    git merge-base --is-ancestor "$old" origin/main 2>/dev/null || return 1
+    changed=$(git diff --name-only "$old" HEAD -- hermes_plugin) || return 1
+    [ -n "$changed" ] || return 1
+    ! grep -qvxE 'hermes_plugin/prompt/(chat|persona)\.md' <<<"$changed"
+}
+
+install_texts() {
+    # File by file: a turn may be reading them right now.
+    local file
+    rm -rf "$keep/prev" && cp -a "$live" "$keep/prev"
+    for file in prompt/chat.md prompt/persona.md VERSION; do
+        mv -f "$keep/new/$file" "$live/$file"
+    done
+    rm -rf "$keep/new"
 }
 
 plan_check() {
@@ -59,6 +82,12 @@ version=$(git rev-parse --short HEAD)
 rm -rf "$keep/new" && mkdir -p "$keep/new"
 git archive --format=tar HEAD:hermes_plugin | tar -x -C "$keep/new"
 echo "$version" > "$keep/new/VERSION"
+if only_texts; then
+    install_texts
+    git push --quiet origin HEAD:main
+    say "installed $version, pushed; only texts, no restart"
+    exit
+fi
 rm -rf "$keep/prev" && mv "$live" "$keep/prev" && mv "$keep/new" "$live"
 plan_check "$version"
 restart

@@ -10,6 +10,7 @@ from typing import Any
 from ..config.settings import settings
 
 _DIR = Path(__file__).parent
+_CHAT = _DIR / "chat.md"
 _UNNAMED_OWNER = "the person who installed you"
 _STOCK_OPENING = "You are Hermes Agent"
 # Hermes asks its model to greet the first person ever and to mention /help.
@@ -23,15 +24,16 @@ def identity(
 ) -> str:
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
     path = Path(settings.persona) if settings.persona else _DIR / "persona.md"
-    # She may rewrite her persona: a new version of the file is a new prompt.
-    changed = path.stat().st_mtime_ns
+    # She may rewrite both texts: a new version of a file is a new prompt, without
+    # a restart (`scripts/self_deploy.sh` counts on it).
+    changed = (path.stat().st_mtime_ns, _CHAT.stat().st_mtime_ns)
     return _identity(path, changed, owner, sticker_tags, manual, work_rules, chat=chat)
 
 
 @lru_cache(maxsize=4)
 def _identity(
     path: Path,
-    changed: int,
+    changed: tuple[int, int],
     owner: str,
     sticker_tags: str,
     manual: str,
@@ -44,7 +46,7 @@ def _identity(
     persona = persona.replace("{owner}", owner)
     if not chat:
         return persona
-    rules = (_DIR / "chat.md").read_text(encoding="utf-8").strip()
+    rules = _CHAT.read_text(encoding="utf-8").strip()
     for name, text in (
         ("sticker_tags", sticker_tags),
         ("manual", manual),

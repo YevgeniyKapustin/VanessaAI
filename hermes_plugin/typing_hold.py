@@ -12,13 +12,15 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from .scope import adapter_for
+
 # Two looks may run in one chat at once; typing comes back after the last.
 _holds: Counter[tuple[int, str]] = Counter()
 
 
 @contextmanager
 def held(event: Any, gateway: Any) -> Iterator[None]:
-    adapter = gateway.adapters.get(event.source.platform)
+    adapter = adapter_for(gateway, event.source)
     pause = getattr(adapter, "pause_typing_for_chat", None)
     if pause is None:
         yield

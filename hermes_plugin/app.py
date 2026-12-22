@@ -25,6 +25,7 @@ from .prompt import (
 )
 from .reply import SILENT, parse
 from .review import has_saved, in_review
+from .scope import adapter_for
 from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
 from .typing_hold import held
 from .vpn import Lease
@@ -91,7 +92,7 @@ class Vanessa:
         if not verdict.reply:
             await react(event, message, verdict.reaction, self._journal)
             return {**_SKIP, "reason": verdict.reason}
-        adapter = gateway.adapters[event.source.platform]
+        adapter = adapter_for(gateway, event.source)
         said = await self._delivery.say(adapter, event, message, verdict.line)
         event.text = noted(event.text or "", said)
         self._enable_group(message, event.source.chat_name, adapter)

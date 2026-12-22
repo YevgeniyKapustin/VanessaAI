@@ -23,6 +23,11 @@ def profile_scope(home: Path) -> Any:
     return _async_profile_runtime_scope(home)
 
 
+def adapter_for(gateway: Any, source: Any) -> Any:
+    """The bot this chat talks to: ``gateway.adapters`` holds only the main one."""
+    return gateway._adapter_for_source(source)
+
+
 def settle_gates(adapter: Any) -> None:
     """Let Hermes read an edited config now, not at the next message.
 

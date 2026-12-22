@@ -6,6 +6,9 @@ short call of her own model, with the chat log and no tools, decides if work is
 left that she can do now. Then she goes on in a turn of her own, started by
 Hermes' ``inject_message``; the person's report is already in the chat.
 
+The code only tells her how things stand (what still runs, how long nobody has
+written, what she waits for); whether to go on is always hers.
+
 Hermes lets a plugin start turns only with the owner's switch in the config,
 ``plugins.entries.vanessa.allow_gateway_injection``. Without it nothing here runs.
 """
@@ -14,6 +17,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -27,9 +32,10 @@ logger = logging.getLogger(__name__)
 
 _TIMEOUT = 30.0
 _PROMPT = Path(__file__).parent.parent / "prompt" / "onward.md"
-# Turns in a row without a word from anybody: a fuse against going on forever.
-_FUSE = 20
+# "Current" reads as written after her answer, as if it replied to it.
+_CURRENT = re.compile(r"(?<=<)(/?)current_message\b")
 _ASK = (
+    "\n\nNobody has replied to <your_answer> yet."
     "\n\nYour two lines: WAITING FOR: <what> or nothing; "
     "then GO ON — <what is left>, or DONE."
 )
@@ -47,22 +53,46 @@ def _rules() -> str:
 
 
 def _left(answer: str) -> str | None:
-    """What she still has to do; None when she is done or waits for people."""
-    waiting, _, decision = answer.replace("`", "").strip().partition("\n")
-    line = decision.strip()
-    if "nothing" not in waiting.lower() or not line.upper().startswith("GO ON"):
+    """What she decided to go on with; None when she is done."""
+    lines = [line.strip() for line in answer.replace("`", "").splitlines()]
+    going = next((line for line in lines if line.upper().startswith("GO ON")), None)
+    if going is None:
         return None
-    return line[len("GO ON") :].strip(" .:—-\n") or "the rest of the work"
+    return going[len("GO ON") :].strip(" .:—-") or "the rest of the work"
 
 
-def _woken_later(session_id: str) -> bool:
-    """A helper or a background command still runs; its end starts her turn."""
+def _still_running(session_id: str) -> str:
+    """Her helpers and background commands whose end starts her turn by itself."""
     from hermes_cli.goals import count_active_delegations, gather_background_processes
 
-    if count_active_delegations(session_id):
-        return True
-    running = gather_background_processes(owner_task_id=session_id)
-    return any(process.get("notify_on_complete") for process in running)
+    helpers = count_active_delegations(session_id)
+    names = [f"helpers: {helpers}"] if helpers else []
+    commands = [
+        process["command"]
+        for process in gather_background_processes(owner_task_id=session_id)
+        if process.get("notify_on_complete")
+    ]
+    return "\n".join(names + commands) or "nothing"
+
+
+@dataclass(slots=True)
+class _End:
+    """How things stand as her turn ends."""
+
+    turn: Turn
+    job: Job
+    answer: str
+    alone: int
+    running: str
+
+    def shown(self) -> str:
+        steps = "\n".join(self.job.steps) or "none"
+        return (
+            f"<your_steps>\n{steps}\n</your_steps>\n"
+            f"<still_running>\n{self.running}\n</still_running>\n"
+            f"<turns_alone>{self.alone}</turns_alone>\n"
+            f"<your_answer>\n{self.answer}\n</your_answer>"
+        )
 
 
 class Onward:
@@ -71,7 +101,7 @@ class Onward:
         self._turns = turns
         self._context = context
         self._work = Work()
-        # chat: turns in a row that no person started
+        # chat: her turns in a row that no person started
         self._alone: dict[int, int] = {}
 
     def register(self) -> None:
@@ -92,32 +122,27 @@ class Onward:
         """Runs on the agent's thread; the look itself runs on the gateway loop."""
         turn = self._turns.current() if platform == TELEGRAM else None
         job = self._work.latest()
-        answer = (assistant_response or "").strip()
-        if turn is None or job is None or answer in ("", SILENT):
+        if turn is None or job is None:
             return
-        if self._allowed() and self._may_go_on(turn.message.chat_id, job, session_id):
-            look = self._look(turn, job, answer)
-            asyncio.run_coroutine_threadsafe(look, turn.loop)
+        alone = self._count_alone(turn.message.chat_id)
+        answer = (assistant_response or "").strip()
+        if answer in ("", SILENT) or not self._allowed():
+            return
+        end = _End(turn, job, answer, alone, _still_running(session_id))
+        asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
 
-    def _may_go_on(self, chat_id: int, job: Job, session_id: str) -> bool:
+    def _count_alone(self, chat_id: int) -> int:
         alone = self._alone.get(chat_id, 0) + 1 if nobody_wrote() else 0
         self._alone[chat_id] = alone
-        if alone >= _FUSE:
-            logger.warning(
-                "onward: %s turns in a row, stopping chat=%s", alone, chat_id
-            )
-            return False
-        # On her own and without a single tool she only talks about the work.
-        if alone and not job.steps:
-            return False
-        return not _woken_later(session_id)
+        return alone
 
-    async def _look(self, turn: Turn, job: Job, answer: str) -> None:
+    async def _look(self, end: _End) -> None:
         """Any failure ends the work here, as it was before."""
+        turn = end.turn
         try:
-            left = await self._ask(turn, job, answer)
+            left = await self._ask(end)
             # A newer turn has its own look back at its end.
-            if left is None or self._work.latest() is not job:
+            if left is None or self._work.latest() is not end.job:
                 return
             sent = self._ctx.inject_message(
                 _MESSAGE.format(left=left), origin=turn.event.source.to_dict()
@@ -127,13 +152,10 @@ class Onward:
             return
         logger.info("onward: goes on=%s chat=%s", sent, turn.message.chat_id)
 
-    async def _ask(self, turn: Turn, job: Job, answer: str) -> str | None:
-        steps = "\n".join(job.steps) or "none"
-        content = (
-            f"{self._context.build([turn.message])}\n\n"
-            f"<your_steps>\n{steps}\n</your_steps>\n"
-            f"<your_answer>\n{answer}\n</your_answer>{_ASK}"
-        )
+    async def _ask(self, end: _End) -> str | None:
+        message = end.turn.message
+        context = _CURRENT.sub(r"\1answered_message", self._context.build([message]))
+        content = f"{context}\n\n{end.shown()}{_ASK}"
         messages = [
             {"role": "system", "content": _rules()},
             {"role": "user", "content": content},
@@ -142,6 +164,6 @@ class Onward:
             messages, timeout=_TIMEOUT, purpose="onward"
         )
         text = (result.text or "").strip()
-        said = " / ".join(text.split("\n"))[:240]
-        logger.info("look back %s: %s", turn.message.message_id, said)
+        said = " / ".join(text.splitlines())[:240]
+        logger.info("look back %s: %s", message.message_id, said)
         return _left(text)

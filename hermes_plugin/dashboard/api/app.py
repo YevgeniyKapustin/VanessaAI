@@ -1,7 +1,4 @@
-"""One small screen for a phone: diary, what she is doing, memory.
-
-Who is not an owner does not see what was said in private chats.
-"""
+"""One small screen for the owner's phone: diary, what she is doing, memory."""
 
 from __future__ import annotations
 
@@ -27,7 +24,7 @@ _LAST = """
 SELECT m.created_at AS at, m.text,
        COALESCE(NULLIF(g.title, ''), '') AS chat
 FROM messages m LEFT JOIN groups g ON g.chat_id = m.chat_id
-WHERE m.role = 'assistant' AND (? OR m.chat_id < 0) ORDER BY m.id DESC LIMIT 1
+WHERE m.role = 'assistant' ORDER BY m.id DESC LIMIT 1
 """
 _COUNTS = """
 SELECT COALESCE(SUM(role = 'user'), 0) AS heard,
@@ -36,22 +33,21 @@ FROM messages WHERE created_at >= ?
 """
 
 
-def app(home: str, day: str, *, owner: bool) -> dict[str, Any]:
+def app(home: str, day: str) -> dict[str, Any]:
     with at_home(home):
         ahead = plans()
-        last = data_rows(_LAST, owner)
+        last = data_rows(_LAST)
         counts = data_rows(_COUNTS, time.time() - _DAY)
         return {
             "name": _name(),
-            "owner": owner,
             "busy": state_rows(_BUSY, time.time()),
             "last": last[0] if last else None,
             "day": counts[0] if counts else {},
             "plans": ahead["plans"],
-            "posts": ahead["posts"] if owner else [],
+            "posts": ahead["posts"],
             "marks": ahead["marks"],
             "jobs": [job["name"] for job in ahead["jobs"]],
-            "thoughts": thoughts(_THOUGHTS, None, "", private=owner)["items"],
+            "thoughts": thoughts(_THOUGHTS, None, "")["items"],
             "diary": _diary(day),
             "memory": memory_texts(),
         }

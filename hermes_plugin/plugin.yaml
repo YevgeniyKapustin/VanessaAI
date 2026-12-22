@@ -32,10 +32,6 @@ config_schema:
     type: list
     default: []
     description: The owner's names, by which agents' questions to the owner are recognised.
-  page_readers:
-    type: list
-    default: []
-    description: Telegram IDs of others who may open the mini app, read only.
   proxy_chat_ids:
     type: list
     default: []

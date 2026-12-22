@@ -11,26 +11,26 @@
       tabs: { diary: "Diary", now: "Now", memory: "Memory" }, today: "Today", yesterday: "Yesterday",
       noDiary: "No pages in the diary yet.", loading: "Opening the diary…",
       outside: "Open it from Telegram: the 📖 button in the private chat with the bot.",
-      closed: "Only the bot's owner and those they let in can read this. If you are one of them, close the page and open it again.",
+      closed: "Only the bot's owner can read this. If that is you, close the page and open it again.",
       failed: "No connection to the server. What you see may be old.",
       chat: "Answers in the chat", free_time: "Free time", sleep: "Asleep, going over the day",
       job: "Busy with a job", idle: "Online", lastSaid: "last message", none: "nothing said yet",
       doing: "Right now", said: "Last message", life: "Its day", heard: "Read in 24 hours", spoke: "Written in 24 hours",
       lastFree: "Last free time", lastSleep: "Last sleep", plans: "Plans", noPlans: "No plans.", thoughts: "Latest thoughts",
-      mind: "About itself and the world", user: "About you", boss: "About its owner", noMemory: "Nothing remembered yet.", ago: "ago", now: "just now",
+      mind: "About itself and the world", user: "About you", noMemory: "Nothing remembered yet.", ago: "ago", now: "just now",
       min: "min", h: "h", d: "d",
     },
     ru: {
       tabs: { diary: "Дневник", now: "Сейчас", memory: "Память" }, today: "Сегодня", yesterday: "Вчера",
       noDiary: "В дневнике пока нет записей.", loading: "Открываю дневник…",
       outside: "Открой из Telegram: кнопка 📖 в личке с ботом.",
-      closed: "Это могут читать только владелец бота и те, кому он разрешил. Если ты из них, закрой страницу и открой снова.",
+      closed: "Это может читать только владелец бота. Если это ты, закрой страницу и открой снова.",
       failed: "Нет связи с сервером. На экране могут быть старые данные.",
       chat: "Отвечает в чате", free_time: "Свободное время", sleep: "Спит и перебирает день",
       job: "Выполняет задание", idle: "На связи", lastSaid: "последнее сообщение", none: "сообщений ещё не было",
       doing: "Прямо сейчас", said: "Последнее сообщение", life: "День", heard: "Прочитано за сутки", spoke: "Написано за сутки",
       lastFree: "Было свободное время", lastSleep: "Последний сон", plans: "Планы", noPlans: "Планов нет.", thoughts: "Последние мысли",
-      mind: "О себе и мире", user: "О тебе", boss: "О владельце", noMemory: "Пока ничего не запомнено.", ago: "назад", now: "только что",
+      mind: "О себе и мире", user: "О тебе", noMemory: "Пока ничего не запомнено.", ago: "назад", now: "только что",
       min: "мин", h: "ч", d: "дн",
     },
   };
@@ -168,7 +168,7 @@
       const items = String(text || "").split(/\n?§\n?/).filter(function (item) { return item.trim(); });
       return items.length ? [el("h2", { text: title }), el("div", { class: "rows" }, items.map(function (item) { return prose(item.split("\n")); }))] : [];
     };
-    const out = part(T.mind, d.memory.mind).concat(part(d.owner ? T.user : T.boss, d.memory.user));
+    const out = part(T.mind, d.memory.mind).concat(part(T.user, d.memory.user));
     return out.length ? out : [el("p", { class: "empty", text: T.noMemory })];
   }
   const PAGES = { diary: diary, now: now, memory: memory };

@@ -1,4 +1,4 @@
-"""Who may open the screen: Telegram signs the visitor, owners and readers pass.
+"""Who may open the screen: Telegram signs the visitor, only an owner passes.
 
 The page gets from Telegram a line about who opened it. It is signed with the
 token of the bot whose button was pressed, so it also says whose diary to show.
@@ -14,11 +14,9 @@ from hashlib import sha256
 from typing import Any
 from urllib.parse import parse_qsl
 
-from .bots import Bot, bots
+from .bots import bots
 
 DOOR = "vanessa-telegram"
-# Readers have no scope: what was said in private chats is not shown to them.
-OWNER = "owner"
 _ROUTE = "/api/plugins/vanessa/app"
 # The page keeps the line it was opened with; after this it must be reopened.
 _FRESH = 24 * 3600
@@ -51,21 +49,16 @@ def visitor(fields: dict[str, str], now: float) -> int | None:
     return user if 0 <= now - opened + 60 <= _FRESH else None
 
 
-def admit(line: str) -> tuple[str, tuple[str, ...]] | None:
-    """The home of the bot that signed this line and the scopes of its holder."""
+def home_for(line: str) -> str | None:
+    """The home of the bot whose owner holds this line."""
     if "hash=" not in line:
         return None
     for bot in bots():
         fields = signed_fields(line, bot.token)
         if fields is not None:
-            return _pass(bot, visitor(fields, time.time()))
+            known = visitor(fields, time.time()) in bot.owners
+            return str(bot.home) if known else None
     return None
-
-
-def _pass(bot: Bot, person: int | None) -> tuple[str, tuple[str, ...]] | None:
-    if person in bot.owners:
-        return str(bot.home), (OWNER,)
-    return (str(bot.home), ()) if person in bot.readers else None
 
 
 class _NoLogin:
@@ -96,10 +89,7 @@ def _provider() -> Any:
         supports_token = True
 
         def verify_token(self, *, token: str) -> TokenPrincipal | None:
-            admitted = admit(token)
-            if admitted is None:
-                return None
-            home, scopes = admitted
-            return TokenPrincipal(home, DOOR, scopes)
+            home = home_for(token)
+            return TokenPrincipal(home, DOOR) if home else None
 
     return TelegramDoor()

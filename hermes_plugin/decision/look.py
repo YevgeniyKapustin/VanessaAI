@@ -28,7 +28,7 @@ _PROMPT = Path(__file__).parent.parent / "prompt" / "look.md"
 # message itself instead of deciding.
 _ASK = (
     "\n\nYour decision about <current_message>: PASS, REACT <emoji>, SPEAK or "
-    "SAY <a word before you go off to do it>."
+    "SAY <line>."
 )
 # She is in the middle of a long turn: the chat waits for its end otherwise.
 _BUSY = (

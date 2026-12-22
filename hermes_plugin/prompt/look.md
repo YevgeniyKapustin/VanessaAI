@@ -31,8 +31,6 @@ The reply itself comes later, with your tools. Answer with ONE line: the
 decision, then ` — ` and a short reason.
 - `PASS`: let it go;
 - `REACT <emoji>`: only an emoji on the message, one of {reactions};
-- `SPEAK`: you answer. The chat sees nothing until the answer is ready, and when
-  you have something to do or look up first, that takes minutes;
-- `SAY <line>`: the same, but you drop a word there at once, as a person does
-  before going off to do what was asked. Only that word, the answer comes when
-  it is done. No reason after it.
+- `SPEAK`: you answer; the chat sees it when it is ready;
+- `SAY <line>`: the same, and before the answer this line goes to the chat at
+  once. No reason after it.

@@ -31,6 +31,8 @@ _QUIET: dict[str, Any] = {
     # watched for a pattern or by heartbeat does not wake her on those.
     "display.background_process_notifications": "off",
     "onboarding.profile_build": "off",
+    # A voice message is for her to hear, the chat does not need it back in writing.
+    "stt.echo_transcripts": False,
     # What she saved shows as a reaction, see `review.py`.
     "display.memory_notifications": "off",
     # A helper works on its own and she is free to talk. With interim messages off

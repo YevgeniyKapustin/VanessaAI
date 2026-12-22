@@ -1,8 +1,8 @@
-"""When her free time begins: by itself, the way a person's does.
+"""When her free time begins: at the moment she has planned, never by itself.
 
-She is one person, so there is one free time for all her chats. It comes
-when a talk she took part in has gone quiet, or when a plan of hers is due.
-It runs as a one-time Hermes cron job: her full agent turn, with every tool.
+She is one person, so there is one free time for all her chats. With nothing
+planned she is asked when she wants the next one (``next_time.py``). It runs
+as a one-time Hermes cron job: her full agent turn, with every tool.
 """
 
 from __future__ import annotations
@@ -17,17 +17,14 @@ from ..doing import still_running
 from ..journal import Journal
 from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere
-from .chats import FREE_TIME, away, occupied, your_chats
+from .chats import FREE_TIME, occupied, your_chats
+from .next_time import NextTime
 from .plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
 
 _STARTED = "free_time_started"
-# The last message there was in her last free time.
-_SEEN = "free_time_seen"
-# The last message there was at the previous beat.
-_HEARD = "free_time_heard"
 # The job fires on the next cron tick after this.
 _SOON = timedelta(minutes=1)
 
@@ -40,6 +37,7 @@ class FreeTime:
         outbox: Outbox,
         unsaid: Unsaid,
         plans: Plans,
+        next_time: NextTime,
         zone: tzinfo,
     ) -> None:
         self._db = db
@@ -47,33 +45,23 @@ class FreeTime:
         self._outbox = outbox
         self._unsaid = unsaid
         self._plans = plans
+        self._next_time = next_time
         self._zone = zone
         self._text = (
             Path(__file__).parent.parent / "prompt" / "free_time.md"
         ).read_text(encoding="utf-8")
 
     async def tick(self) -> None:
-        said = await self._unsaid.send()
-        now, last = time.time(), self._last_message()
-        if said or away(FREE_TIME):
-            # What she says meanwhile, here or there, does not call for the next one.
-            self._db.set_mark(_SEEN, last)
-        if self._due(now, last) and not occupied(self._outbox):
-            self._start(now, last)
-        self._db.set_mark(_HEARD, last)
+        await self._unsaid.send()
+        if occupied(self._outbox):
+            return
+        now, last = time.time(), self._db.mark(_STARTED)
+        if last is None or self._plans.due(now):
+            self._start(now)
+        elif not self._plans.ahead(now):
+            await self._next_time.pick(now, last)
 
-    def _due(self, now: float, last: int) -> bool:
-        if self._db.mark(_STARTED) is None or self._plans.due(now):
-            return True
-        if self._plans.ahead(now):
-            return False  # she chose when; a quiet talk does not call her back
-        # She has talked since her last free time, and now all is quiet.
-        quiet = last == self._db.mark(_HEARD)
-        return quiet and self._last_message(role="assistant") > (
-            self._db.mark(_SEEN) or 0
-        )
-
-    def _start(self, now: float, last: int) -> None:
+    def _start(self, now: float) -> None:
         from cron.plugin_api import ensure_named_job
 
         moment = datetime.now(UTC) + _SOON
@@ -94,14 +82,7 @@ class FreeTime:
             deliver="local",
         )
         self._db.set_mark(_STARTED, int(now))
-        self._db.set_mark(_SEEN, last)
         logger.info("free time: begins")
-
-    def _last_message(self, role: str | None = None) -> int:
-        rows = self._db.rows(
-            "SELECT MAX(id) FROM messages WHERE ? IS NULL OR role = ?", role, role
-        )
-        return int(rows[0][0] or 0)
 
     def _listing(self) -> str:
         lines = [

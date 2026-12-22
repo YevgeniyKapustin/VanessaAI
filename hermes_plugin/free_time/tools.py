@@ -35,9 +35,7 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_free_time": {
         "description": (
             "Plan a free time for something you mean to do then, for yourself or "
-            "a chore. Without a plan, free time comes by itself after a talk goes "
-            "quiet. While a planned one is still ahead, it comes only at that "
-            "moment: want it sooner, plan it sooner."
+            "a chore. Free time comes only at a moment you have planned."
         ),
         "parameters": {
             "type": "object",

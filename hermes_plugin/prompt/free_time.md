@@ -4,7 +4,7 @@ Your local time now: {now}.
 The time is yours: do whatever you feel like, or nothing at all. Nothing has
 to come of it.
 
-To have free time at a moment you choose, plan it with `vanessa_free_time`.
+The next one comes when you plan it with `vanessa_free_time`.
 
 Your final answer here is seen by nobody.
 

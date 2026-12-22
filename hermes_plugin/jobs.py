@@ -9,7 +9,7 @@ from hermes_constants import get_hermes_home
 
 from .config.settings import settings
 from .db import Database
-from .free_time import FreeTime, FreeTools, Plans, Unsaid
+from .free_time import FreeTime, FreeTools, NextTime, Plans, Unsaid
 from .heart import Heart, Job
 from .initiative import (
     Initiative,
@@ -60,7 +60,9 @@ def build_heart(
     jobs: list[Job] = [album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
-        jobs.append(FreeTime(db, journal, outbox, unsaid, plans, zone).tick)
+        next_time = NextTime(plans, writer.ask, zone)
+        free_time = FreeTime(db, journal, outbox, unsaid, plans, next_time, zone)
+        jobs.append(free_time.tick)
     if settings.reflection:
         SleepTools(db, journal, archive, zone).register(ctx)
         jobs.append(Sleep(db, journal, outbox, zone).tick)

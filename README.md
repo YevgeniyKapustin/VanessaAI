@@ -12,9 +12,8 @@ sharp, short, a bit mean when the question is dumb.
 
 She reads every message of the group and decides herself whether to
 answer, react or stay quiet, the way a person in a chat does. She
-remembers people and what they told her. When a talk goes quiet she has
-free time of her own; at night she sleeps, writes her diary and rethinks
-the day. She may change her own character and code.
+remembers people and what they told her. She plans free time of her own;
+at night she sleeps, writes her diary and rethinks the day. She may change her own character and code.
 
 The Hermes dashboard gets a Vanessa tab: what she did and why, what she
 plans, and what she keeps in mind.

@@ -17,6 +17,18 @@ def home() -> Path:
     return Path(get_hermes_home())
 
 
+@contextmanager
+def at_home(path: str) -> Iterator[None]:
+    """Read another profile's files; only this request sees the change."""
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    token = set_hermes_home_override(path)
+    try:
+        yield
+    finally:
+        reset_hermes_home_override(token)
+
+
 def data_dir() -> Path:
     from plugins.plugin_storage import plugin_data_dir
 

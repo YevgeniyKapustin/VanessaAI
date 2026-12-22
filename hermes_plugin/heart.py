@@ -12,6 +12,7 @@ from typing import Any
 from .bootstrap import open_groups
 from .inbound import bot_label
 from .journal import Journal
+from .miniapp import show_button
 from .outbox import Outbox
 
 logger = logging.getLogger(__name__)
@@ -58,7 +59,7 @@ class Heart:
             MessageReactionHandler(self._on_reaction), group=_HANDLER_GROUP
         )
         if all(task.done() for task in self._tasks):
-            jobs = (self._hide_group_menu, self._keep_groups_open, *self._jobs)
+            jobs = (self._set_menus, self._keep_groups_open, *self._jobs)
             self._tasks = [
                 self._ctx.spawn_task(self._beat(job), name="vanessa:heart")
                 for job in jobs
@@ -82,8 +83,11 @@ class Heart:
         opened = open_groups(self._adapter, self._journal.enabled_groups())
         self._journal.set_configured_groups(opened)
 
-    async def _hide_group_menu(self) -> None:
-        """Hermes lists its own commands in every chat; groups don't need them."""
+    async def _set_menus(self) -> None:
+        """Hermes lists its own commands in every chat; groups don't need them.
+
+        The owner's private chat gets the button of the mini app instead.
+        """
         bot, self._fresh_bot = self._fresh_bot, None
         if bot is None:
             return
@@ -91,6 +95,7 @@ class Heart:
 
         for scope in (BotCommandScopeDefault(), BotCommandScopeAllGroupChats()):
             await bot.delete_my_commands(scope=scope)
+        await show_button(bot)
 
     async def _on_reaction(self, update: Any, _context: Any) -> None:
         change = update.message_reaction

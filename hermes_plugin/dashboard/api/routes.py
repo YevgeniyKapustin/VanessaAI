@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
+from .app import app
 from .growth import growth
 from .memory import memory, note
 from .plans import plans
@@ -14,7 +15,21 @@ from .stats import stats
 from .thoughts import sources, thoughts
 from .vault_search import search
 
+# The sign-in of the mini app, see ``miniapp/door.py``.
+_DOOR = "vanessa-telegram"
+
 router = APIRouter()
+
+
+@router.get("/app")
+def get_app(
+    request: Request, day: str = Query("", pattern=r"^(\d{4}-\d\d-\d\d)?$")
+) -> dict[str, Any]:
+    """The only route open to Telegram's signature; it says whose data to show."""
+    visitor = getattr(request.state, "token_principal", None)
+    if visitor is None or visitor.provider != _DOOR:
+        raise HTTPException(status_code=403, detail="open it from Telegram")
+    return app(visitor.principal, day)
 
 
 @router.get("/thoughts")

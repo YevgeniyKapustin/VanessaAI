@@ -16,10 +16,8 @@ _FACTS = 60
 
 
 def memory() -> dict[str, Any]:
-    vault = _vault()
-    return {
-        "mind": read_text(home() / "memories" / "MEMORY.md"),
-        "user": read_text(home() / "memories" / "USER.md"),
+    vault = notebook()
+    return memory_texts() | {
         "notes": _notes(vault) if vault else [],
         "facts": rows_of(
             home() / "memory_store.db",
@@ -33,8 +31,17 @@ def memory() -> dict[str, Any]:
     }
 
 
+def memory_texts() -> dict[str, str]:
+    """What she always has in mind: herself and the world, and her owner."""
+    folder = home() / "memories"
+    return {
+        "mind": read_text(folder / "MEMORY.md"),
+        "user": read_text(folder / "USER.md"),
+    }
+
+
 def note(name: str) -> dict[str, Any] | None:
-    vault = _vault()
+    vault = notebook()
     path = _inside(vault, name) if vault else None
     if path is None or not path.is_file():
         return None
@@ -46,14 +53,14 @@ def note(name: str) -> dict[str, Any] | None:
     return {"name": name, "text": read_text(path), "backlinks": back}
 
 
-def _vault() -> Path | None:
-    value = os.environ.get(_VAULT_KEY) or _from_env_file()
+def notebook() -> Path | None:
+    """The profile's own .env first: process environment may be another profile's."""
+    value = _from_env_file() or os.environ.get(_VAULT_KEY, "")
     path = Path(value).expanduser() if value else None
     return path if path and path.is_dir() else None
 
 
 def _from_env_file() -> str:
-    """The dashboard may run without the gateway's environment."""
     for line in read_text(home() / ".env").splitlines():
         key, _, value = line.partition("=")
         if key.strip() == _VAULT_KEY:
@@ -63,7 +70,7 @@ def _from_env_file() -> str:
 
 def notebook_files() -> list[tuple[str, Path]]:
     """Every note of the notebook by its name, hidden folders left out."""
-    vault = _vault()
+    vault = notebook()
     return [(_name(vault, path), path) for path in _paths(vault)] if vault else []
 
 

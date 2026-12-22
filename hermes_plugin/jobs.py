@@ -19,6 +19,7 @@ from .initiative import (
 )
 from .journal import Journal
 from .llm import Writer
+from .miniapp import register_door
 from .outbox import Outbox
 from .people import Archive
 from .photos import Album
@@ -65,5 +66,6 @@ def build_heart(
         jobs.append(Sleep(db, journal, outbox, zone).tick)
     if lease is not None:
         jobs.append(lease.tick)
+    register_door(ctx)
     home = get_hermes_home()
     return Heart(ctx, journal, outbox, jobs, lambda: profile_scope(home))

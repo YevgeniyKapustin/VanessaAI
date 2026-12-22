@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import datetime, tzinfo
 from typing import Any
 
+from ..attach import lost
 from ..journal import Journal
 from .plans import Plans
 from .unsaid import Unsaid
@@ -83,6 +84,8 @@ class FreeTools:
             raise ValueError("unknown chat, use an id from <your_chats>")
         if not text.strip():
             raise ValueError("nothing to send")
+        if missing := lost(text):
+            raise ValueError(f"nothing sent, cannot attach {', '.join(missing)}")
         self._unsaid.put(chat_id, text.strip())
         return {"sent": True}
 

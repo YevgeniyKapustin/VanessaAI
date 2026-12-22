@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from .attach import lost
 from .config.settings import settings
 from .diary import Diary
 from .journal import Journal
@@ -185,11 +186,13 @@ class Tools:
     def _send(self, turn: Turn, chat_id: int, text: str) -> bool:
         if not text.strip():
             raise ToolError("text is empty")
+        if missing := lost(text):
+            raise ToolError(f"nothing sent, cannot attach {', '.join(missing)}")
         future = asyncio.run_coroutine_threadsafe(
-            self._outbox.send(chat_id, text.strip()), turn.loop
+            self._outbox.share(chat_id, text.strip()), turn.loop
         )
         try:
-            return future.result(_SEND_TIMEOUT)
+            return future.result(_SEND_TIMEOUT) is not None
         except TimeoutError:
             future.cancel()
             return False

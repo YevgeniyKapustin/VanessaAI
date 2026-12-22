@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ..db import Database
 from ..journal import Journal
+from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere
 from .chats import occupied, your_chats
 from .plans import Plans
@@ -33,10 +34,17 @@ _SOON = timedelta(minutes=1)
 
 class FreeTime:
     def __init__(
-        self, db: Database, journal: Journal, unsaid: Unsaid, plans: Plans, zone: tzinfo
+        self,
+        db: Database,
+        journal: Journal,
+        outbox: Outbox,
+        unsaid: Unsaid,
+        plans: Plans,
+        zone: tzinfo,
     ) -> None:
         self._db = db
         self._journal = journal
+        self._outbox = outbox
         self._unsaid = unsaid
         self._plans = plans
         self._zone = zone
@@ -49,7 +57,7 @@ class FreeTime:
             # Her own free-time words are not a talk that calls her back.
             self._db.set_mark(_SEEN, self._last_message())
         now, last = time.time(), self._last_message()
-        if self._due(now, last) and not occupied():
+        if self._due(now, last) and not occupied(self._outbox):
             self._start(now, last)
         self._db.set_mark(_HEARD, last)
 

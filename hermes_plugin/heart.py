@@ -52,7 +52,7 @@ class Heart:
         self._open_groups()
         from telegram.ext import MessageReactionHandler
 
-        self._outbox.connect(application.bot)
+        self._outbox.connect(application.bot, adapter)
         self._fresh_bot = application.bot
         application.add_handler(
             MessageReactionHandler(self._on_reaction), group=_HANDLER_GROUP

@@ -15,6 +15,7 @@ from pathlib import Path
 from ..db import Database
 from ..free_time.chats import occupied, your_chats
 from ..journal import Journal
+from ..outbox import Outbox
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,12 @@ _SOON = timedelta(minutes=1)
 
 
 class Sleep:
-    def __init__(self, db: Database, journal: Journal, zone: tzinfo) -> None:
+    def __init__(
+        self, db: Database, journal: Journal, outbox: Outbox, zone: tzinfo
+    ) -> None:
         self._db = db
         self._journal = journal
+        self._outbox = outbox
         self._zone = zone
         self._text = (Path(__file__).parent.parent / "prompt" / "sleep.md").read_text(
             encoding="utf-8"
@@ -44,7 +48,11 @@ class Sleep:
         if night is None:
             # A new install: her first night is the next one.
             self._db.set_mark(_NIGHT, today)
-        elif night != today and last == self._db.mark(_HEARD) and not occupied():
+        elif (
+            night != today
+            and last == self._db.mark(_HEARD)
+            and not occupied(self._outbox)
+        ):
             self._fall_asleep(today, last)
         self._db.set_mark(_HEARD, last)
 

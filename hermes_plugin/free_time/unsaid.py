@@ -43,10 +43,12 @@ class Unsaid:
             # Gone from the queue first: a failed send is not tried again forever.
             self._db.write("DELETE FROM unsaid WHERE id = ?", row_id)
             message_id = await self._post(int(chat_id), str(text))
-            if message_id is not None:
+            if message_id is None:
+                continue
+            if message_id:
                 self._log.record(int(chat_id), "free_time", message_id)
-                logger.info("free time: said in chat=%s", chat_id)
-                sent += 1
+            logger.info("free time: said in chat=%s", chat_id)
+            sent += 1
         return sent
 
     async def _post(self, chat_id: int, text: str) -> int | None:
@@ -55,7 +57,7 @@ class Unsaid:
         for number, block in enumerate(parse(text).blocks):
             if number:
                 await asyncio.sleep(_PAUSE_SECONDS)
-            message_id = await self._outbox.post(chat_id, polish(block))
+            message_id = await self._outbox.share(chat_id, polish(block))
             if message_id is None:
                 break
             first = first or message_id

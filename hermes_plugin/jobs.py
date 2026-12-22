@@ -59,10 +59,10 @@ def build_heart(
     jobs: list[Job] = [album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
-        jobs.append(FreeTime(db, journal, unsaid, plans, zone).tick)
+        jobs.append(FreeTime(db, journal, outbox, unsaid, plans, zone).tick)
     if settings.reflection:
         SleepTools(db, journal, archive, zone).register(ctx)
-        jobs.append(Sleep(db, journal, zone).tick)
+        jobs.append(Sleep(db, journal, outbox, zone).tick)
     if lease is not None:
         jobs.append(lease.tick)
     home = get_hermes_home()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..db import Database
 from ..journal import Journal
+from ..outbox import Outbox
 
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.
 _HER_TIME = ("vanessa-free-time", "vanessa-sleep")
@@ -41,8 +42,9 @@ def _unanswered(db: Database, chat_id: int) -> str:
     return f"; your last {count} messages there, nobody has written since"
 
 
-def occupied() -> bool:
-    """A free time or a sleep of hers is on or about to begin."""
+def occupied(outbox: Outbox) -> bool:
+    """She answers somebody, or her free time or sleep is on or about to begin."""
     from cron.jobs import list_jobs
 
-    return any(str(job.get("name", "")).startswith(_HER_TIME) for job in list_jobs())
+    names = (str(job.get("name", "")) for job in list_jobs())
+    return outbox.answering() or any(name.startswith(_HER_TIME) for name in names)

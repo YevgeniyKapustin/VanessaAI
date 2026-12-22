@@ -26,6 +26,10 @@ _QUIET: dict[str, Any] = {
     "display.platforms.telegram.long_running_notifications": False,
     "display.platforms.telegram.busy_ack_detail": False,
     "display.platforms.telegram.suppress_warning_notifications": True,
+    # The end of her command still starts her turn, only the chat line about it goes.
+    # `error` would keep the line for a failed one. The price of `off`: a command
+    # watched for a pattern or by heartbeat does not wake her on those.
+    "display.background_process_notifications": "off",
     "onboarding.profile_build": "off",
     # What she saved shows as a reaction, see `review.py`.
     "display.memory_notifications": "off",
@@ -46,6 +50,7 @@ _QUIET: dict[str, Any] = {
 # Written by the Hermes installer, so not somebody's choice.
 _STOCK: dict[str, Any] = {
     "group_sessions_per_user": True,
+    "display.background_process_notifications": "concise",
     "display.busy_input_mode": "interrupt",
     "display.busy_ack_enabled": True,
     "gateway.bot_loop_guard.bot_replies_expect_reply": False,

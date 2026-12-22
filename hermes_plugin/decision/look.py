@@ -10,6 +10,7 @@ runs only when she chose to speak.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -35,6 +36,13 @@ _BUSY = (
 )
 
 
+# The model puts any sign after the word, and a decision not recognised here
+# would go to the chat as her line.
+_DECISION = re.compile(
+    r"\W*(PASS|REACT|SPEAK|SAY)\b[\s.,:;!*—–-]*(.*)", re.IGNORECASE | re.DOTALL
+)
+
+
 @dataclass(frozen=True, slots=True)
 class Glance:
     speak: bool
@@ -54,30 +62,26 @@ def _rules() -> str:
 
 
 def _glance(answer: str, *, busy: bool = False) -> Glance:
-    words = answer.strip().replace("`", "").split()
-    return _busy(words) if busy else _calm(words)
+    answer = answer.replace("`", "").strip()
+    found = _DECISION.match(answer)
+    word, rest = (found[1].upper(), found[2]) if found else ("", answer)
+    if answer and word in ("", "SAY"):
+        return _wrote(rest, busy=busy)
+    return _decided(word, rest)
 
 
-def _head(words: list[str]) -> str:
-    return words[0].upper().strip(".:—-") if words else ""
-
-
-def _busy(words: list[str]) -> Glance:
-    """In the middle of her work anything but a decision is a line to say."""
-    word = _head(words)
-    if word in ("SPEAK", "REACT", "PASS"):
-        return _calm(words)
-    return _said(" ".join(words[1:] if word == "SAY" else words))
-
-
-def _calm(words: list[str]) -> Glance:
-    word = _head(words)
+def _decided(word: str, rest: str) -> Glance:
     if word == "SPEAK":
         return Glance(speak=True, reason="look_speak")
     if word == "REACT":
-        return _reaction(words[1:])
-    if word == "PASS" or not words:
-        return _PASS
+        return _reaction(rest.split())
+    return _PASS
+
+
+def _wrote(line: str, *, busy: bool) -> Glance:
+    """In the middle of her work anything but a decision is a line to say."""
+    if busy:
+        return _said(" ".join(line.split()))
     # She wrote the reply itself instead of a decision: she wants to speak.
     return Glance(speak=True, reason="look_wrote")
 

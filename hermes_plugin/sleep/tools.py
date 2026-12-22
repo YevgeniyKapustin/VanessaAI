@@ -7,6 +7,7 @@ from datetime import tzinfo
 from typing import Any
 
 from ..db import Database
+from ..doing import in_chat
 from ..free_time.chats import your_chats
 from ..free_time.tools import as_tool
 from ..journal import Journal
@@ -53,7 +54,10 @@ class SleepTools:
                 else f"{item.sender_name} (id:{item.sender_telegram_id})"
             )
             lines.append(f"[{when}] {who}: {item.content}")
-        return {"talk": "\n".join(lines) or "nothing was said"}
+        now = in_chat(chat_id, self._zone)
+        return {"talk": "\n".join(lines) or "nothing was said"} | (
+            {"right_now": now} if now else {}
+        )
 
     def _people(self, args: dict[str, Any]) -> Any:
         actions: dict[str, Callable[[dict[str, Any]], Any]] = {

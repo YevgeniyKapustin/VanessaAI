@@ -9,6 +9,7 @@ from datetime import datetime, tzinfo
 from typing import Any
 
 from ..attach import lost
+from ..doing import in_chat
 from ..journal import Journal
 from .plans import Plans
 from .unsaid import Unsaid
@@ -87,7 +88,8 @@ class FreeTools:
         if missing := lost(text):
             raise ValueError(f"nothing sent, cannot attach {', '.join(missing)}")
         self._unsaid.put(chat_id, text.strip())
-        return {"sent": True}
+        now = in_chat(chat_id, self._zone)
+        return {"sent": True} | ({"right_now": now} if now else {})
 
     def _next(self, args: dict[str, Any]) -> Any:
         moment = datetime.fromisoformat(str(args.get("at") or "").strip())

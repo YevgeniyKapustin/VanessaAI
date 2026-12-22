@@ -7,7 +7,8 @@ from ..journal import Journal
 from ..outbox import Outbox
 
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.
-_HER_TIME = ("vanessa-free-time", "vanessa-sleep")
+FREE_TIME = "vanessa-free-time"
+_SLEEP = "vanessa-sleep"
 
 
 def your_chats(db: Database, journal: Journal) -> dict[int, str]:
@@ -44,7 +45,11 @@ def _unanswered(db: Database, chat_id: int) -> str:
 
 def occupied(outbox: Outbox) -> bool:
     """She answers somebody, or her free time or sleep is on or about to begin."""
+    return outbox.answering() or away(FREE_TIME, _SLEEP)
+
+
+def away(*kinds: str) -> bool:
+    """One of these jobs of hers is on or about to begin."""
     from cron.jobs import list_jobs
 
-    names = (str(job.get("name", "")) for job in list_jobs())
-    return outbox.answering() or any(name.startswith(_HER_TIME) for name in names)
+    return any(str(job.get("name", "")).startswith(kinds) for job in list_jobs())

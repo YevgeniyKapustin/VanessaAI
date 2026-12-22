@@ -1,6 +1,6 @@
 """When her free time begins: by itself, the way a person's does.
 
-There is one Vanessa, so there is one free time for all her chats. It comes
+She is one person, so there is one free time for all her chats. It comes
 when a talk she took part in has gone quiet, or when a plan of hers is due.
 It runs as a one-time Hermes cron job: her full agent turn, with every tool.
 """
@@ -13,18 +13,18 @@ from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 
 from ..db import Database
+from ..doing import still_running
 from ..journal import Journal
 from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere
-from .chats import occupied, your_chats
+from .chats import FREE_TIME, away, occupied, your_chats
 from .plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
 
-_NAME = "vanessa-free-time"
 _STARTED = "free_time_started"
-# The last message she had seen when her free time began.
+# The last message there was in her last free time.
 _SEEN = "free_time_seen"
 # The last message there was at the previous beat.
 _HEARD = "free_time_heard"
@@ -53,10 +53,11 @@ class FreeTime:
         ).read_text(encoding="utf-8")
 
     async def tick(self) -> None:
-        if await self._unsaid.send():
-            # Her own free-time words are not a talk that calls her back.
-            self._db.set_mark(_SEEN, self._last_message())
+        said = await self._unsaid.send()
         now, last = time.time(), self._last_message()
+        if said or away(FREE_TIME):
+            # What she says meanwhile, here or there, does not call for the next one.
+            self._db.set_mark(_SEEN, last)
         if self._due(now, last) and not occupied(self._outbox):
             self._start(now, last)
         self._db.set_mark(_HEARD, last)
@@ -76,13 +77,17 @@ class FreeTime:
         from cron.plugin_api import ensure_named_job
 
         moment = datetime.now(UTC) + _SOON
-        parts = (self._listing(), elsewhere(self._journal, 0, self._zone))
+        parts = (
+            self._listing(),
+            still_running(),
+            elsewhere(self._journal, 0, self._zone),
+        )
         local = datetime.now(self._zone)
-        prompt = self._text.replace("{chats}", "\n".join(parts)).replace(
+        prompt = self._text.replace("{chats}", "\n".join(filter(None, parts))).replace(
             "{now}", f"{local:%A %Y-%m-%d %H:%M}"
         )
         ensure_named_job(
-            f"{_NAME}-{moment:%Y%m%d%H%M}",
+            f"{FREE_TIME}-{moment:%Y%m%d%H%M}",
             prompt=prompt.replace("{plans}", self._plans.take(now)),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,

@@ -36,6 +36,12 @@ def _jobs() -> OrderedDict[str, Job]:
     return vars(shelf).setdefault("jobs", OrderedDict())
 
 
+def step_line(tool_name: str, args: Any) -> str:
+    """One tool call of hers in a line."""
+    hint = _hint(args)
+    return f"{tool_name}: {hint}" if hint else tool_name
+
+
 def _hint(args: Any) -> str:
     """The first text argument of a tool call, its first line."""
     values = args.values() if isinstance(args, dict) else []
@@ -83,8 +89,7 @@ class Work:
     def step(self, tool_name: str, args: Any) -> None:
         job = self.latest()
         if job is not None:
-            hint = _hint(args)
-            job.steps.append(f"{tool_name}: {hint}" if hint else tool_name)
+            job.steps.append(step_line(tool_name, args))
 
     def latest(self) -> Job | None:
         """Her last turn in the calling chat, running or just ended."""

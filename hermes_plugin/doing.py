@@ -1,0 +1,99 @@
+"""What she is at right now in her other turns.
+
+Her free time runs in a process of its own while she answers in a chat. Without
+this note the one takes the work of the other for somebody else's. Hermes keeps
+every running turn in its session store, so both sides can look there.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+import time
+from contextlib import closing
+from datetime import datetime, tzinfo
+from pathlib import Path
+from typing import Any
+
+from hermes_constants import get_hermes_home
+
+from .work import step_line
+
+logger = logging.getLogger(__name__)
+
+_RUNNING = """
+SELECT s.source, s.chat_id, l.acquired_at,
+       (SELECT m.tool_calls FROM messages m WHERE m.session_id = s.id
+        AND m.tool_calls IS NOT NULL ORDER BY m.id DESC LIMIT 1)
+FROM session_turn_leases l JOIN sessions s ON s.id = l.conversation_id
+WHERE l.expires_at > ? ORDER BY l.acquired_at
+"""
+_CHATS = "SELECT id FROM sessions WHERE source = 'telegram'"
+
+
+def on_her_own(zone: tzinfo) -> str:
+    """For a chat: her free time, sleep or task that goes on meanwhile."""
+    lines = [
+        f"Since {_note(since, calls, zone)}"
+        for source, _, since, calls in _rows(_RUNNING, time.time())
+        if source == "cron"
+    ]
+    if not lines:
+        return ""
+    return (
+        "<you_right_now>\nBesides this talk you are busy on your own: your free "
+        "time, your sleep or a task. That is you too, not somebody else.\n"
+        "{}\n</you_right_now>".format("\n".join(lines))
+    )
+
+
+def in_chat(chat_id: int, zone: tzinfo) -> str:
+    """For her free time: her turn that goes on in this chat."""
+    lines = [
+        _note(since, calls, zone)
+        for source, chat, since, calls in _rows(_RUNNING, time.time())
+        if source == "telegram" and str(chat) == str(chat_id)
+    ]
+    return f"you are answering there since {lines[0]}" if lines else ""
+
+
+def still_running() -> str:
+    """Commands she started in her chats that have not ended; gateway only."""
+    from hermes_cli.goals import gather_background_processes
+
+    chats = {row[0] for row in _rows(_CHATS)}
+    lines = [
+        f"- {process['command']} ({process['uptime_seconds'] // 60} min)"
+        for process in gather_background_processes()
+        if process.get("owner_task_id") in chats
+    ]
+    if not lines:
+        return ""
+    return "<still_running_for_your_chats>\n{}\n</still_running_for_your_chats>".format(
+        "\n".join(lines)
+    )
+
+
+def _note(since: float, calls: str | None, zone: tzinfo) -> str:
+    moment = f"{datetime.fromtimestamp(since, zone):%H:%M}"
+    step = _last_step(calls)
+    return f"{moment}, last step: {step}" if step else moment
+
+
+def _last_step(calls: str | None) -> str:
+    try:
+        function = json.loads(calls or "[]")[-1]["function"]
+        return step_line(function["name"], json.loads(function["arguments"]))
+    except (ValueError, LookupError, TypeError):
+        return ""
+
+
+def _rows(sql: str, *params: Any) -> list[tuple]:
+    path = Path(get_hermes_home()) / "state.db"
+    try:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as store:
+            return store.execute(sql, params).fetchall()
+    except sqlite3.Error:
+        logger.warning("session store not read", exc_info=True)
+        return []

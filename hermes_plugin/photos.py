@@ -31,7 +31,9 @@ _SCHEMA = """CREATE TABLE IF NOT EXISTS photos (
     created_at REAL NOT NULL
 )"""
 _KEEP_PER_CHAT = 150
-_LISTED = 8
+# The list comes with every turn, and she rarely sends a picture again.
+_LISTED = 4
+_LISTED_CAPTION = 120
 _MAX_TRIES = 3
 _MAX_SHOWN = 2
 # A question about «this picture» comes soon after it.
@@ -105,8 +107,10 @@ class Album:
         ]
         shown = self._shown.get(chat_id, frozenset())
         return [
-            Photo(*row, shown_now=row[0] in shown)
-            for row in (*rows[:_LISTED], *older[:_LISTED])
+            Photo(
+                number, sender, caption[:_LISTED_CAPTION], at, shown_now=number in shown
+            )
+            for number, sender, caption, at in (*rows[:_LISTED], *older[:_LISTED])
         ]
 
     def file(self, chat_id: int, number: int) -> Path | None:

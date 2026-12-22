@@ -10,6 +10,7 @@ from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..diary import Diary
+from ..doing import on_her_own
 from ..inbound import Inbound, addressed
 from ..journal import Journal
 from ..people import Archive, Person, origin
@@ -61,6 +62,7 @@ class TurnContext:
             self._diary.on_mind() if settings.reflection else "",
             self._memory(message, log) if settings.memory else "",
             self._groups(message),
+            on_her_own(self._zone),
             "<chat_log>\n{}\n</chat_log>".format(
                 "\n".join(_line(item, self._zone) for item in log) or "(empty)"
             ),

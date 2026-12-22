@@ -112,10 +112,12 @@ class Turns:
         message_id = _number(get_session_env("HERMES_SESSION_MESSAGE_ID"))
         if message_id is not None:
             return self._turns.get((chat_id, message_id))
-        return self._last(chat_id, _number(get_session_env("HERMES_SESSION_USER_ID")))
+        return self._turns.get((chat_id, _started_by())) or self._last(
+            chat_id, _number(get_session_env("HERMES_SESSION_USER_ID"))
+        )
 
     def _last(self, chat_id: int, user_id: int | None) -> Turn | None:
-        """Background work reports back without the message that started it."""
+        """Hermes does not know what started this work: it was not a message."""
         return next(
             (
                 turn
@@ -147,6 +149,15 @@ class Turns:
 def _running_event() -> Any:
     bound = getattr(session_context, "_SESSION_TURN_EVENT", None)
     return bound.get() if bound is not None else None
+
+
+def _started_by() -> int | None:
+    """The message whose background work reports back in this turn.
+
+    By now somebody may have written more: that is not what the work was for.
+    """
+    metadata = getattr(_running_event(), "metadata", None) or {}
+    return _number(metadata.get("original_trigger_message_id"))
 
 
 def nobody_wrote() -> bool:

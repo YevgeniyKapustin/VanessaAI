@@ -1,4 +1,4 @@
-"""What goes on in her other chats: she is one Vanessa in all of them."""
+"""What goes on in her other chats: she is one person in all of them."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _RECENT = timedelta(hours=6)
 _PER_CHAT = 12
 _CHATS = 6
 
-_ABOUT = """You are one and the same Vanessa in every chat. This is what went on
+_ABOUT = """You are one and the same person in every chat. This is what went on
 lately in your other chats. A private chat is between you and that person: what
 is said there is normally expected to stay there, the way a friend keeps what
 was told to them alone. A group is seen by everybody in it."""

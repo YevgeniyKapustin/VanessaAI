@@ -46,6 +46,9 @@ _QUIET: dict[str, Any] = {
     # She is one person in a group. A session per member split her in parallel
     # copies that did not know each other's work and took it for somebody else's.
     "group_sessions_per_user": False,
+    # Hermes shows only the first and last 500 characters of a longer block, and the
+    # chat log, the people and the pictures of a turn are in the middle of ours.
+    "hooks.output_spill.max_chars": 60_000,
 }
 # Written by the Hermes installer, so not somebody's choice.
 _STOCK: dict[str, Any] = {

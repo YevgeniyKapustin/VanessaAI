@@ -56,6 +56,7 @@ _TEXT_KEYS = (
     "timezone",
     "vpn_profile",
 )
+_ALLOWED = "TELEGRAM_ALLOWED_USERS"
 _TRAITS = ("reflection", "memory", "free_time", "other_chats")
 
 settings = Settings()
@@ -79,10 +80,19 @@ def ids(raw: Any) -> frozenset[int]:
     return frozenset(int(text) for text in _items(raw) if text.lstrip("-").isdigit())
 
 
+def _allowlist() -> str:
+    """Of this very profile: the process environment is the main profile's."""
+    from agent.secret_scope import build_profile_secret_scope
+    from hermes_constants import get_hermes_home
+
+    own = build_profile_secret_scope(get_hermes_home())
+    return own.get(_ALLOWED) or os.getenv(_ALLOWED, "")
+
+
 def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     """Apply the plugin's config entry. Owners default to the gateway allowlist."""
     owners = ids(get_config("owner_ids", []))
-    settings.owner_ids = owners or ids(os.getenv("TELEGRAM_ALLOWED_USERS", ""))
+    settings.owner_ids = owners or ids(_allowlist())
     settings.owner_names = tuple(_items(get_config("owner_names", [])))
     settings.proxy_chat_ids = ids(get_config("proxy_chat_ids", []))
     settings.guest_tools = OWN_GUEST_TOOLS.union(

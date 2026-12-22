@@ -25,6 +25,7 @@ def register(ctx: Any) -> None:
     from .config.settings import configure
     from .db import Database
     from .decision.look import Look
+    from .decision.onward import Onward
     from .diary import Diary
     from .gate import Gate
     from .jobs import build_heart
@@ -79,3 +80,4 @@ def register(ctx: Any) -> None:
         ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()
     register_chips(ctx)
+    Onward(ctx, turns, context).register()

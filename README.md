@@ -37,6 +37,10 @@ group is open to her after the owner's first word there. The owner is
 whoever is in `TELEGRAM_ALLOWED_USERS`; her private chat is the owner's
 only.
 
+To let her finish long work without being asked again, switch on
+`plugins.entries.vanessa.allow_gateway_injection`: see
+[`after-install.md`](hermes_plugin/after-install.md).
+
 ## Settings
 
 `hermes plugins config vanessa` shows all of them; the list with

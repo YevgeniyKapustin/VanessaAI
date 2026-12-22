@@ -12,6 +12,7 @@ provides_hooks:
   - pre_tool_call
   - post_tool_call
   - transform_llm_output
+  - post_llm_call
 provides_tools:
   - vanessa_archive
   - vanessa_schedule

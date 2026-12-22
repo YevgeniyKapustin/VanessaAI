@@ -24,13 +24,13 @@ _HINT = 80
 
 
 @dataclass(slots=True)
-class _Job:
+class Job:
     asked: str
     started: float = field(default_factory=time.monotonic)
     steps: deque[str] = field(default_factory=lambda: deque(maxlen=_STEPS))
 
 
-def _jobs() -> OrderedDict[str, _Job]:
+def _jobs() -> OrderedDict[str, Job]:
     """Kept across a plugin reload, as the turns are."""
     shelf = sys.modules.setdefault(_SHELF, ModuleType(_SHELF))
     return vars(shelf).setdefault("jobs", OrderedDict())
@@ -75,16 +75,20 @@ class Work:
         if not key:
             return
         asked = "\n".join(f"{m.sender_name}: {m.text[:300]}" for m in messages)
-        self._jobs[key] = _Job(asked)
+        self._jobs[key] = Job(asked)
         self._jobs.move_to_end(key)
         while len(self._jobs) > _MAX_JOBS:
             self._jobs.popitem(last=False)
 
     def step(self, tool_name: str, args: Any) -> None:
-        job = self._jobs.get(get_session_env("HERMES_SESSION_KEY"))
+        job = self.latest()
         if job is not None:
             hint = _hint(args)
             job.steps.append(f"{tool_name}: {hint}" if hint else tool_name)
+
+    def latest(self) -> Job | None:
+        """Her last turn in the calling chat, running or just ended."""
+        return self._jobs.get(get_session_env("HERMES_SESSION_KEY"))
 
     def busy(self, gateway: Any, source: Any) -> str | None:
         """A note on her running turn in this chat; None when she is free."""

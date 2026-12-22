@@ -33,6 +33,10 @@ your own on top of it without the owner's agreement.
   agent turn the model answers nearly everything and a tag is not always
   a call (owner's decisions, 2026-12-19). Do not bring back reply
   rules or a separate classifier without the owner's agreement.
+- A turn ends with her words and nothing runs after it. `decision/onward.py`
+  looks back after an answer and starts the next turn when work is left.
+- `gateway.adapters` holds only the main profile's bots; take the bot of a
+  chat with `scope.adapter_for`.
 
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector
 store, no embedding model: they use too much RAM.

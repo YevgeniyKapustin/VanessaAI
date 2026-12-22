@@ -8,6 +8,12 @@
 4. Write to her in the group, for example «Vanessa, hi». From that message on
    the group is open to her.
 
+5. Let her finish what she started. Her turn ends with her answer, so after
+   «half is done, now the rest» she would stop until somebody writes. With
+   this switch she goes on by herself; Hermes leaves it to you, and it costs
+   one short model call after each answer:
+   `hermes config set plugins.entries.vanessa.allow_gateway_injection true`
+
 What she sets up herself: she turns off Hermes service messages in Telegram
 and remembers the groups where the owner spoke to her. Values you have
 already set stay as they are. If the plugin is switched off, others in those

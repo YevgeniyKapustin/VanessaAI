@@ -24,6 +24,8 @@ _MAX_SESSIONS = 2048
 _SHELF = "vanessa_turns"
 TELEGRAM = "telegram"
 SUBAGENT = "subagent"
+# Opens the message of a turn she started herself, see `decision/onward.py`.
+GO_ON = "[You go on with your work]"
 # Hermes puts this above every message it hands over late.
 _LATE_ID = re.compile(
     r'^Gateway message origin .*\n\{.*?"message_id": "(\d+)"', re.MULTILINE
@@ -147,9 +149,14 @@ def _running_event() -> Any:
     return bound.get() if bound is not None else None
 
 
+def nobody_wrote() -> bool:
+    """The turn was started by Hermes or by herself, not by a message."""
+    return bool(getattr(_running_event(), "internal", False))
+
+
 def is_background_result() -> bool:
     """Work she handed over reports back; nobody wrote to her."""
-    return bool(getattr(_running_event(), "internal", False))
+    return nobody_wrote() and GO_ON not in (_running_event().text or "")
 
 
 def _number(value: str | None) -> int | None:

@@ -41,6 +41,10 @@ your own on top of it without the owner's agreement.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to
   its first and last 500 characters without a warning. `bootstrap.py` raises
   the limit; keep the block short anyway, it stays in the history.
+- Hermes keeps in the history what `transform_llm_output` returns, and that is
+  only the last block of an answer sent in parts. `answers.py` keeps the whole
+  text and puts it back into every request; whatever reads her past answers
+  must take them from there or from the journal.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a
   chat with `scope.adapter_for`.
 

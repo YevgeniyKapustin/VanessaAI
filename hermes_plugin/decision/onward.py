@@ -23,6 +23,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from ..answers import Answers
 from ..prompt import TurnContext
 from ..reply import SILENT
 from ..turns import GO_ON, TELEGRAM, Turn, Turns, nobody_wrote
@@ -96,8 +97,11 @@ class _End:
 
 
 class Onward:
-    def __init__(self, ctx: Any, turns: Turns, context: TurnContext) -> None:
+    def __init__(
+        self, ctx: Any, turns: Turns, context: TurnContext, answers: Answers
+    ) -> None:
         self._ctx = ctx
+        self._answers = answers
         self._turns = turns
         self._context = context
         self._work = Work()
@@ -128,7 +132,8 @@ class Onward:
         answer = (assistant_response or "").strip()
         if answer in ("", SILENT) or not self._allowed():
             return
-        end = _End(turn, job, answer, alone, _still_running(session_id))
+        whole = self._answers.whole(session_id, answer)
+        end = _End(turn, job, whole, alone, _still_running(session_id))
         asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
 
     def _count_alone(self, chat_id: int) -> int:

@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from . import chips
+from .answers import Answers
 from .files import for_guest, without_paths
 from .humor.stickers import Stickers
 from .inbound import Inbound
@@ -68,12 +69,15 @@ def _quote(turn: Turn) -> None:
 
 
 class Delivery:
-    def __init__(self, journal: Journal, stickers: Stickers, album: Album) -> None:
+    def __init__(
+        self, journal: Journal, stickers: Stickers, album: Album, answers: Answers
+    ) -> None:
         self._journal = journal
+        self._answers = answers
         self._album = album
         self._stickers = stickers
 
-    def deliver(self, turn: Turn | None, raw: str) -> str:
+    def deliver(self, turn: Turn | None, raw: str, session_id: str) -> str:
         """Runs on the agent's thread; the sends run on the gateway loop."""
         reply = parse(raw)
         if turn is None:
@@ -89,8 +93,10 @@ class Delivery:
             return SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
-        self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
+        whole = "\n\n".join(blocks)
+        self._journal.add_own(chat_id, without_paths(whole))
         last = self._send_blocks(turn, blocks)
+        self._answers.add(session_id, last, whole)
         known = partial(self._journal.ids_after, chat_id)
         chips.attach(turn, last, reply.chips, known)
         return last

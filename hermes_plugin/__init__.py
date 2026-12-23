@@ -9,18 +9,30 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
+def _prepare_hermes(owner_ids: frozenset[int]) -> None:
+    from .bootstrap import (
+        quiet_hermes,
+        quiet_plugin_update_notice,
+        use_owner_chat_as_home,
+    )
+
+    # A cron or CLI process has no chats to police: the owner is only needed
+    # in the gateway, where guests write to her.
+    if not owner_ids and "gateway.run" in sys.modules:
+        logger.warning("no owner: set TELEGRAM_ALLOWED_USERS or the owner_ids setting")
+    quiet_hermes()
+    quiet_plugin_update_notice()
+    use_owner_chat_as_home(owner_ids)
+
+
 def register(ctx: Any) -> None:
     from hermes_constants import get_hermes_home
     from plugins.plugin_storage import plugin_data_dir, plugin_db
 
+    from .answers import Answers
     from .app import Vanessa
     from .audit import seed_audit
-    from .bootstrap import (
-        quiet_hermes,
-        quiet_plugin_update_notice,
-        read_rules,
-        use_owner_chat_as_home,
-    )
+    from .bootstrap import read_rules
     from .chips import register as register_chips
     from .config.settings import configure
     from .db import Database
@@ -44,13 +56,7 @@ def register(ctx: Any) -> None:
     from .zone import chat_zone
 
     settings = configure(ctx.get_config)
-    # A cron or CLI process has no chats to police: the owner is only needed
-    # in the gateway, where guests write to her.
-    if not settings.owner_ids and "gateway.run" in sys.modules:
-        logger.warning("no owner: set TELEGRAM_ALLOWED_USERS or the owner_ids setting")
-    quiet_hermes()
-    quiet_plugin_update_notice()
-    use_owner_chat_as_home(settings.owner_ids)
+    _prepare_hermes(settings.owner_ids)
 
     db = Database(plugin_db("vanessa"))
     zone = chat_zone(settings.timezone)
@@ -59,6 +65,7 @@ def register(ctx: Any) -> None:
     seed_audit(db, posts, owner, get_hermes_home(), plugin_data_dir("vanessa"))
     writer = Writer(ctx.llm)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
+    answers = Answers(db)
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
     diary = Diary(zone)
@@ -73,12 +80,14 @@ def register(ctx: Any) -> None:
         gate,
         context,
         album,
+        answers,
         manual(tools.schemas),
         lease,
         read_rules(settings.work_rules),
     ).register(ctx)
+    answers.register(ctx)
     build_heart(
         ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()
     register_chips(ctx)
-    Onward(ctx, turns, context).register()
+    Onward(ctx, turns, context, answers).register()

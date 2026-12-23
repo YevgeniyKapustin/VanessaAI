@@ -21,7 +21,7 @@ boundary): `.agents/rules/python-clean-code.mdc`.
 | Character and turn context | `prompt/` |
 | Who may use which tool | `policy.py` |
 | Her own tools | `tools.py`, `tool_schemas.py` |
-| Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `files.py`, `text_format.py`, `humor/` |
+| Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `answers.py`, `files.py`, `text_format.py`, `humor/` |
 | People and learning | `people/` |
 | Scheduled posts | `schedule/` |
 | WireGuard on demand | `vpn/` |

@@ -6,6 +6,7 @@ import asyncio
 import logging
 from typing import Any
 
+from .answers import Answers
 from .bootstrap import open_groups
 from .config.owners import is_owner
 from .delivery import Delivery, react
@@ -44,6 +45,7 @@ class Vanessa:
         gate: Gate,
         context: TurnContext,
         album: Album,
+        answers: Answers,
         manual: str = "",
         lease: Lease | None = None,
         work_rules: str = "",
@@ -57,7 +59,7 @@ class Vanessa:
         self._lease = lease
         self._work_rules = work_rules
         self._stickers = Stickers()
-        self._delivery = Delivery(journal, self._stickers, album)
+        self._delivery = Delivery(journal, self._stickers, album, answers)
         self._work = Work()
 
     def register(self, ctx: Any) -> None:
@@ -160,10 +162,8 @@ class Vanessa:
         """``llm_request`` middleware: her identity opens the system prompt."""
         if platform == SUBAGENT:
             # It works for her and reports to her: the rules, not the character.
-            return {
-                "request": with_rules(request, self._work_rules),
-                "source": "vanessa",
-            }
+            request = with_rules(request, self._work_rules)
+            return {"request": request, "source": "vanessa"}
         chat = platform == TELEGRAM
         sender = self._turns.sender(session_id) if chat else None
         work = self._work_rules if full_access(sender) else ""
@@ -174,7 +174,11 @@ class Vanessa:
         return {"request": request, "source": "vanessa"}
 
     def on_reply(
-        self, response_text: str = "", platform: str = "", **_: Any
+        self,
+        response_text: str = "",
+        platform: str = "",
+        session_id: str = "",
+        **_: Any,
     ) -> str | None:
         """``transform_llm_output``: blocks, reactions and stickers."""
         if platform != TELEGRAM or in_review():
@@ -183,13 +187,13 @@ class Vanessa:
         if turn is None or not full_access(turn.message.sender_id):
             response_text = for_guest(response_text)
         try:
-            return self._deliver(turn, response_text)
+            return self._deliver(turn, response_text, session_id)
         except Exception:
             logger.exception("delivery failed, sending the answer in one piece")
             return parse(response_text).text or response_text
 
-    def _deliver(self, turn: Turn | None, text: str) -> str:
-        sent = self._delivery.deliver(turn, text)
+    def _deliver(self, turn: Turn | None, text: str, session_id: str) -> str:
+        sent = self._delivery.deliver(turn, text, session_id)
         if turn is not None and sent != SILENT:
             self._gate.answered(turn.message)  # only real answers count for the fuse
         return sent

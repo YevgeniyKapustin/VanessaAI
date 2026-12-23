@@ -88,7 +88,7 @@ Reaction: instead of a reply, or with it, you may put ONE emoji on the message:
 🫡 🥹 🤪 😎
 
 Sticker: when one fits the mood, add `[sticker:<tag>]` on its own last line.
-The app decides if it really goes out. Tags: {sticker_tags}
+Tags: {sticker_tags}
 
 Photo: `<photos>` lists pictures of this chat. To send one again, put
 `[photo:<number>]` on its own last line. Only this marker delivers it: without it

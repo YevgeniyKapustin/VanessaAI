@@ -9,21 +9,17 @@ from typing import Any
 from .answers import Answers
 from .bootstrap import open_groups
 from .config.owners import is_owner
-from .delivery import Delivery, react
+from .delivery import Delivery
 from .files import for_guest
 from .gate import Gate
+from .gestures import Gestures
+from .heard import heard
 from .humor.stickers import Stickers
-from .inbound import BotIdentity, Inbound, from_event
+from .inbound import Inbound
 from .journal import Journal
 from .photos import Album
 from .policy import called_names, check_tool, full_access, hide_tools
-from .prompt import (
-    TurnContext,
-    apply_identity,
-    identity,
-    with_rules,
-    without_intro,
-)
+from .prompt import TurnContext, apply_identity, identity, with_rules, without_intro
 from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .scope import adapter_for
@@ -59,7 +55,8 @@ class Vanessa:
         self._lease = lease
         self._work_rules = work_rules
         self._stickers = Stickers()
-        self._delivery = Delivery(journal, self._stickers, album, answers)
+        self._gestures = Gestures(journal, self._stickers)
+        self._delivery = Delivery(journal, self._gestures, album, answers)
         self._work = Work()
 
     def register(self, ctx: Any) -> None:
@@ -83,8 +80,7 @@ class Vanessa:
             return {**_SKIP, "reason": "gate_error"}
 
     async def _admit(self, event: Any, gateway: Any) -> dict | None:
-        bot = event.raw_message.get_bot()
-        message = from_event(event, BotIdentity(bot.id, bot.username or ""))
+        message = await heard(event, self._journal)
         if message is None:
             return {**_SKIP, "reason": "no_sender"}
         if not message.is_edit:
@@ -92,7 +88,7 @@ class Vanessa:
         work = self._work.busy(gateway, event.source)
         verdict = await self._gate.judge(message, work)
         if not verdict.reply:
-            await react(event, message, verdict.reaction, self._journal)
+            await self._gestures.react(event, message, verdict.reaction)
             return {**_SKIP, "reason": verdict.reason}
         adapter = adapter_for(gateway, event.source)
         said = await self._delivery.say(adapter, event, message, verdict.line)
@@ -150,7 +146,7 @@ class Vanessa:
         if self._lease is not None:
             self._lease.after_tool(tool_call_id)
         if has_saved(tool_name, status):
-            self._delivery.mark_saved(self._turns.current())
+            self._gestures.mark_saved(self._turns.current())
 
     def on_request(
         self,
@@ -194,6 +190,7 @@ class Vanessa:
 
     def _deliver(self, turn: Turn | None, text: str, session_id: str) -> str:
         sent = self._delivery.deliver(turn, text, session_id)
-        if turn is not None and sent != SILENT:
-            self._gate.answered(turn.message)  # only real answers count for the fuse
+        # A sticker alone counts for the fuse too: two bots could trade them forever.
+        if turn is not None and (sent != SILENT or parse(text).sticker):
+            self._gate.answered(turn.message)
         return sent

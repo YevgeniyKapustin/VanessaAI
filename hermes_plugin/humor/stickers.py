@@ -23,15 +23,19 @@ class Stickers:
             f"{tag} ({item['description']})" for tag, item in self._catalog.items()
         )
 
-    def pick(self, tag: str | None) -> int | None:
-        """Pack position of the sticker she chose, or None."""
+    def pick(self, tag: str | None) -> str | None:
+        """The sticker of the pack she chose, or None."""
         name = (tag or "").lower()
-        item = self._catalog.get(self._aliases.get(name, name))
-        return None if item is None else int(item["index"])
+        name = self._aliases.get(name, name)
+        return name if name in self._catalog else None
 
-    async def send(self, bot: Any, chat_id: int, index: int) -> None:
+    async def send(self, bot: Any, chat_id: int, tag: str) -> int | None:
+        """Id of the sent message, None when the pack has no such place."""
+        index = int(self._catalog[tag]["index"])
         if not self._files:
             pack = await bot.get_sticker_set(self._pack)
             self._files = [sticker.file_id for sticker in pack.stickers]
-        if index < len(self._files):
-            await bot.send_sticker(chat_id=chat_id, sticker=self._files[index])
+        if index >= len(self._files):
+            return None
+        sent = await bot.send_sticker(chat_id=chat_id, sticker=self._files[index])
+        return sent.message_id

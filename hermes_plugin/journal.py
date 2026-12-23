@@ -50,13 +50,7 @@ class Journal:
         self, chat_id: int, message_id: int, user: tuple[int | None, str], emoji: str
     ) -> None:
         """Somebody's reaction, with the text it belongs to when it is known."""
-        target = self._db.rows(
-            "SELECT text, sender_name FROM messages "
-            "WHERE chat_id = ? AND message_id = ?",
-            chat_id,
-            message_id,
-        )
-        text, name = target[0] if target else (None, None)
+        text, name = self._message(chat_id, message_id)
         self._insert(
             chat_id, None, "reaction", *user, emoji, message_id, None, name, text
         )
@@ -64,6 +58,9 @@ class Journal:
     def add_own_reaction(self, chat_id: int, message_id: int, emoji: str) -> None:
         """Telegram never tells a bot about its own reactions."""
         self.add_reaction(chat_id, message_id, (None, None), emoji)
+
+    def text_of(self, chat_id: int, message_id: int) -> str | None:
+        return self._message(chat_id, message_id)[0]
 
     def edit(self, message: Inbound) -> None:
         self._db.write(
@@ -117,7 +114,7 @@ class Journal:
         return newest, [_to_context(row[1:]) for row in rows]
 
     def ids_after(self, chat_id: int, message_id: int) -> set[int]:
-        """Ids of the chat's messages newer than one: none of them is hers."""
+        """Ids of the chat's messages newer than one: none is an answer in words."""
         rows = self._db.rows(
             "SELECT message_id FROM messages WHERE chat_id = ? AND message_id > ?",
             chat_id,
@@ -138,6 +135,16 @@ class Journal:
 
     def groups(self) -> dict[int, str]:
         return dict.fromkeys(self._configured, "") | self.enabled_groups()
+
+    def _message(self, chat_id: int, message_id: int) -> tuple[str | None, str | None]:
+        """Text and sender, when the message is known."""
+        rows = self._db.rows(
+            "SELECT text, sender_name FROM messages "
+            "WHERE chat_id = ? AND message_id = ?",
+            chat_id,
+            message_id,
+        )
+        return rows[0] if rows else (None, None)
 
     def _select(
         self, chat_id: int, limit: int, roles: tuple[str, ...]

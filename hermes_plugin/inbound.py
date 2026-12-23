@@ -141,7 +141,8 @@ def from_event(event: Any, bot: BotIdentity) -> Inbound | None:
         return None
     kind = event.message_type.value
     original = getattr(raw, "text", None) or getattr(raw, "caption", None) or ""
-    text = (event.text if kind == "text" else original) or original
+    # Hermes puts what it sees on a sticker into the text of the event.
+    text = (event.text if kind in ("text", "sticker") else original) or original
     own, other = _mentions(raw, original, bot)
     name = source.user_name or str(sender_id)
     return Inbound(

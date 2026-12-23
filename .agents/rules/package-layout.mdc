@@ -16,12 +16,12 @@ boundary): `.agents/rules/python-clean-code.mdc`.
 | Hook registration, composition root | `hermes_plugin/__init__.py`, `app.py` |
 | What the plugin sets in Hermes, profile scope | `bootstrap.py`, `scope.py` |
 | Settings and YAML loaders | `config/` |
-| Incoming messages, journal, photos, database | `inbound.py`, `journal.py`, `photos.py`, `db.py` |
+| Incoming messages, journal, photos, database | `inbound.py`, `heard.py`, `journal.py`, `photos.py`, `db.py` |
 | Reply or stay silent | `gate.py`, `gate_parts.py`, `decision/` |
 | Character and turn context | `prompt/` |
 | Who may use which tool | `policy.py` |
 | Her own tools | `tools.py`, `tool_schemas.py` |
-| Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `answers.py`, `files.py`, `text_format.py`, `humor/` |
+| Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `gestures.py`, `answers.py`, `files.py`, `text_format.py`, `humor/` |
 | People and learning | `people/` |
 | Scheduled posts | `schedule/` |
 | WireGuard on demand | `vpn/` |

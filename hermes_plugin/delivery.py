@@ -16,7 +16,7 @@ from typing import Any
 from . import chips
 from .answers import Answers
 from .files import for_guest, without_paths
-from .humor.stickers import Stickers
+from .gestures import Gestures
 from .inbound import Inbound
 from .journal import Journal
 from .photos import Album
@@ -33,25 +33,7 @@ _SENDING_SECONDS = 20.0
 _SEND_TIMEOUT = 6.0
 _PHOTO_TIMEOUT = 12.0
 _PAUSE_SECONDS = 0.9
-_STICKER_DELAY = 1.5
-_SAVED = "✍"
 _NO_PHOTO = "The picture did not go through."
-
-
-async def react(
-    event: Any, message: Inbound, emoji: str | None, journal: Journal
-) -> None:
-    """Her emoji on a message she chose not to answer in words."""
-    if not emoji or not message.message_id:
-        return
-    try:
-        await event.raw_message.get_bot().set_message_reaction(
-            chat_id=message.chat_id, message_id=message.message_id, reaction=emoji
-        )
-    except Exception:
-        logger.warning("reaction was not sent", exc_info=True)
-        return
-    journal.add_own_reaction(message.chat_id, message.message_id, emoji)
 
 
 def _busy_text(message: Inbound, line: str | None) -> str:
@@ -70,12 +52,12 @@ def _quote(turn: Turn) -> None:
 
 class Delivery:
     def __init__(
-        self, journal: Journal, stickers: Stickers, album: Album, answers: Answers
+        self, journal: Journal, gestures: Gestures, album: Album, answers: Answers
     ) -> None:
         self._journal = journal
         self._answers = answers
         self._album = album
-        self._stickers = stickers
+        self._gestures = gestures
 
     def deliver(self, turn: Turn | None, raw: str, session_id: str) -> str:
         """Runs on the agent's thread; the sends run on the gateway loop."""
@@ -84,19 +66,19 @@ class Delivery:
             return reply.text or raw
         _quote(turn)
         chat_id = turn.message.chat_id
-        index = self._stickers.pick(reply.sticker)
-        emoji = reply.reaction
-        self._side_effects(turn, emoji, index)
+        sticker = self._gestures.make(turn, reply)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO
         if not reply.blocks:
+            # A sticker alone is not silence, and her history must tell them apart.
+            self._answers.add(session_id, SILENT, sticker or SILENT)
             return SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
         whole = "\n\n".join(blocks)
         self._journal.add_own(chat_id, without_paths(whole))
         last = self._send_blocks(turn, blocks)
-        self._answers.add(session_id, last, whole)
+        self._answers.add(session_id, last, f"{whole}\n{sticker}")
         known = partial(self._journal.ids_after, chat_id)
         chips.attach(turn, last, reply.chips, known)
         return last
@@ -119,11 +101,6 @@ class Delivery:
             return None
         self._journal.add_own(message.chat_id, without_paths(text))
         return text
-
-    def mark_saved(self, turn: Turn | None) -> None:
-        """Her memory or skills changed: a reaction, never over her own one."""
-        if turn is not None and not turn.reacted:
-            self._side_effects(turn, _SAVED, None)
 
     def _send_photo(self, turn: Turn, number: int) -> bool:
         """Before the text, so that "here it is" is never said about nothing."""
@@ -174,27 +151,3 @@ class Delivery:
             future.cancel()
             logger.warning("chat block was not sent", exc_info=True)
             return False
-
-    def _side_effects(self, turn: Turn, emoji: str | None, index: int | None) -> None:
-        if emoji:
-            turn.reacted = True
-        if emoji or index is not None:
-            asyncio.run_coroutine_threadsafe(self._react(turn, emoji, index), turn.loop)
-
-    async def _react(self, turn: Turn, emoji: str | None, index: int | None) -> None:
-        bot, message = turn.event.raw_message.get_bot(), turn.message
-        try:
-            if emoji and message.message_id:
-                await self._put_reaction(bot, message, emoji)
-            if index is not None:
-                await asyncio.sleep(_STICKER_DELAY)
-                await self._stickers.send(bot, message.chat_id, index)
-        except Exception:
-            logger.warning("reaction or sticker was not sent", exc_info=True)
-
-    async def _put_reaction(self, bot: Any, message: Inbound, emoji: str) -> None:
-        await bot.set_message_reaction(
-            chat_id=message.chat_id, message_id=message.message_id, reaction=emoji
-        )
-        if emoji != _SAVED:
-            self._journal.add_own_reaction(message.chat_id, message.message_id, emoji)

@@ -48,6 +48,8 @@ _QUIET: dict[str, Any] = {
     # She is one person in a group. A session per member split her in parallel
     # copies that did not know each other's work and took it for somebody else's.
     "group_sessions_per_user": False,
+    # Hermes' own form with numbered options and a "skip" line. She asks in words.
+    "agent.disabled_toolsets": ["clarify"],
     # Hermes shows only the first and last 500 characters of a longer block, and the
     # chat log, the people and the pictures of a turn are in the middle of ours.
     "hooks.output_spill.max_chars": 60_000,

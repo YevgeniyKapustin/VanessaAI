@@ -59,6 +59,17 @@ def addressed(message: Inbound) -> bool:
     return message.private or message.mentions_bot or message.reply_to_bot
 
 
+def answers_other(message: Inbound) -> str | None:
+    """Whom the message answers, when it is neither her nor its own sender.
+
+    Only with the quoted text: in a forum every message "answers" the topic.
+    """
+    own = message.reply_to_sender_id == message.sender_id
+    if addressed(message) or own or not message.reply_to_text:
+        return None
+    return " ".join((message.reply_to_sender_name or "").split()) or None
+
+
 def _int(value: Any) -> int | None:
     try:
         return int(value)

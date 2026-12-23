@@ -11,7 +11,7 @@ from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..diary import Diary
 from ..doing import on_her_own
-from ..inbound import Inbound, addressed
+from ..inbound import Inbound, addressed, answers_other
 from ..journal import Journal
 from ..people import Archive, Person, origin
 from ..photos import Album
@@ -90,9 +90,11 @@ class TurnContext:
             message.reply_to_sender_id,
         )
         sender = _who(message.sender_name, message.sender_id, default="?")
+        other = answers_other(message)
         to_you = "yes" if addressed(message) else "no"
+        to = f'to="{escape(other)}"' if other else f'to_you="{to_you}"'
         return (
-            f'<current_message {sender} to_you="{to_you}" '
+            f"<current_message {sender} {to} "
             f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
         )
 

@@ -13,10 +13,11 @@ import logging
 import re
 from dataclasses import dataclass
 from functools import cache
+from html import escape
 from pathlib import Path
 from typing import Any
 
-from ..inbound import Inbound
+from ..inbound import Inbound, answers_other
 from ..prompt import TurnContext, identity
 from ..reply import REACTIONS
 from .alarm import Alarm
@@ -30,6 +31,12 @@ _PROMPT = Path(__file__).parent.parent / "prompt" / "look.md"
 _ASK = (
     "\n\nYour decision about <current_message>: PASS, REACT <emoji>, SPEAK or "
     "SAY <line>."
+)
+# The model takes any "you" as itself, whoever is quoted above. Measured: only the
+# name here together with the same name in `to` helps, and quotes around it spoil it.
+_TO_OTHER = (
+    '\n\n<current_message> is written to {other}: "you" in it is {other}, '
+    "unless it calls you by name."
 )
 # She is in the middle of a long turn: the chat waits for its end otherwise.
 _BUSY = (
@@ -65,6 +72,12 @@ _FAILED = Glance(speak=False, reason="look_failed")
 def _rules() -> str:
     text = _PROMPT.read_text(encoding="utf-8").strip()
     return text.replace("{reactions}", " ".join(sorted(REACTIONS)))
+
+
+def _to_whom(message: Inbound) -> str:
+    """Says who "you" is when the message answers somebody else."""
+    other = answers_other(message)
+    return _TO_OTHER.format(other=escape(other)) if other else ""
 
 
 def _glance(answer: str, *, busy: bool = False) -> Glance:
@@ -117,7 +130,7 @@ class Look:
     async def glance(self, message: Inbound, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
         system = f"{identity('', chat=False)}\n\n{_rules()}"
-        content = self._context.glance(message)
+        content = self._context.glance(message) + _to_whom(message)
         if work:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
         else:

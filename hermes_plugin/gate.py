@@ -6,7 +6,8 @@ an hourly fuse against two bots answering each other forever.
 
 The rest is hers. Every group message first gets her quick look
 (``decision/look.py``), a tag or a reply to her too: a tag is not always
-a call. She speaks, reacts or lets it pass.
+a call. She speaks, reacts or lets it pass. In the chats the owner picked
+she looks only at the messages that call her (``decision/call.py``).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 
 from .config.owners import is_owner
 from .core.session.channel_keys import dialogue_session_key
+from .decision.call import is_passed_by
 from .decision.look import Look
 from .gate_parts import build_parts
 from .inbound import Inbound
@@ -73,6 +75,8 @@ class Gate:
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
+        if is_passed_by(message):
+            return Verdict(reply=False, reason="not_called")
         glance = await self._look.glance(message, work)
         return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
 

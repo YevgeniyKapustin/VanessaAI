@@ -30,6 +30,9 @@ class Settings:
     owner_ids: frozenset[int] = frozenset()
     owner_names: tuple[str, ...] = ()
     proxy_chat_ids: frozenset[int] = frozenset()
+    # Chats she reads only when called, and what calls her besides `name`.
+    on_call_chats: frozenset[int] = frozenset()
+    call_names: tuple[str, ...] = ()
     guest_tools: frozenset[str] = OWN_GUEST_TOOLS.union(DEFAULT_GUEST_TOOLS)
     proxy_tools: frozenset[str] = frozenset()
 
@@ -101,6 +104,8 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.owner_ids = owners or ids(_allowlist())
     settings.owner_names = tuple(_items(get_config("owner_names", [])))
     settings.proxy_chat_ids = ids(get_config("proxy_chat_ids", []))
+    settings.on_call_chats = ids(get_config("on_call_chats", []))
+    settings.call_names = tuple(_items(get_config("call_names", [])))
     settings.guest_tools = OWN_GUEST_TOOLS.union(
         _items(get_config("guest_tools", list(DEFAULT_GUEST_TOOLS)))
     )

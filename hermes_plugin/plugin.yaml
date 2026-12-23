@@ -37,6 +37,14 @@ config_schema:
     type: list
     default: []
     description: Chats where she answers agents on the owner's behalf.
+  on_call_chats:
+    type: list
+    default: []
+    description: Chats she reads only when called by her name, a tag or a reply to her. The rest goes to her journal and costs no model call.
+  call_names:
+    type: list
+    default: []
+    description: 'What else calls her there besides `name`: other spellings, endings. Masks allowed, e.g. ванесс*.'
   guest_tools:
     type: list
     default: [web_search, web_extract, vision_analyze]

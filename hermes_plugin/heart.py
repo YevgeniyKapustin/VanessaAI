@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+from .arrival import hold_early
 from .bootstrap import open_groups
 from .inbound import bot_label
 from .journal import Journal
@@ -51,6 +52,7 @@ class Heart:
         self._adapter = adapter
         logger.info("loaded %s", _version())
         self._open_groups()
+        hold_early(application, adapter)
         from telegram.ext import MessageReactionHandler
 
         self._outbox.connect(application.bot, adapter)

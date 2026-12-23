@@ -24,6 +24,7 @@ def register(ctx: Any) -> None:
     from .chips import register as register_chips
     from .config.settings import configure
     from .db import Database
+    from .decision.alarm import Alarm
     from .decision.look import Look
     from .decision.onward import Onward
     from .diary import Diary
@@ -62,7 +63,7 @@ def register(ctx: Any) -> None:
 
     diary = Diary(zone)
     context = TurnContext(journal, Talk(db, journal), archive, zone, album, diary)
-    gate = Gate(journal, archive, Look(ctx.llm, context))
+    gate = Gate(journal, archive, Look(ctx.llm, context, Alarm(outbox.post, owner)))
     lease = build_lease(db)
     tools = Tools(turns, journal, archive, posts, outbox, diary, lease)
     tools.register(ctx)

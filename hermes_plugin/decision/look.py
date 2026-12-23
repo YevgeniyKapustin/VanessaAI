@@ -19,6 +19,7 @@ from typing import Any
 from ..inbound import Inbound
 from ..prompt import TurnContext, identity
 from ..reply import REACTIONS
+from .alarm import Alarm
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,8 @@ class Glance:
 
 
 _PASS = Glance(speak=False, reason="look_pass")
+# Not her choice: the model did not answer.
+_FAILED = Glance(speak=False, reason="look_failed")
 
 
 @cache
@@ -106,9 +109,10 @@ def _said(line: str) -> Glance:
 
 
 class Look:
-    def __init__(self, llm: Any, context: TurnContext) -> None:
+    def __init__(self, llm: Any, context: TurnContext, alarm: Alarm) -> None:
         self._llm = llm
         self._context = context
+        self._alarm = alarm
 
     async def glance(self, message: Inbound, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
@@ -126,9 +130,11 @@ class Look:
             result = await self._llm.acomplete(
                 messages, timeout=_TIMEOUT, purpose="look"
             )
-        except Exception:
+        except Exception as error:
             logger.warning("look failed, letting the message pass", exc_info=True)
-            return _PASS
+            await self._alarm.failed(error)
+            return _FAILED
+        self._alarm.worked()
         answer = (result.text or "").strip()
         glance = _glance(answer, busy=bool(work))
         logger.info("look %s: %s", message.message_id, answer[:160])

@@ -85,7 +85,7 @@ def _glance(answer: str, *, busy: bool = False) -> Glance:
     found = _DECISION.match(answer)
     word, rest = (found[1].upper(), found[2]) if found else ("", answer)
     if word == "SAY":
-        return _said(" ".join(rest.split()))
+        return _said(rest)
     if answer and not word:
         return _wrote(rest, busy=busy)
     return _decided(word, rest)
@@ -102,7 +102,7 @@ def _decided(word: str, rest: str) -> Glance:
 def _wrote(line: str, *, busy: bool) -> Glance:
     """In the middle of her work anything but a decision is a line to say."""
     if busy:
-        return _said(" ".join(line.split()))
+        return _said(line)
     # She wrote the reply itself instead of a decision: she wants to speak.
     return Glance(speak=True, reason="look_wrote")
 
@@ -115,7 +115,9 @@ def _reaction(words: list[str]) -> Glance:
 
 
 def _said(line: str) -> Glance:
-    line = line.strip(' "«»—-')
+    """Extra spaces go, her line breaks stay."""
+    parts = [" ".join(part.split()) for part in line.splitlines()]
+    line = "\n".join(filter(None, parts)).strip(' "«»—-')
     if not line:
         return _PASS
     return Glance(speak=True, reason="look_said", line=line)

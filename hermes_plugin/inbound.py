@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 _PLACEHOLDERS = {
@@ -40,6 +41,8 @@ class Inbound:
     reply_to_sender_id: int | None = None
     reply_to_sender_name: str | None = None
     reply_to_text: str | None = None
+    # A turn may take it up long after: a photo waits for the end of her work.
+    sent_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,5 +158,6 @@ def from_event(event: Any, bot: BotIdentity) -> Inbound | None:
         bare_media=not text.strip() and kind in _PLACEHOLDERS,
         mentions_bot=own,
         mentions_other_user=other,
+        sent_at=event.timestamp,
         **_reply_fields(raw, bot),
     )

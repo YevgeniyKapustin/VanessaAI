@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import tzinfo
+from datetime import datetime, tzinfo
 from html import escape
 
 from ..config.settings import settings
@@ -20,6 +20,10 @@ def who(name: str | None, sender_id: int | None, *, default: str) -> str:
     """Name and id: a name can be shared or changed, the id is the person."""
     shown = f'sender="{escape(name or default)}"'
     return f'{shown} sender_id="{sender_id}"' if sender_id else shown
+
+
+def stamp(moment: datetime | None, zone: tzinfo) -> str:
+    return f"{moment.astimezone(zone):%d.%m %H:%M}" if moment else ""
 
 
 def quote(name: str | None, text: str | None, sender_id: int | None = None) -> str:
@@ -41,11 +45,6 @@ def _sender_type(message: ContextMessage) -> str:
 
 
 def line(message: ContextMessage, zone: tzinfo) -> str:
-    when = (
-        f"{message.created_at.astimezone(zone):%d.%m %H:%M}"
-        if message.created_at
-        else ""
-    )
     sender = who(message.sender_name, message.sender_telegram_id, default=settings.name)
     replied = quote(
         message.reply_to_sender_name,
@@ -56,5 +55,5 @@ def line(message: ContextMessage, zone: tzinfo) -> str:
     tag = "reaction" if message.role == "reaction" else "msg"
     return (
         f'<{tag} {sender} sender_type="{_sender_type(message)}" '
-        f'time="{when}">{replied}{body}</{tag}>'
+        f'time="{stamp(message.created_at, zone)}">{replied}{body}</{tag}>'
     )

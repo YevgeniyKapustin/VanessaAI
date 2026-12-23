@@ -20,6 +20,7 @@ from ..proxy import is_proxy_question
 from .elsewhere import elsewhere
 from .lines import clean as _clean
 from .lines import quote as _quote
+from .lines import stamp
 from .lines import who as _who
 from .notes import FOLLOW_UP, PROXY, SEVERAL
 from .talk import Talk, shown
@@ -95,6 +96,7 @@ class TurnContext:
         to = f'to="{escape(other)}"' if other else f'to_you="{to_you}"'
         return (
             f"<current_message {sender} {to} "
+            f'time="{stamp(message.sent_at, self._zone)}" '
             f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
         )
 

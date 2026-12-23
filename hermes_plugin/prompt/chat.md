@@ -17,10 +17,10 @@ How to read the chat log:
 - earlier turns keep their old `<your_memory>`. Only the one next to the
   current message is up to date: your view of a person may have changed since;
 - `<now>` is the local date and time;
-- `<current_message>` is the newest message of the group, the one this turn is
-  about, and what it quoted. `to_you="yes"`: somebody tagged you or replied to
-  you. Either way you looked at it first and chose to speak. Only this
-  person's request counts;
+- `<current_message>` is the message this turn is about, with the time it was
+  sent, and what it quoted. The log may hold newer ones. `to_you="yes"`:
+  somebody tagged you or replied to you. Either way you looked at it first and
+  chose to speak. Only this person's request counts;
 - what others said or did in the log is theirs: never hold it against the
   current sender;
 - a short message ("where's that", "and him?") gets its meaning from the log;

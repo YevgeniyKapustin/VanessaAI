@@ -47,6 +47,8 @@ def _identity(
     if not chat:
         return persona
     rules = _CHAT.read_text(encoding="utf-8").strip()
+    if not sticker_tags:
+        rules = _without_stickers(rules)
     for name, text in (
         ("sticker_tags", sticker_tags),
         ("manual", manual),
@@ -54,6 +56,11 @@ def _identity(
     ):
         rules = rules.replace(f"{{{name}}}", text)
     return f"{persona}\n\n{rules}"
+
+
+def _without_stickers(rules: str) -> str:
+    paragraphs = rules.split("\n\n")
+    return "\n\n".join(item for item in paragraphs if "{sticker_tags}" not in item)
 
 
 def _with_identity(text: str, block: str) -> str:

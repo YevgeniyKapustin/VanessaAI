@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from ..config.content import load_yaml
+from ..config.settings import settings
 
 logger = logging.getLogger(__name__)
 
@@ -19,12 +20,17 @@ class Stickers:
         self._files: list[str] = []
 
     def tags(self) -> str:
+        """Empty when the bot has no stickers: then it never hears of them."""
+        if not settings.stickers:
+            return ""
         return "; ".join(
             f"{tag} ({item['description']})" for tag, item in self._catalog.items()
         )
 
     def pick(self, tag: str | None) -> str | None:
         """The sticker of the pack she chose, or None."""
+        if not settings.stickers:
+            return None
         name = (tag or "").lower()
         name = self._aliases.get(name, name)
         return name if name in self._catalog else None

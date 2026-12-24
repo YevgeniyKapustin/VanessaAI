@@ -51,6 +51,7 @@ class Settings:
     memory: bool = True  # notes and portraits of people
     free_time: bool = True
     other_chats: bool = True  # what she said elsewhere lately
+    stickers: bool = True  # her own pack, with her face
 
     session_window_size: int = 20
 
@@ -66,7 +67,7 @@ _TEXT_KEYS = (
     "vpn_profile",
 )
 _ALLOWED = "TELEGRAM_ALLOWED_USERS"
-_TRAITS = ("reflection", "memory", "free_time", "other_chats")
+_TRAITS = ("reflection", "memory", "free_time", "other_chats", "stickers")
 
 settings = Settings()
 

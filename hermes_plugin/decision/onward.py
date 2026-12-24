@@ -134,6 +134,7 @@ class Onward:
             return
         whole = self._answers.whole(session_id, answer)
         end = _End(turn, job, whole, alone, _still_running(session_id))
+        job.looked_back = True
         asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
 
     def _count_alone(self, chat_id: int) -> int:
@@ -149,8 +150,10 @@ class Onward:
             # A newer turn has its own look back at its end.
             if left is None or self._work.latest() is not end.job:
                 return
+            # Kept before the turn begins: an older one may wait in front of it.
+            end.job.onward = _MESSAGE.format(left=left)
             sent = self._ctx.inject_message(
-                _MESSAGE.format(left=left), origin=turn.event.source.to_dict()
+                end.job.onward, origin=turn.event.source.to_dict()
             )
         except Exception:
             logger.warning("look back failed", exc_info=True)

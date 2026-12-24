@@ -23,7 +23,7 @@ from .prompt import TurnContext, apply_identity, identity, with_rules, without_i
 from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .scope import adapter_for
-from .turns import SUBAGENT, TELEGRAM, Turn, Turns, is_background_result
+from .turns import SUBAGENT, TELEGRAM, Turn, Turns, going_on, is_background_result
 from .typing_hold import held
 from .vpn import Lease
 from .work import Work, noted
@@ -112,6 +112,10 @@ class Vanessa:
         """``pre_llm_call``: the talk she did not answer, people, the time."""
         if platform != TELEGRAM:
             return None
+        if self._work.is_late(going_on()):
+            # It would answer what was written meanwhile, and so would its own turn.
+            logger.info("the work is done already, no turn to go on")
+            return {"action": "block", "message": SILENT}
         self._turns.bind_sender(session_id, sender_id)
         messages = [turn.message for turn in self._turns.waiting()]
         self._work.begin(messages)

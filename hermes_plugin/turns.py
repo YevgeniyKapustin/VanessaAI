@@ -165,9 +165,15 @@ def nobody_wrote() -> bool:
     return bool(getattr(_running_event(), "internal", False))
 
 
+def going_on() -> str:
+    """What she started this turn with, to finish her work; empty in any other."""
+    text = (_running_event().text or "") if nobody_wrote() else ""
+    return text if GO_ON in text else ""
+
+
 def is_background_result() -> bool:
     """Work she handed over reports back; nobody wrote to her."""
-    return nobody_wrote() and GO_ON not in (_running_event().text or "")
+    return nobody_wrote() and not going_on()
 
 
 def _number(value: str | None) -> int | None:

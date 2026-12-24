@@ -28,6 +28,9 @@ class Job:
     asked: str
     started: float = field(default_factory=time.monotonic)
     steps: deque[str] = field(default_factory=lambda: deque(maxlen=_STEPS))
+    # Her look back at its end (`decision/onward.py`) and the turn it started.
+    looked_back: bool = False
+    onward: str = ""
 
 
 def _jobs() -> OrderedDict[str, Job]:
@@ -94,6 +97,17 @@ class Work:
     def latest(self) -> Job | None:
         """Her last turn in the calling chat, running or just ended."""
         return self._jobs.get(get_session_env("HERMES_SESSION_KEY"))
+
+    def is_late(self, onward: str) -> bool:
+        """A turn to go on with older work waited behind another turn of hers.
+
+        That one saw the same talk and had its own look back. ``onward``: what the
+        turn began with, empty when it is not such a turn.
+        """
+        job = self.latest()
+        if not onward or job is None or not job.looked_back:
+            return False
+        return not job.onward or job.onward not in onward
 
     def busy(self, gateway: Any, source: Any) -> str | None:
         """A note on her running turn in this chat; None when she is free."""

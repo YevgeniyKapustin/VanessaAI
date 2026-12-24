@@ -40,7 +40,7 @@ config_schema:
   on_call_chats:
     type: list
     default: []
-    description: Chats she reads only when called by her name, a tag or a reply to her. The rest goes to her journal and costs no model call.
+    description: Chats she reads only when called by her name, a tag or a reply to her, and for 4 messages after her own words. The rest goes to her journal and costs no model call.
   call_names:
     type: list
     default: []

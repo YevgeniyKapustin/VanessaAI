@@ -1,7 +1,9 @@
 """Chats she reads only when somebody calls her there, picked by the owner.
 
-Her model does not see the other messages when they come. They are in her
-journal all the same, so once called she reads the talk around the call.
+After her own words she stays in the talk for a few messages more: people
+answer her without a call. Her model does not see the other messages when
+they come. They are in her journal all the same, so once called she reads
+the talk around the call.
 """
 
 from __future__ import annotations
@@ -11,12 +13,23 @@ from fnmatch import fnmatchcase
 
 from ..config.settings import settings
 from ..inbound import Inbound, addressed
+from ..journal import Journal
 
 _WORD = re.compile(r"\w+")
+# How many messages after her last words she still looks at.
+_AFTER_HER = 4
 
 
-def is_passed_by(message: Inbound) -> bool:
-    return message.chat_id in settings.on_call_chats and not _calls(message)
+def is_passed_by(message: Inbound, journal: Journal) -> bool:
+    """The message is in the journal already."""
+    if message.chat_id not in settings.on_call_chats:
+        return False
+    return not (_calls(message) or _after_her(message.chat_id, journal))
+
+
+def _after_her(chat_id: int, journal: Journal) -> bool:
+    talk = journal.talk(chat_id, _AFTER_HER + 1)
+    return any(said.role == "assistant" for said in talk)
 
 
 def _calls(message: Inbound) -> bool:

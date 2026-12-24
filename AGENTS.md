@@ -35,8 +35,8 @@ your own on top of it without the owner's agreement.
   a call (owner's decisions, 2026-12-19). Do not bring back reply
   rules or a separate classifier without the owner's agreement. The one
   exception is the owner's: in `on_call_chats` only a message with her
-  name, a tag or a reply to her gets the look (`decision/call.py`,
-  2026-12-24).
+  name, a tag or a reply to her and the 4 messages after her own words get
+  the look (`decision/call.py`, 2026-12-24).
 - A turn ends with her words and nothing runs after it. `decision/onward.py`
   looks back after an answer and starts the next turn when work is left.
 - A turn reads all the talk since her last one (`prompt/talk.py`), a quick look

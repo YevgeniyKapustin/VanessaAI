@@ -7,7 +7,8 @@ an hourly fuse against two bots answering each other forever.
 The rest is hers. Every group message first gets her quick look
 (``decision/look.py``), a tag or a reply to her too: a tag is not always
 a call. She speaks, reacts or lets it pass. In the chats the owner picked
-she looks only at the messages that call her (``decision/call.py``).
+she looks only at the messages that call her and at the few after her own
+words (``decision/call.py``).
 """
 
 from __future__ import annotations
@@ -75,7 +76,7 @@ class Gate:
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
-        if is_passed_by(message):
+        if is_passed_by(message, self._journal):
             return Verdict(reply=False, reason="not_called")
         glance = await self._look.glance(message, work)
         return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)

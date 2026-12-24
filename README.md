@@ -55,9 +55,9 @@ worth knowing:
   pictures by default. `"*"` means everything, including commands on the
   host, for anyone in the group. Think twice.
 - `on_call_chats`: IDs of the groups where she does not follow every
-  message, only those with her name, a tag or a reply to her. Put other
-  spellings of the name into `call_names`, e.g. `ванесс*`. Needs a
-  gateway restart.
+  message, only those with her name, a tag or a reply to her and the 4
+  messages after her own words. Put other spellings of the name into
+  `call_names`, e.g. `ванесс*`. Needs a gateway restart.
 - `work_rules`: a file with rules for work tasks. It stays on your
   machine, not in this repository.
 - `vpn_profile`: a WireGuard profile she raises only for the tools that

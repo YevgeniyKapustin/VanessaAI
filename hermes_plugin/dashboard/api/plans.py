@@ -18,7 +18,10 @@ SELECT i.kind, i.sent_at, COALESCE(m.text, '') AS text,
            SELECT 1 FROM messages r WHERE r.chat_id = i.chat_id
            AND r.role IN ('user', 'reaction')
            AND r.created_at BETWEEN i.sent_at AND i.sent_at + ?
-           AND (r.reply_to_message_id = i.message_id OR r.sender_id = i.user_id)
+           AND (r.sender_id IN (i.user_id, i.chat_id) OR r.reply_to_message_id IN (
+               SELECT own.message_id FROM messages own WHERE own.chat_id = i.chat_id
+               AND own.role = 'assistant' AND own.message_id >= i.message_id
+               AND own.created_at <= i.sent_at))
        ) THEN 1 WHEN i.sent_at < strftime('%s', 'now') - ? THEN 0 END AS landed
 FROM initiatives i
 LEFT JOIN messages m ON m.chat_id = i.chat_id AND m.message_id = i.message_id

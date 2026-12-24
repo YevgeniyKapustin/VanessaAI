@@ -73,15 +73,24 @@ class InitiativeLog:
     def _landed(
         self, chat_id: int, message_id: int, user_id: int | None, sent_at: float
     ) -> bool:
-        """A reply or a reaction to it, or a word from the one she asked."""
+        """A reply or a reaction to it, or a word from the one she wrote to.
+
+        In a private chat that is its person: the chat id is their id. Her
+        paragraphs go out as messages of their own, and ``message_id`` is the first.
+        """
         rows = self._db.rows(
             "SELECT 1 FROM messages WHERE chat_id = ? AND created_at BETWEEN ? AND ? "
             "AND role IN ('user', 'reaction') "
-            "AND (reply_to_message_id = ? OR sender_id = ?) LIMIT 1",
+            "AND (sender_id IN (?, ?) OR reply_to_message_id IN ("
+            "SELECT message_id FROM messages WHERE chat_id = ? "
+            "AND role = 'assistant' AND message_id >= ? AND created_at <= ?)) LIMIT 1",
             chat_id,
             sent_at,
             sent_at + _NOTICE,
+            user_id,
+            chat_id,
+            chat_id,
             message_id,
-            user_id if user_id is not None else 0,
+            sent_at,
         )
         return bool(rows)

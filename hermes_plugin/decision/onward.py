@@ -9,6 +9,9 @@ Hermes' ``inject_message``; the person's report is already in the chat.
 The code only tells her how things stand (what still runs, how long nobody has
 written, what she waits for); whether to go on is always hers.
 
+A restart that waits for her to be free would come between the two and the work
+would be lost, so then her turn does not end before the look back does.
+
 Hermes lets a plugin start turns only with the owner's switch in the config,
 ``plugins.entries.vanessa.allow_gateway_injection``. Without it nothing here runs.
 """
@@ -18,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from concurrent.futures import wait
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -26,12 +30,15 @@ from typing import Any
 from ..answers import Answers
 from ..prompt import TurnContext
 from ..reply import SILENT
+from ..scope import is_restarting
 from ..turns import GO_ON, TELEGRAM, Turn, Turns, nobody_wrote
 from ..work import Job, Work
 
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = 30.0
+# Less than the 30 seconds Hermes gives a hook.
+_HOLD_SECONDS = 20.0
 _PROMPT = Path(__file__).parent.parent / "prompt" / "onward.md"
 # "Current" reads as written after her answer, as if it replied to it.
 _CURRENT = re.compile(r"(?<=<)(/?)current_message\b")
@@ -135,7 +142,9 @@ class Onward:
         whole = self._answers.whole(session_id, answer)
         end = _End(turn, job, whole, alone, _still_running(session_id))
         job.looked_back = True
-        asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
+        look = asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
+        if is_restarting(turn.adapter):
+            wait([look], timeout=_HOLD_SECONDS)
 
     def _count_alone(self, chat_id: int) -> int:
         alone = self._alone.get(chat_id, 0) + 1 if nobody_wrote() else 0

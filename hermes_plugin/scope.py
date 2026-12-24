@@ -34,6 +34,11 @@ def is_listed(adapter: Any) -> bool:
     return owner is None or owner(adapter, adapter.platform)[0]
 
 
+def is_restarting(adapter: Any) -> bool:
+    """A restart is asked for and comes as soon as no turn is running."""
+    return bool(getattr(adapter.gateway_runner, "_restart_requested", False))
+
+
 def settle_gates(adapter: Any) -> None:
     """Let Hermes read an edited config now, not at the next message.
 

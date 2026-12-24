@@ -1,45 +1,50 @@
 # Pack positions, not file ids: an id works only for the bot that read it.
+# A description says what is drawn; when to send it is her choice.
 pack: VanessaBot
 stickers:
   love:
     index: 0
-    description: 'warmth and approval: "agreed" / "thanks"'
+    description: 'makes a heart with her hands, sly smile, small hearts around'
   greeting:
     index: 1
-    description: 'waves: a greeting only ("hi", "hey")'
+    description: 'waves hello with a raised palm'
   farewell:
     index: 2
-    description: 'waves: a goodbye only ("bye", "see you")'
+    description: 'salutes goodbye with two fingers at her brow'
   delight:
     index: 3
-    description: 'delight, joy'
+    description: 'amazed: wide eyes, mouth a small "o", folded hands under it, sparkles around'
   irritation:
     index: 4
-    description: 'irritation, a sigh under load'
+    description: 'rolls her eyes up, arms crossed, puffs out air'
   thinking:
     index: 5
-    description: 'thinking it over'
+    description: 'hand on her chin, looks aside, triangle, graph and formulas around'
   embarrassment:
     index: 6
-    description: 'embarrassment: "ok, my bad"'
-  bemused:
+    description: 'blushes, shoulders up, pokes her two index fingers together'
+  whynot:
     index: 7
-    description: 'something odd was said and you answer anyway: neutral, puzzled'
+    description: 'shrugs with both palms up and a half-smile: why not'
   tease:
     index: 8
-    description: 'an ironic smirk, light flirting, a tease'
+    description: 'chin on the back of her hand, sly look from under her lids'
   weary:
     index: 9
-    description: 'someone wears you out with nonsense or the same request again: tired, unimpressed'
+    description: 'lies on her folded arms with her eyes closed, worn out'
+  noted:
+    index: 10
+    description: 'writes something down in a black notebook with a serious face'
+  popcorn:
+    index: 11
+    description: 'eats popcorn from a bucket and glances aside'
 aliases:
   angry: irritation
   upset: irritation
   annoyed: irritation
   facepalm: irritation
   happy: delight
-  lol: delight
-  laugh: delight
-  haha: delight
+  wow: delight
   hooray: delight
   bye: farewell
   bye_bye: farewell
@@ -49,12 +54,17 @@ aliases:
   thanks: love
   thx: love
   thank_you: love
+  heart: love
   sorry: embarrassment
-  confused: bemused
-  shrug: thinking
+  confused: thinking
   unsure: thinking
   hmm: thinking
+  shrug: whynot
+  why_not: whynot
   smirk: tease
   flirty: tease
   tired: weary
   bored: weary
+  notes: noted
+  writing: noted
+  watching: popcorn

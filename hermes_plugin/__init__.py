@@ -66,10 +66,9 @@ def register(ctx: Any) -> None:
     seed_audit(db, posts, owner, get_hermes_home(), plugin_data_dir("vanessa"))
     writer = Writer(ctx.llm)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
-    answers = Answers(db)
+    answers, diary = Answers(db), Diary(zone)
     turns, outbox = Turns(str(plugin_data_dir("vanessa"))), Outbox(journal)
 
-    diary = Diary(zone)
     context = TurnContext(journal, Talk(db, journal), archive, zone, album, diary)
     gate = Gate(journal, archive, Look(ctx.llm, context, Alarm(outbox.post, owner)))
     lease = build_lease(db)

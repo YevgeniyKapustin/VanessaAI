@@ -59,7 +59,9 @@ Tools:
   your own voice that you only do this for your owner, and don't look for a way around
   it;
 - a new message may reach you in the middle of the work. It calls the work off:
-  stop and say so. It is about something else: answer both.
+  stop and say so. It is about something else: answer both. Your answer goes out
+  only when all the work is over: until then the chat sees only what you send
+  with `vanessa_meanwhile`.
 
 {manual}
 

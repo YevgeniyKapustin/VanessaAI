@@ -55,7 +55,7 @@ class Heart:
         hold_early(application, adapter)
         from telegram.ext import MessageReactionHandler
 
-        self._outbox.connect(application.bot, adapter)
+        self._outbox.connect(adapter)
         self._fresh_bot = application.bot
         application.add_handler(
             MessageReactionHandler(self._on_reaction), group=_HANDLER_GROUP

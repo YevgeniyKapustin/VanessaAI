@@ -14,29 +14,35 @@ logger = logging.getLogger(__name__)
 class Outbox:
     def __init__(self, journal: Journal) -> None:
         self._journal = journal
-        self._bot: Any = None
         self._adapter: Any = None
 
-    def connect(self, bot: Any, adapter: Any) -> None:
-        """The live bot; Hermes builds a new one at every reconnect."""
-        self._bot, self._adapter = bot, adapter
+    def connect(self, adapter: Any) -> None:
+        """The live adapter of this bot."""
+        self._adapter = adapter
 
     def answering(self) -> bool:
         """A turn of hers is on in one of this bot's chats."""
         return bool(getattr(self._adapter, "_active_sessions", None))
 
     async def post(self, chat_id: int, text: str) -> int | None:
-        """The Telegram id of the sent message; None when it did not go."""
-        if self._bot is None:
+        """The Telegram id of the sent message; None when it did not go.
+
+        Through Hermes, as her answers go: it turns her markup into Telegram's.
+        """
+        if self._adapter is None:
             return None
         try:
-            sent = await self._bot.send_message(chat_id=chat_id, text=text)
+            sent = await self._adapter.send(str(chat_id), text)
         except Exception as exc:  # noqa: BLE001 - any Telegram refusal
             # The type only: Telegram errors may echo the message body.
             logger.warning("not sent: chat=%s error=%s", chat_id, type(exc).__name__)
             return None
-        self._journal.add_own(chat_id, text, sent.message_id)
-        return sent.message_id
+        if not sent.success or sent.message_id is None:
+            logger.warning("not sent: chat=%s error=%s", chat_id, sent.error_kind)
+            return None
+        message_id = int(sent.message_id)
+        self._journal.add_own(chat_id, text, message_id)
+        return message_id
 
     async def share(self, chat_id: int, text: str) -> int | None:
         """``post`` that also sends the files the text names, after its words.

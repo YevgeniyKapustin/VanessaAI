@@ -166,13 +166,14 @@ class Tools:
         if not full_access(message.sender_id):
             text = for_guest(text)
         name = None if message.private else message.sender_name
-        return {"sent": self._send(turn, message.chat_id, polish(text, name))}
+        return {"sent": self._send(turn, message.chat_id, polish(text, name)) is not None}
 
     def _on_post(self, turn: Turn, args: dict[str, Any]) -> Any:
         chat_id = int(args.get("chat_id") or 0)
         if chat_id not in self._journal.groups():
             raise ToolError("unknown chat, use an id from the list of your groups")
-        return {"sent": self._send(turn, chat_id, str(args.get("text") or ""))}
+        message_id = self._send(turn, chat_id, str(args.get("text") or ""))
+        return {"sent": message_id is not None, "message_id": message_id}
 
     def _on_ask_owner(self, turn: Turn, args: dict[str, Any]) -> Any:
         text, message = str(args.get("question") or "").strip(), turn.message
@@ -180,9 +181,10 @@ class Tools:
             title = self._journal.groups().get(message.chat_id) or "the agents' chat"
             text = f"A question from «{title}» by {message.sender_name}:\n{text}"
         owners = sorted(settings.owner_ids)
-        return {"sent": bool(owners) and self._send(turn, owners[0], text)}
+        return {"sent": bool(owners) and self._send(turn, owners[0], text) is not None}
 
-    def _send(self, turn: Turn, chat_id: int, text: str) -> bool:
+    def _send(self, turn: Turn, chat_id: int, text: str) -> int | None:
+        """The Telegram id of the sent message; None when it did not go."""
         if not text.strip():
             raise ToolError("text is empty")
         if missing := lost(text):
@@ -191,7 +193,7 @@ class Tools:
             self._outbox.share(chat_id, text.strip()), turn.loop
         )
         try:
-            return future.result(_SEND_TIMEOUT) is not None
+            return future.result(_SEND_TIMEOUT)
         except TimeoutError:
             future.cancel()
-            return False
+            return None

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from ..schedule import Post
+from ..visible import visible
 
 # The job fires on the next cron tick after this.
 _SOON = timedelta(minutes=1)
@@ -44,7 +45,7 @@ def start(post: Post) -> None:
     moment = datetime.now(UTC) + _SOON
     job = ensure_named_job(
         f"vanessa-task-{post.id}-{moment:%Y%m%d%H%M}",
-        prompt=post.text,
+        prompt=visible(post.text),
         schedule=moment.isoformat(timespec="seconds"),
         repeat=1,
         deliver=f"telegram:{post.chat_id}",

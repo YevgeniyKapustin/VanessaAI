@@ -16,6 +16,7 @@ from ..db import Database
 from ..free_time.chats import occupied, your_chats
 from ..journal import Journal
 from ..outbox import Outbox
+from ..visible import visible
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class Sleep:
         moment = datetime.now(UTC) + _SOON
         ensure_named_job(
             f"{_NAME}-{today}",
-            prompt=self._text.replace("{chats}", self._listing(since)),
+            prompt=visible(self._text.replace("{chats}", self._listing(since))),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",

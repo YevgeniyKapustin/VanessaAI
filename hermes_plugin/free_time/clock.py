@@ -17,6 +17,7 @@ from ..doing import still_running
 from ..journal import Journal
 from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere
+from ..visible import visible
 from .chats import FREE_TIME, occupied, your_chats
 from .next_time import NextTime
 from .plans import Plans
@@ -76,7 +77,7 @@ class FreeTime:
         )
         ensure_named_job(
             f"{FREE_TIME}-{moment:%Y%m%d%H%M}",
-            prompt=prompt.replace("{plans}", self._plans.take(now)),
+            prompt=visible(prompt.replace("{plans}", self._plans.take(now))),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",

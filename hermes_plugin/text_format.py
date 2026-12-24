@@ -6,9 +6,9 @@ from .core.code_fences import map_outside_fences as _map_outside_fences
 
 # A lone short word («ok», «hm») stays as she wrote it, in any language.
 _SHORT_WORD = re.compile(r"^(?:[^\W\d_]{1,3}|\.\.\.)$")
-# A link, a site or a file name keeps its first letter.
-_ADDRESS = r"(?:\w+://|[a-z0-9_/.-]*\.[a-z]{2,})"
-_SENTENCE_START = re.compile(rf"(^|[.!?…]\s+|\.{{3}}\s+)(?!{_ADDRESS})([^\W\d_])")
+# A Latin word keeps its case: `npm`, a link or a file name does not work or looks
+# wrong with a capital, and a bare command cannot be told from a sentence.
+_SENTENCE_START = re.compile(r"(^|[.!?…]\s+|\.{3}\s+)(?![a-zA-Z])([^\W\d_])")
 
 
 def capitalize_sentences(text: str) -> str:
@@ -28,7 +28,8 @@ def _capitalize_prose(text: str) -> str:
     return _SENTENCE_START.sub(repl, text)
 
 
-_TRAILING_PERIODS = re.compile(r"\.+$")
+# Not the last word of a command: `git add .`, `cd ..`.
+_TRAILING_PERIODS = re.compile(r"(?<![\s.])\.+$")
 
 _ADDRESS_SEPARATOR = r"(?:,|:|…|\.\.\.|—)"
 _ADDRESS_WRAP = r"[«„“\"'»”']?"

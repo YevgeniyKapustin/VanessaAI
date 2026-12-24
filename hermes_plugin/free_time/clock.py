@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..db import Database
 from ..doing import still_running
+from ..initiative import Situation
 from ..journal import Journal
 from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere
@@ -39,7 +40,7 @@ class FreeTime:
         unsaid: Unsaid,
         plans: Plans,
         next_time: NextTime,
-        zone: tzinfo,
+        situation: Situation,
     ) -> None:
         self._db = db
         self._journal = journal
@@ -47,7 +48,8 @@ class FreeTime:
         self._unsaid = unsaid
         self._plans = plans
         self._next_time = next_time
-        self._zone = zone
+        self._situation = situation
+        self._zone = situation.zone
         self._text = (
             Path(__file__).parent.parent / "prompt" / "free_time.md"
         ).read_text(encoding="utf-8")
@@ -67,7 +69,7 @@ class FreeTime:
 
         moment = datetime.now(UTC) + _SOON
         parts = (
-            self._listing(),
+            self._listing(now),
             still_running(),
             elsewhere(self._journal, 0, self._zone),
         )
@@ -85,9 +87,12 @@ class FreeTime:
         self._db.set_mark(_STARTED, int(now))
         logger.info("free time: begins")
 
-    def _listing(self) -> str:
-        lines = [
-            f"- {chat_id}: {about}"
-            for chat_id, about in your_chats(self._db, self._journal).items()
-        ]
+    def _listing(self, now: float) -> str:
+        lines = []
+        for chat_id, about in your_chats(self._db, self._journal).items():
+            lines.append(f"- {chat_id}: {about}")
+            lines += [
+                f"  - you wrote there on your own {own}"
+                for own in self._situation.own(chat_id, now)
+            ]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

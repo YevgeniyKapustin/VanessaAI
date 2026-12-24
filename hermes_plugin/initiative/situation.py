@@ -38,9 +38,12 @@ class Situation:
             self._last_message(chat_id, now),
             "What you wrote on your own lately, nobody asking:",
         ]
-        own = self._log.recent(chat_id, _OWN_SHOWN)
-        lines += [self._own(item, now) for item in own] or ["- nothing yet"]
+        lines += [f"- {line}" for line in self.own(chat_id, now)] or ["- nothing yet"]
         return "\n".join(lines)
+
+    def own(self, chat_id: int, now: float) -> list[str]:
+        """What she wrote there with nobody asking, and whether anybody cared."""
+        return [self._own(item, now) for item in self._log.recent(chat_id, _OWN_SHOWN)]
 
     def _last_message(self, chat_id: int, now: float) -> str:
         rows = self._db.rows(
@@ -56,5 +59,5 @@ class Situation:
 
     @staticmethod
     def _own(item: Said, now: float) -> str:
-        text = escape(item.text[:200], quote=False)
-        return f"- {_ago(now - item.sent_at)}: «{text}» ({_FATE[item.landed]})"
+        text = escape(" ".join(item.text.split())[:200], quote=False)
+        return f"{_ago(now - item.sent_at)}: «{text}» ({_FATE[item.landed]})"

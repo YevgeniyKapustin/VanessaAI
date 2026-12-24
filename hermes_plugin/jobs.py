@@ -30,15 +30,13 @@ from .vpn import Lease
 
 
 def _initiative(
-    db: Database,
     journal: Journal,
     outbox: Outbox,
     posts: Posts,
     writer: Writer,
-    zone: tzinfo,
+    log: InitiativeLog,
+    situation: Situation,
 ) -> Initiative:
-    log = InitiativeLog(db)
-    situation = Situation(db, log, zone)
     sources = (Planned(posts, journal, situation, writer.ask).offer,)
     return Initiative(journal, outbox, log, sources, posts.chats_due)
 
@@ -55,13 +53,15 @@ def build_heart(
     writer: Writer,
     zone: tzinfo,
 ) -> Heart:
-    initiative = _initiative(db, journal, outbox, posts, writer, zone)
-    unsaid, plans = Unsaid(db, outbox, InitiativeLog(db)), Plans(db, zone)
+    log = InitiativeLog(db)
+    situation = Situation(db, log, zone)
+    initiative = _initiative(journal, outbox, posts, writer, log, situation)
+    unsaid, plans = Unsaid(db, outbox, log), Plans(db, zone)
     jobs: list[Job] = [album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
         next_time = NextTime(plans, writer.ask, zone)
-        free_time = FreeTime(db, journal, outbox, unsaid, plans, next_time, zone)
+        free_time = FreeTime(db, journal, outbox, unsaid, plans, next_time, situation)
         jobs.append(free_time.tick)
     if settings.reflection:
         SleepTools(db, journal, archive, zone).register(ctx)

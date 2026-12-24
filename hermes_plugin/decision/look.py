@@ -38,12 +38,11 @@ _TO_OTHER = (
     '\n\n<current_message> is written to {other}: "you" in it is {other}, '
     "unless it calls you by name."
 )
-# She is in the middle of a long turn: the chat waits for its end otherwise.
+# In the middle of a long turn the look does not know what her work has come to, and
+# a line of its own was made up one time in three. The turn itself answers.
 _BUSY = (
-    "\n\nYou are busy with <your_work>; it reaches the chat only when done. "
-    "Your decision about <current_message>: PASS, REACT <emoji>, "
-    "SPEAK to take it into the work, or SAY <a short line to write in the chat now>; "
-    "for SAY write the line alone, without a reason."
+    "\n\nYou are busy with <your_work>. Your decision about <current_message>: "
+    "PASS, REACT <emoji>, or SPEAK: you answer it from the work, while it goes on."
 )
 
 
@@ -59,7 +58,7 @@ class Glance:
     speak: bool
     reason: str
     reaction: str | None = None
-    # A short line she writes at once, before her turn or while it goes on.
+    # A short line she writes at once, before her turn.
     line: str | None = None
 
 
@@ -84,10 +83,11 @@ def _glance(answer: str, *, busy: bool = False) -> Glance:
     answer = answer.replace("`", "").strip()
     found = _DECISION.match(answer)
     word, rest = (found[1].upper(), found[2]) if found else ("", answer)
-    if word == "SAY":
+    if word == "SAY" and not busy:
         return _said(rest)
-    if answer and not word:
-        return _wrote(rest, busy=busy)
+    if word == "SAY" or (answer and not word):
+        # She wrote the reply itself instead of a decision: she wants to speak.
+        return Glance(speak=True, reason="look_wrote")
     return _decided(word, rest)
 
 
@@ -97,14 +97,6 @@ def _decided(word: str, rest: str) -> Glance:
     if word == "REACT":
         return _reaction(rest.split())
     return _PASS
-
-
-def _wrote(line: str, *, busy: bool) -> Glance:
-    """In the middle of her work anything but a decision is a line to say."""
-    if busy:
-        return _said(line)
-    # She wrote the reply itself instead of a decision: she wants to speak.
-    return Glance(speak=True, reason="look_wrote")
 
 
 def _reaction(words: list[str]) -> Glance:

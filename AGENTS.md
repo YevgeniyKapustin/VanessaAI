@@ -37,6 +37,10 @@ your own on top of it without the owner's agreement.
   exception is the owner's: in `on_call_chats` only a message with her
   name, a tag or a reply to her and the 4 messages after her own words get
   the look (`decision/call.py`, 2026-12-24).
+- While she works the look only decides and never writes to the chat (owner's
+  decision, 2026-12-24): it does not know what the work has come to, and every third
+  line of it was made up; more facts in it made that worse. `work.noted` marks the
+  message instead, and the running turn answers it with `vanessa_meanwhile`.
 - A turn ends with her words and nothing runs after it. `decision/onward.py`
   looks back after an answer and starts the next turn when work is left.
 - A private chat has no quick look, so nothing of hers is seen there before the end

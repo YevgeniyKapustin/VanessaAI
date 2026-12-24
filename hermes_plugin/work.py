@@ -1,7 +1,7 @@
 """What her running turn is busy with, for the quick look meanwhile.
 
-A long turn answers only at its end. When someone writes in that chat during
-it, her quick look sees this note and may answer at once.
+When someone writes in that chat during a long turn, her quick look sees this
+note and decides whether the turn takes the message up.
 """
 
 from __future__ import annotations
@@ -21,6 +21,11 @@ _SHELF = "vanessa_work"
 _MAX_JOBS = 256
 _STEPS = 6
 _HINT = 80
+# Without it she answers at the end of the work or stops the work to answer.
+_MEANWHILE = (
+    "[This was written in the chat just now, in the middle of your work. Your answer "
+    "to it goes there at once with `vanessa_meanwhile`, and the work goes on.]"
+)
 
 
 @dataclass(slots=True)
@@ -69,9 +74,15 @@ def _running_key(gateway: Any, source: Any) -> str | None:
     return key
 
 
-def noted(text: str, said: str | None) -> str:
-    """The message as it comes to her turn, with what she already said to it."""
-    return f"{text}\n\n[You already wrote in the chat: {said}]" if said else text
+def noted(event: Any, said: str | None, work: str | None) -> str:
+    """The message as it comes to her turn, with what she already said to it.
+
+    Hermes puts a plain text into the turn that runs; a picture waits for its end.
+    """
+    text = event.text or ""
+    if said:
+        return f"{text}\n\n[You already wrote in the chat: {said}]"
+    return f"{text}\n\n{_MEANWHILE}" if work and not event.media_urls else text
 
 
 class Work:

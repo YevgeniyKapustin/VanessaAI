@@ -92,7 +92,7 @@ class Vanessa:
             return {**_SKIP, "reason": verdict.reason}
         adapter = adapter_for(gateway, event.source)
         said = await self._delivery.say(adapter, event, message, verdict.line)
-        event.text = noted(event.text or "", said)
+        event.text = noted(event, said, work)
         self._enable_group(message, event.source.chat_name, adapter)
         self._album.show(message.chat_id, event)
         # She may still choose silence after reading the context.

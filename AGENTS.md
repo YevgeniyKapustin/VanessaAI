@@ -39,6 +39,9 @@ your own on top of it without the owner's agreement.
   the look (`decision/call.py`, 2026-12-24).
 - A turn ends with her words and nothing runs after it. `decision/onward.py`
   looks back after an answer and starts the next turn when work is left.
+- A private chat has no quick look, so nothing of hers is seen there before the end
+  of her work. Rules in the prompt did not make her write earlier; the end of every
+  request does, it says who waits and for how long (`waiting.py`).
 - A turn reads all the talk since her last one (`prompt/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

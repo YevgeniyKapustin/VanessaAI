@@ -53,6 +53,7 @@ def register(ctx: Any) -> None:
     from .tools import Tools
     from .turns import Turns
     from .vpn import build_lease
+    from .waiting import Waiting
     from .zone import chat_zone
 
     settings = configure(ctx.get_config)
@@ -86,6 +87,7 @@ def register(ctx: Any) -> None:
         read_rules(settings.work_rules),
     ).register(ctx)
     answers.register(ctx)
+    Waiting(turns, journal).register(ctx)
     build_heart(
         ctx, db, journal, archive, posts, outbox, lease, album, writer, zone
     ).register()

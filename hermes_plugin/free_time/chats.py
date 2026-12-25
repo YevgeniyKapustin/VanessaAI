@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..api_chat.ids import FIRST_IN_APP, recent_app_chats
 from ..db import Database
 from ..journal import Journal
 from ..outbox import Outbox
@@ -9,6 +10,8 @@ from ..outbox import Outbox
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.
 FREE_TIME = "vanessa-free-time"
 _SLEEP = "vanessa-sleep"
+# An app may open a new chat for every question.
+_APP_CHATS = 20
 
 
 def your_chats(db: Database, journal: Journal) -> dict[int, str]:
@@ -20,11 +23,15 @@ def your_chats(db: Database, journal: Journal) -> dict[int, str]:
     rows = db.rows(
         # SQLite takes the name from the row with MAX(id).
         "SELECT chat_id, sender_name, MAX(id) FROM messages WHERE chat_id > 0 "
-        "AND role = 'user' GROUP BY chat_id"
+        "AND chat_id < ? AND role = 'user' GROUP BY chat_id",
+        FIRST_IN_APP,
     )
     chats |= {chat_id: f"private chat with {name}" for chat_id, name, _ in rows}
     return {
         chat_id: about + _unanswered(db, chat_id) for chat_id, about in chats.items()
+    } | {
+        chat_id: f"chat with {name} in an app; there you can only answer"
+        for chat_id, name in recent_app_chats(db, _APP_CHATS).items()
     }
 
 

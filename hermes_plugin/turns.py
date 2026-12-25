@@ -18,12 +18,11 @@ from gateway import session_context
 from gateway.session_context import get_session_env
 
 from .inbound import Inbound
+from .platforms import TELEGRAM
 
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048
 _SHELF = "vanessa_turns"
-TELEGRAM = "telegram"
-SUBAGENT = "subagent"
 # Opens the message of a turn she started herself, see `decision/onward.py`.
 GO_ON = "[You go on with your work]"
 # Hermes puts this above every message it hands over late.
@@ -71,6 +70,11 @@ class Turns:
         """The turn whose agent run is calling; the last one of several."""
         waiting = self.waiting()
         return waiting[-1] if waiting else None
+
+    def message(self) -> Inbound | None:
+        """What the calling agent run answers."""
+        turn = self.current()
+        return turn.message if turn else None
 
     def waiting(self) -> list[Turn]:
         """The messages this run answers.

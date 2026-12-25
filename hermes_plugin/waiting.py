@@ -12,8 +12,9 @@ from typing import Any
 
 from .core.messages import ContextMessage
 from .journal import Journal
+from .platforms import TELEGRAM
 from .review import in_review
-from .turns import TELEGRAM, Turns
+from .turns import Turns
 
 _QUOTE = 200
 

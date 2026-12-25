@@ -10,7 +10,6 @@ from typing import Any
 from ..config.settings import settings
 
 _DIR = Path(__file__).parent
-_CHAT = _DIR / "chat.md"
 _UNNAMED_OWNER = "the person who installed you"
 _STOCK_OPENING = "You are Hermes Agent"
 # Hermes asks its model to greet the first person ever and to mention /help.
@@ -20,42 +19,40 @@ _INTRO = re.compile(
 
 
 def identity(
-    sticker_tags: str, manual: str = "", work_rules: str = "", *, chat: bool
+    chat: str = "", *, sticker_tags: str = "", manual: str = "", work: str = ""
 ) -> str:
+    """``chat``: the file with the rules of this kind of chat; none, only she is."""
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
-    path = Path(settings.persona) if settings.persona else _DIR / "persona.md"
-    # She may rewrite both texts: a new version of a file is a new prompt, without
-    # a restart (`scripts/self_deploy.sh` counts on it).
-    changed = (path.stat().st_mtime_ns, _CHAT.stat().st_mtime_ns)
-    return _identity(path, changed, owner, sticker_tags, manual, work_rules, chat=chat)
+    persona = Path(settings.persona) if settings.persona else _DIR / "persona.md"
+    texts = (persona, *([_DIR / f"{chat}.md"] if chat else []))
+    # She may rewrite them: a new version of a file is a new prompt, without a
+    # restart (`scripts/self_deploy.sh` counts on it).
+    changed = tuple(path.stat().st_mtime_ns for path in texts)
+    return _identity(texts, changed, owner, sticker_tags, manual, work)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def _identity(
-    path: Path,
-    changed: tuple[int, int],
+    texts: tuple[Path, ...],
+    changed: tuple[int, ...],
     owner: str,
     sticker_tags: str,
     manual: str,
     work_rules: str,
-    *,
-    chat: bool,
 ) -> str:
     del changed
-    persona = path.read_text(encoding="utf-8").strip()
+    persona, *rules = (path.read_text(encoding="utf-8").strip() for path in texts)
     persona = persona.replace("{owner}", owner)
-    if not chat:
+    if not rules:
         return persona
-    rules = _CHAT.read_text(encoding="utf-8").strip()
-    if not sticker_tags:
-        rules = _without_stickers(rules)
-    for name, text in (
+    text = rules[0] if sticker_tags else _without_stickers(rules[0])
+    for name, value in (
         ("sticker_tags", sticker_tags),
         ("manual", manual),
         ("work_rules", work_rules),
     ):
-        rules = rules.replace(f"{{{name}}}", text)
-    return f"{persona}\n\n{rules}"
+        text = text.replace(f"{{{name}}}", value)
+    return f"{persona}\n\n{text}"
 
 
 def _without_stickers(rules: str) -> str:

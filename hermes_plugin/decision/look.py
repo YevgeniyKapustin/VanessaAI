@@ -123,7 +123,7 @@ class Look:
 
     async def glance(self, message: Inbound, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
-        system = f"{identity('', chat=False)}\n\n{_rules()}"
+        system = f"{identity()}\n\n{_rules()}"
         content = self._context.glance(message) + _to_whom(message)
         if work:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"

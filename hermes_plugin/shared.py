@@ -1,0 +1,60 @@
+"""What all her chats share, whatever way they reach her: she is one person."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import tzinfo
+from typing import Any
+
+from .answers import Answers
+from .config.settings import Settings
+from .db import Database
+from .diary import Diary
+from .journal import Journal
+from .llm import Writer
+from .outbox import Outbox
+from .people import Archive
+from .photos import Album
+from .prompt import Talk, TurnContext
+from .schedule import Posts
+from .vpn import Lease, build_lease
+from .zone import chat_zone
+
+
+@dataclass(frozen=True, slots=True)
+class Shared:
+    db: Database
+    zone: tzinfo
+    journal: Journal
+    archive: Archive
+    posts: Posts
+    outbox: Outbox
+    answers: Answers
+    diary: Diary
+    album: Album
+    writer: Writer
+    context: TurnContext
+    lease: Lease | None
+
+
+def build_shared(llm: Any, settings: Settings) -> Shared:
+    from plugins.plugin_storage import plugin_data_dir, plugin_db
+
+    db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
+    journal, archive, diary = Journal(db), Archive(db), Diary(zone)
+    writer = Writer(llm)
+    album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
+    return Shared(
+        db=db,
+        zone=zone,
+        journal=journal,
+        archive=archive,
+        posts=Posts(db, zone),
+        outbox=Outbox(journal),
+        answers=Answers(db),
+        diary=diary,
+        album=album,
+        writer=writer,
+        context=TurnContext(journal, Talk(db, journal), archive, zone, album, diary),
+        lease=build_lease(db),
+    )

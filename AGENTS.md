@@ -1,13 +1,16 @@
 # VanessaAI
 
-Vanessa is a plugin for Hermes Agent: a Telegram group bot that reads
-every message and decides herself when to speak. All code is in `hermes_plugin/`. Overview and install:
+Vanessa is a plugin for Hermes Agent. In a Telegram group she reads
+every message and decides herself when to speak; in an app that talks to
+Hermes over its API she answers one to one. All code is in `hermes_plugin/`. Overview and install:
 `README.md`. Python style: `.agents/rules/python-clean-code.mdc`.
 Layout: `.agents/rules/package-layout.mdc`.
 
 ## Runtime
 
 `Hermes gateway → gate → Hermes agent loop → reply clean-up → Telegram`
+
+`Hermes API → Hermes agent loop → the app` (`api_chat/`)
 
 The goal is fixed: bare Hermes plus one plugin install and everything
 works. No Postgres, no Redis, no manual edits of the Hermes config.
@@ -16,7 +19,20 @@ Use the native Hermes mechanism first (hooks, settings, `delegate_task`,
 `busy_input_mode`). Do not patch Hermes and do not add prohibitions of
 your own on top of it without the owner's agreement.
 
-- `__init__.py` registers the hooks and is the composition root.
+- `__init__.py` is the composition root: `shared.py` is what all her chats have
+  in common, `telegram_chat.py` puts together the chats with a bot, `api_chat/`
+  the chats of an app. Nothing in the shared part may need a bot.
+- An API turn skips `pre_gateway_dispatch`: no gate, no quick look, and Hermes keeps
+  the talk itself. Never rewrite the answer there and never hold its stream:
+  `hold_stream` stops the live text of the whole profile, so it is on only when the
+  profile has a bot (`platforms.has_telegram`). The settings of `_QUIET` in
+  `bootstrap.py` are for a bot alone, an app lives by what they switch off.
+- An app names its chats and people by text; `api_chat/ids.py` gives them numbers
+  above every Telegram id.
+- A set of tools is shown by platform as a whole. Tools that need no bot are in
+  `vanessa_memory`, the rest in `vanessa`.
+- The API of a gateway with several profiles is opened by the main one alone, so
+  the background jobs of the others start at their first turn (`Heart.wake`).
 - Hermes modules exist only in a running Hermes. Import them inside
   functions; only the light ones already used that way
   (`hermes_constants`, `hermes_yaml`, `hermes_cli.config`,

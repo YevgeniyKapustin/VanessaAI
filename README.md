@@ -5,12 +5,13 @@
        style="margin-left: 20px; margin-bottom: 10px;" />
 
 A plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent)
-that turns its Telegram bot into Vanessa, a member of a group chat. She is
-sharp, short, a bit mean when the question is dumb.
+that turns the agent into Vanessa: a member of a Telegram group, or a person
+to talk to in any app that works through the Hermes API. She is sharp, short,
+a bit mean when the question is dumb.
 
 </p>
 
-She reads every message of the group and decides herself whether to
+In Telegram she reads every message of the group and decides herself whether to
 answer, react or stay quiet, the way a person in a chat does. She
 remembers people and what they told her. She plans free time of her own;
 at night she sleeps, writes her diary and rethinks the day. She may change her own character and code.
@@ -27,13 +28,27 @@ doing now and her memory. Only the owner can open it, and it only reads.
 
 ## Install
 
-You need a working Hermes (tested on 1.0.6) and a Telegram bot token.
+You need a working Hermes (tested on 1.0.6).
 
 ```bash
 hermes plugins install YevgeniyKapustin/VanessaAI/hermes_plugin --enable
-hermes gateway setup     # Telegram, if it is not connected yet
 hermes gateway restart
 ```
+
+Where she talks depends on what Hermes is connected to. Both ways work at the
+same time, and she is one person in all of them.
+
+### In an app, through the Hermes API
+
+Nothing to set up: when the app talks to Hermes over its HTTP API
+(`api_server`), she answers there. The app keeps its own chat, live text and
+buttons. She brings her character, her memory of people, her diary and what
+went on in her other chats. She answers every message there and cannot write
+first.
+
+### In Telegram
+
+You need a bot token: `hermes gateway setup`, then restart the gateway.
 
 Switch off Group Privacy for the bot in BotFather, or she will not see
 ordinary group messages. Then write «Vanessa, hi» in the group. A
@@ -44,6 +59,10 @@ only.
 To let her finish long work without being asked again, switch on
 `plugins.entries.vanessa.allow_gateway_injection`: see
 [`after-install.md`](hermes_plugin/after-install.md).
+
+With a bot in the same profile Hermes shows answers in the app whole, not word
+by word: her Telegram replies are cleaned up before they are sent, and Hermes
+holds the live text of the whole profile for that.
 
 ## Settings
 

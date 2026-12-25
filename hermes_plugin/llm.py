@@ -27,7 +27,7 @@ class Writer:
     async def ask(self, prompt: str, *, purpose: str, persona: bool = False) -> str:
         messages = [{"role": "user", "content": prompt}]
         if persona:
-            system = {"role": "system", "content": identity("", chat=False)}
+            system = {"role": "system", "content": identity()}
             messages.insert(0, system)
         result = await self._llm.acomplete(
             messages, timeout=_WRITE_TIMEOUT, purpose=purpose

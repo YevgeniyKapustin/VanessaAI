@@ -59,22 +59,39 @@ class TurnContext:
         log = self._talk.recent(message.chat_id, {message.message_id})
         return self._block([message], log)
 
+    def beside(self, message: Inbound) -> str:
+        """For a chat whose talk Hermes keeps itself: all but that talk."""
+        parts = (
+            *self._mind(message, []),
+            on_her_own(self._zone),
+            self._elsewhere(message),
+        )
+        return "\n".join(filter(None, parts))
+
+    def _mind(self, message: Inbound, log: list[ContextMessage]) -> tuple[str, ...]:
+        """The time, her mood and the people of this talk."""
+        return (
+            f"<now>{datetime.now(self._zone):%Y-%m-%d %H:%M, %A}</now>",
+            self._diary.on_mind() if settings.reflection else "",
+            self._memory(message, log) if settings.memory else "",
+        )
+
+    def _elsewhere(self, message: Inbound) -> str:
+        if not settings.other_chats:
+            return ""
+        return elsewhere(self._journal, message.chat_id, self._zone)
+
     def _block(
         self, messages: Sequence[Inbound], log: list[ContextMessage], note: str = ""
     ) -> str:
         message = messages[-1]
-        now = datetime.now(self._zone)
         parts = [
-            f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
-            self._diary.on_mind() if settings.reflection else "",
-            self._memory(message, log) if settings.memory else "",
+            *self._mind(message, log),
             self._groups(message),
             on_her_own(self._zone),
             f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
             self._photos(message),
-            elsewhere(self._journal, message.chat_id, self._zone)
-            if settings.other_chats
-            else "",
+            self._elsewhere(message),
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",

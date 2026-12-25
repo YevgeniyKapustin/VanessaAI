@@ -109,6 +109,10 @@ VPN_SCHEMA = _schema(
 )
 
 
+# Need no bot that can write to a chat, so they work in an app too.
+_EVERYWHERE = frozenset({"vanessa_archive", "vanessa_diary"})
+
+
 def own_schemas() -> dict[str, dict[str, Any]]:
     """Her tools, without those of traits switched off in this profile."""
     off = {
@@ -116,6 +120,10 @@ def own_schemas() -> dict[str, dict[str, Any]]:
         "vanessa_diary": not settings.reflection,
     }
     return {name: schema for name, schema in SCHEMAS.items() if not off.get(name)}
+
+
+def everywhere() -> dict[str, dict[str, Any]]:
+    return {name: own for name, own in own_schemas().items() if name in _EVERYWHERE}
 
 
 def _argument(name: str, spec: dict[str, Any]) -> str:

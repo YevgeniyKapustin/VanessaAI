@@ -29,7 +29,7 @@ SELECT s.source, s.chat_id, l.acquired_at,
 FROM session_turn_leases l JOIN sessions s ON s.id = l.conversation_id
 WHERE l.expires_at > ? ORDER BY l.acquired_at
 """
-_CHATS = "SELECT id FROM sessions WHERE source = 'telegram'"
+_CHATS = "SELECT id FROM sessions WHERE source IN ('telegram', 'api_server')"
 
 
 def on_her_own(zone: tzinfo) -> str:

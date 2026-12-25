@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import datetime, tzinfo
 from typing import Any
 
+from ..api_chat.ids import in_app
 from ..attach import lost
 from ..doing import in_chat
 from ..journal import Journal
@@ -78,9 +79,7 @@ class FreeTools:
 
     def _say(self, args: dict[str, Any]) -> Any:
         chat_id, text = int(args.get("chat_id") or 0), str(args.get("text") or "")
-        known = {*self._journal.groups(), *self._journal.active_chats(0, besides=0)}
-        if chat_id not in known:
-            raise ValueError("unknown chat, use an id from <your_chats>")
+        self._check(chat_id)
         if not text.strip():
             raise ValueError("nothing to send")
         if missing := lost(text):
@@ -88,6 +87,13 @@ class FreeTools:
         self._unsaid.put(chat_id, text.strip())
         now = in_chat(chat_id, self._zone)
         return {"sent": True} | ({"right_now": now} if now else {})
+
+    def _check(self, chat_id: int) -> None:
+        known = {*self._journal.groups(), *self._journal.active_chats(0, besides=0)}
+        if chat_id not in known:
+            raise ValueError("unknown chat, use an id from <your_chats>")
+        if in_app(chat_id):
+            raise ValueError("not sent: in this chat you can only answer")
 
     def _next(self, args: dict[str, Any]) -> Any:
         moment = datetime.fromisoformat(str(args.get("at") or "").strip())

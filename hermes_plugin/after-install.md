@@ -1,5 +1,8 @@
 # Vanessa is installed
 
+In an app that works through the Hermes API she needs only a restart:
+`hermes gateway restart`. The rest of this page is for a Telegram bot.
+
 1. Connect Telegram if it is not connected yet: `hermes gateway setup`.
    Put your Telegram ID in the allowed list: that person becomes her owner.
 2. In BotFather switch Group Privacy off (`/setprivacy` → Disable), or the bot
@@ -14,8 +17,8 @@
    one short model call after each answer:
    `hermes config set plugins.entries.vanessa.allow_gateway_injection true`
 
-What she sets up herself: she turns off Hermes service messages in Telegram
-and remembers the groups where the owner spoke to her. Values you have
+What she sets up herself when there is a bot: she turns off Hermes service
+messages in Telegram and remembers the groups where the owner spoke to her. Values you have
 already set stay as they are. If the plugin is switched off, others in those
 groups lose access at once.
 

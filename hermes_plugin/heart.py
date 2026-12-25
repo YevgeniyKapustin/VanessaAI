@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Awaitable, Callable
+from contextvars import Context
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,8 @@ from .inbound import bot_label
 from .journal import Journal
 from .miniapp import show_button
 from .outbox import Outbox
+from .platforms import API, TELEGRAM
+from .scope import gateway_loop
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +48,8 @@ class Heart:
         self._adapter: Any = None
 
     def register(self) -> None:
-        self._ctx.register_platform_handler("telegram", self.on_connect)
+        self._ctx.register_platform_handler(TELEGRAM, self.on_connect)
+        self._ctx.register_platform_handler(API, self.on_api)
 
     def on_connect(self, application: Any, adapter: Any) -> None:
         """Runs on the gateway loop at every Telegram connect."""
@@ -60,12 +64,30 @@ class Heart:
         application.add_handler(
             MessageReactionHandler(self._on_reaction), group=_HANDLER_GROUP
         )
-        if all(task.done() for task in self._tasks):
-            jobs = (self._set_menus, self._keep_groups_open, *self._jobs)
-            self._tasks = [
-                self._ctx.spawn_task(self._beat(job), name="vanessa:heart")
-                for job in jobs
-            ]
+        self._start()
+
+    def on_api(self, _app: Any, _adapter: Any) -> None:
+        """Runs on the gateway loop when Hermes opens its API."""
+        self._start()
+
+    def wake(self) -> None:
+        """From a turn of hers: the API of a gateway with several profiles is opened
+        by the main one alone, the others never hear of it."""
+        loop = gateway_loop()
+        if loop is not None and not self._is_on():
+            # A context of its own, or her life would run as a part of that turn.
+            loop.call_soon_threadsafe(self._start, context=Context())
+
+    def _is_on(self) -> bool:
+        return any(not task.done() for task in self._tasks)
+
+    def _start(self) -> None:
+        if self._is_on():
+            return
+        jobs = (self._set_menus, self._keep_groups_open, *self._jobs)
+        self._tasks = [
+            self._ctx.spawn_task(self._beat(job), name="vanessa:heart") for job in jobs
+        ]
 
     async def _beat(self, job: Job) -> None:
         """One loop per job: a slow one, a reminder must not wait."""
@@ -79,7 +101,8 @@ class Heart:
 
     async def _keep_groups_open(self) -> None:
         """Hermes forgets them when it reads an edited config again."""
-        self._open_groups()
+        if self._adapter is not None:
+            self._open_groups()
 
     def _open_groups(self) -> None:
         opened = open_groups(self._adapter, self._journal.enabled_groups())

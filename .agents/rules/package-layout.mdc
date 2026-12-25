@@ -13,14 +13,16 @@ boundary): `.agents/rules/python-clean-code.mdc`.
 
 | What | Path |
 |------|------|
-| Hook registration, composition root | `hermes_plugin/__init__.py`, `app.py` |
-| What the plugin sets in Hermes, profile scope | `bootstrap.py`, `scope.py` |
+| Composition root, what all chats share | `hermes_plugin/__init__.py`, `shared.py` |
+| Chats with a Telegram bot | `telegram_chat.py`, `app.py` |
+| Chats of an app over the Hermes API | `api_chat/` |
+| What the plugin sets in Hermes, platforms, profile scope | `bootstrap.py`, `platforms.py`, `scope.py` |
 | Settings and YAML loaders | `config/` |
 | Incoming messages, journal, photos, database | `arrival.py`, `inbound.py`, `heard.py`, `journal.py`, `photos.py`, `db.py` |
 | Reply or stay silent | `gate.py`, `gate_parts.py`, `decision/` |
-| Character and turn context | `prompt/` |
+| Character and turn context | `character.py`, `prompt/` |
 | Who may use which tool | `policy.py` |
-| Her own tools | `tools.py`, `tool_schemas.py` |
+| Her own tools | `memory_tools.py` (any chat), `tools.py` (a bot), `tool_call.py`, `tool_schemas.py` |
 | Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `gestures.py`, `answers.py`, `files.py`, `text_format.py`, `humor/` |
 | People and learning | `people/` |
 | Scheduled posts | `schedule/` |

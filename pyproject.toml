@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "vanessa"
-version = "0.1.0"
-description = "Vanessa, a Hermes Agent plugin for Telegram group chats"
+version = "0.2.0"
+description = "Vanessa, a Hermes Agent plugin for Telegram groups and apps on the Hermes API"
 authors = ["Vanessa Team"]
 package-mode = false
 requires-poetry = "==2.1.1"

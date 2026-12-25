@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import sys
 from pathlib import Path
@@ -21,6 +22,13 @@ def profile_scope(home: Path) -> Any:
     from gateway.run import _async_profile_runtime_scope
 
     return _async_profile_runtime_scope(home)
+
+
+def gateway_loop() -> asyncio.AbstractEventLoop | None:
+    """The loop of the running gateway, for a thread of its own; None outside it."""
+    gateway = sys.modules.get("gateway.run")
+    running = getattr(gateway, "_gateway_runner_ref", lambda: None)()
+    return getattr(running, "_gateway_loop", None)
 
 
 def adapter_for(gateway: Any, source: Any) -> Any:

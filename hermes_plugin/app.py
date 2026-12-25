@@ -1,4 +1,4 @@
-"""Hermes hooks of the plugin. Every failure in the gate means silence."""
+"""Hermes hooks of her Telegram chats. Every failure in the gate means silence."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import asyncio
 import logging
 from typing import Any
 
-from .answers import Answers
 from .bootstrap import open_groups
 from .config.owners import is_owner
 from .delivery import Delivery
@@ -16,16 +15,14 @@ from .gestures import Gestures
 from .heard import heard
 from .humor.stickers import Stickers
 from .inbound import Inbound
-from .journal import Journal
-from .photos import Album
-from .policy import called_names, check_tool, full_access, hide_tools
-from .prompt import TurnContext, apply_identity, identity, with_rules, without_intro
+from .platforms import TELEGRAM
+from .policy import called_names, check_tool, full_access
 from .reply import SILENT, parse
 from .review import has_saved, in_review
 from .scope import adapter_for
-from .turns import SUBAGENT, TELEGRAM, Turn, Turns, going_on, is_background_result
+from .shared import Shared
+from .turns import Turn, Turns, going_on, is_background_result
 from .typing_hold import held
-from .vpn import Lease
 from .work import Work, noted
 
 logger = logging.getLogger(__name__)
@@ -35,37 +32,25 @@ _SKIP = {"action": "skip"}
 
 class Vanessa:
     def __init__(
-        self,
-        turns: Turns,
-        journal: Journal,
-        gate: Gate,
-        context: TurnContext,
-        album: Album,
-        answers: Answers,
-        manual: str = "",
-        lease: Lease | None = None,
-        work_rules: str = "",
+        self, shared: Shared, turns: Turns, gate: Gate, stickers: Stickers
     ) -> None:
         self._turns = turns
-        self._journal = journal
+        self._journal = journal = shared.journal
         self._gate = gate
-        self._context = context
-        self._album = album
-        self._manual = manual
-        self._lease = lease
-        self._work_rules = work_rules
-        self._stickers = Stickers()
-        self._gestures = Gestures(journal, self._stickers)
-        self._delivery = Delivery(journal, self._gestures, album, answers)
+        self._context = shared.context
+        self._album = shared.album
+        self._lease = shared.lease
+        self._gestures = Gestures(journal, stickers)
+        self._delivery = Delivery(journal, self._gestures, shared.album, shared.answers)
         self._work = Work()
 
-    def register(self, ctx: Any) -> None:
+    def register(self, ctx: Any, *, telegram: bool) -> None:
         ctx.register_hook("pre_gateway_dispatch", self.on_message)
         ctx.register_hook("pre_llm_call", self.on_turn_start)
         ctx.register_hook("pre_tool_call", self.on_tool)
         ctx.register_hook("post_tool_call", self.on_tool_done)
-        ctx.register_hook("transform_llm_output", self.on_reply, hold_stream=True)
-        ctx.register_middleware("llm_request", self.on_request)
+        # The hold stops the live text in every chat of the profile, an app's too.
+        ctx.register_hook("transform_llm_output", self.on_reply, hold_stream=telegram)
 
     async def on_message(self, event: Any, gateway: Any, **_: Any) -> dict | None:
         """``pre_gateway_dispatch``: the only place where silence is decided."""
@@ -151,27 +136,6 @@ class Vanessa:
             self._lease.after_tool(tool_call_id)
         if has_saved(tool_name, status):
             self._gestures.mark_saved(self._turns.current())
-
-    def on_request(
-        self,
-        request: dict[str, Any],
-        platform: str = "",
-        session_id: str = "",
-        **_: Any,
-    ) -> dict[str, Any]:
-        """``llm_request`` middleware: her identity opens the system prompt."""
-        if platform == SUBAGENT:
-            # It works for her and reports to her: the rules, not the character.
-            request = with_rules(request, self._work_rules)
-            return {"request": request, "source": "vanessa"}
-        chat = platform == TELEGRAM
-        sender = self._turns.sender(session_id) if chat else None
-        work = self._work_rules if full_access(sender) else ""
-        block = identity(self._stickers.tags(), self._manual, work, chat=chat)
-        request = apply_identity(request, block)
-        if chat:
-            request = hide_tools(self._turns, session_id, without_intro(request))
-        return {"request": request, "source": "vanessa"}
 
     def on_reply(
         self,

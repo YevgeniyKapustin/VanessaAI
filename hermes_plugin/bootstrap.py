@@ -12,6 +12,7 @@ from typing import Any
 from hermes_cli.config import read_raw_config, save_config
 from hermes_constants import get_hermes_home
 
+from .db import Database
 from .scope import settle_gates
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,13 @@ logger = logging.getLogger(__name__)
 _GROUPS_KEY = "group_allowed_chats"
 _EXCLUSIVE_KEY = "exclusive_bot_mentions"
 _HOME_ENV = "TELEGRAM_HOME_CHANNEL"
-# Hermes' own service chatter would break both silence and character.
+# Hermes shows only the first and last 500 characters of a longer block, and the
+# chat log, the people and the pictures of a turn are in the middle of ours.
+_EVERYWHERE: dict[str, Any] = {"hooks.output_spill.max_chars": 60_000}
+_FORMS = "agent.disabled_toolsets"
+_FORMS_BACK = "forms_given_back"
+# Hermes' own service chatter would break both silence and character. Only for a
+# Telegram bot: an app that talks to Hermes itself lives by these.
 _QUIET: dict[str, Any] = {
     "display.platforms.telegram.tool_progress": "off",
     "display.platforms.telegram.interim_assistant_messages": False,
@@ -49,10 +56,7 @@ _QUIET: dict[str, Any] = {
     # copies that did not know each other's work and took it for somebody else's.
     "group_sessions_per_user": False,
     # Hermes' own form with numbered options and a "skip" line. She asks in words.
-    "agent.disabled_toolsets": ["clarify"],
-    # Hermes shows only the first and last 500 characters of a longer block, and the
-    # chat log, the people and the pictures of a turn are in the middle of ours.
-    "hooks.output_spill.max_chars": 60_000,
+    _FORMS: ["clarify"],
 }
 # Written by the Hermes installer, so not somebody's choice.
 _STOCK: dict[str, Any] = {
@@ -89,16 +93,30 @@ def _is_gateway_of_this_home() -> bool:
     return getattr(gateway, "_hermes_home", None) == get_hermes_home()
 
 
-def quiet_hermes() -> None:
+def set_up_hermes(*, telegram: bool) -> None:
     """Written once, before the gateway connects; user values stay."""
     config = read_raw_config()
-    for dotted, value in _QUIET.items():
+    for dotted, value in (_EVERYWHERE | (_QUIET if telegram else {})).items():
         path = dotted.split(".")
         if _lookup(config, path) in (None, _STOCK.get(dotted)):
             save_config(_nested(path, value), merge_existing=True)
             if dotted in _READ_AT_START and _is_gateway_of_this_home():
                 os.environ[_READ_AT_START[dotted]] = str(value)
             logger.info("set %s=%s", dotted, value)
+
+
+def give_back_forms(db: Database) -> None:
+    """Version 0.1.0 switched them off without a bot too, in an app that needs them.
+
+    Done once: whoever switches them off later means it.
+    """
+    if "gateway.run" not in sys.modules or db.mark(_FORMS_BACK) is not None:
+        return
+    db.set_mark(_FORMS_BACK, 1)
+    path = _FORMS.split(".")
+    if _lookup(read_raw_config(), path) == _QUIET[_FORMS]:
+        save_config(_nested(path, []), merge_existing=True)
+        logger.info("Hermes' own questions with options are back")
 
 
 _PLUGIN_UPDATED = "✓ Plugins updated automatically"

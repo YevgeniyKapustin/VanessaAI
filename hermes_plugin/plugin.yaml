@@ -1,9 +1,10 @@
 manifest_version: 2
 name: vanessa
-version: 0.1.0
+version: 0.2.0
 description: >
-  Vanessa: a member of a Telegram group who reads every message and decides
-  herself when to speak. Hermes tools are the owner's; others get guest_tools.
+  Vanessa: a person with a memory, a diary and a character of her own. In
+  Telegram she reads every message of a group and decides herself when to speak;
+  in an app she answers through the Hermes API, no bot needed.
 author: Evgeniy Kapustin
 kind: standalone
 provides_hooks:
@@ -15,6 +16,7 @@ provides_hooks:
   - post_llm_call
 provides_tools:
   - vanessa_archive
+  - vanessa_diary
   - vanessa_schedule
   - vanessa_meanwhile
   - vanessa_post

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import tzinfo
 from typing import Any
 
 from hermes_constants import get_hermes_home
 
 from .config.settings import settings
-from .db import Database
 from .free_time import FreeTime, FreeTools, NextTime, Plans, Unsaid
 from .heart import Heart, Job
 from .initiative import (
@@ -17,57 +15,34 @@ from .initiative import (
     Planned,
     Situation,
 )
-from .journal import Journal
-from .llm import Writer
-from .miniapp import register_door
-from .outbox import Outbox
-from .people import Archive
-from .photos import Album
-from .schedule import Posts
 from .scope import profile_scope
+from .shared import Shared
 from .sleep import Sleep, SleepTools
-from .vpn import Lease
 
 
-def _initiative(
-    journal: Journal,
-    outbox: Outbox,
-    posts: Posts,
-    writer: Writer,
-    log: InitiativeLog,
-    situation: Situation,
-) -> Initiative:
-    sources = (Planned(posts, journal, situation, writer.ask).offer,)
-    return Initiative(journal, outbox, log, sources, posts.chats_due)
+def _initiative(shared: Shared, log: InitiativeLog, situation: Situation) -> Initiative:
+    journal, posts = shared.journal, shared.posts
+    sources = (Planned(posts, journal, situation, shared.writer.ask).offer,)
+    return Initiative(journal, shared.outbox, log, sources, posts.chats_due)
 
 
-def build_heart(
-    ctx: Any,
-    db: Database,
-    journal: Journal,
-    archive: Archive,
-    posts: Posts,
-    outbox: Outbox,
-    lease: Lease | None,
-    album: Album,
-    writer: Writer,
-    zone: tzinfo,
-) -> Heart:
+def build_heart(ctx: Any, shared: Shared) -> Heart:
+    db, zone = shared.db, shared.zone
+    journal, outbox = shared.journal, shared.outbox
     log = InitiativeLog(db)
     situation = Situation(db, log, zone)
-    initiative = _initiative(journal, outbox, posts, writer, log, situation)
+    initiative = _initiative(shared, log, situation)
     unsaid, plans = Unsaid(db, outbox, log), Plans(db, zone)
-    jobs: list[Job] = [album.tick, initiative.tick]
+    jobs: list[Job] = [shared.album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
-        next_time = NextTime(plans, writer.ask, zone)
+        next_time = NextTime(plans, shared.writer.ask, zone)
         free_time = FreeTime(db, journal, outbox, unsaid, plans, next_time, situation)
         jobs.append(free_time.tick)
     if settings.reflection:
-        SleepTools(db, journal, archive, zone).register(ctx)
+        SleepTools(db, journal, shared.archive, zone).register(ctx)
         jobs.append(Sleep(db, journal, outbox, zone).tick)
-    if lease is not None:
-        jobs.append(lease.tick)
-    register_door(ctx)
+    if shared.lease is not None:
+        jobs.append(shared.lease.tick)
     home = get_hermes_home()
     return Heart(ctx, journal, outbox, jobs, lambda: profile_scope(home))

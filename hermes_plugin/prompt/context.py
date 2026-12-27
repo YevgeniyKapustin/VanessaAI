@@ -10,7 +10,7 @@ from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..diary import Diary
-from ..doing import on_her_own
+from ..doing import besides
 from ..inbound import Inbound, addressed, answers_other
 from ..journal import Journal
 from ..people import Archive, Person, origin
@@ -63,7 +63,7 @@ class TurnContext:
         """For a chat whose talk Hermes keeps itself: all but that talk."""
         parts = (
             *self._mind(message, []),
-            on_her_own(self._zone),
+            besides(message.chat_id, self._zone),
             self._elsewhere(message),
         )
         return "\n".join(filter(None, parts))
@@ -88,7 +88,7 @@ class TurnContext:
         parts = [
             *self._mind(message, log),
             self._groups(message),
-            on_her_own(self._zone),
+            besides(message.chat_id, self._zone),
             f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
             self._photos(message),
             self._elsewhere(message),

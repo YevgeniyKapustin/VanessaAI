@@ -1,8 +1,9 @@
 """What she is at right now in her other turns.
 
-Her free time runs in a process of its own while she answers in a chat. Without
-this note the one takes the work of the other for somebody else's. Hermes keeps
-every running turn in its session store, so both sides can look there.
+Every chat is a session of its own, and her free time runs in a process of its
+own. Without this note one side takes the work of another for somebody else's, or
+begins the same work a second time. Hermes keeps every running turn in its session
+store, so all sides can look there.
 """
 
 from __future__ import annotations
@@ -13,46 +14,64 @@ import sqlite3
 import time
 from contextlib import closing
 from datetime import datetime, tzinfo
+from html import escape
 from pathlib import Path
 from typing import Any
 
 from hermes_constants import get_hermes_home
 
+from .config.settings import settings
 from .work import step_line
 
 logger = logging.getLogger(__name__)
 
+# A turn is kept under the first session of its chat, while a long chat goes on in
+# a newer one: the last step is looked for in all sessions of the chat.
 _RUNNING = """
-SELECT s.source, s.chat_id, l.acquired_at,
-       (SELECT m.tool_calls FROM messages m WHERE m.session_id = s.id
-        AND m.tool_calls IS NOT NULL ORDER BY m.id DESC LIMIT 1)
+SELECT s.source, s.chat_id, s.chat_type, s.display_name, l.acquired_at,
+       (SELECT m.tool_calls FROM messages m JOIN sessions t ON t.id = m.session_id
+        WHERE (t.id = s.id OR s.source <> 'cron' AND t.source = s.source
+               AND t.chat_id = s.chat_id)
+        AND m.timestamp >= l.acquired_at AND m.tool_calls IS NOT NULL
+        ORDER BY m.id DESC LIMIT 1)
 FROM session_turn_leases l JOIN sessions s ON s.id = l.conversation_id
 WHERE l.expires_at > ? ORDER BY l.acquired_at
 """
 _CHATS = "SELECT id FROM sessions WHERE source IN ('telegram', 'api_server')"
 
 
-def on_her_own(zone: tzinfo) -> str:
-    """For a chat: her free time, sleep or task that goes on meanwhile."""
+def besides(chat_id: int, zone: tzinfo) -> str:
+    """For a chat: her turns in other chats, her free time, sleep or task."""
     lines = [
-        f"Since {_note(since, calls, zone)}"
-        for source, _, since, calls in _rows(_RUNNING, time.time())
-        if source == "cron"
+        f"- {place} since {_note(since, calls, zone)}"
+        for source, chat, kind, name, since, calls in _rows(_RUNNING, time.time())
+        if str(chat) != str(chat_id) or source == "cron"
+        if (place := _place(source, kind, name))
     ]
     if not lines:
         return ""
     return (
-        "<you_right_now>\nBesides this talk you are busy on your own: your free "
-        "time, your sleep or a task. That is you too, not somebody else.\n"
+        "<you_right_now>\nBesides this talk you are busy right now. That is you "
+        "too, not somebody else, and that work is already in your hands.\n"
         "{}\n</you_right_now>".format("\n".join(lines))
     )
+
+
+def _place(source: str, kind: str | None, name: str | None) -> str:
+    if source == "cron":
+        return "on your own (your free time, your sleep or a task)"
+    if source != "telegram" or not settings.other_chats:
+        return ""
+    if kind == "dm":
+        return f"in the private chat with {escape(name or '?')}"
+    return f'in the group "{escape(name or "untitled")}"'
 
 
 def in_chat(chat_id: int, zone: tzinfo) -> str:
     """For her free time: her turn that goes on in this chat."""
     lines = [
         _note(since, calls, zone)
-        for source, chat, since, calls in _rows(_RUNNING, time.time())
+        for source, chat, _, _, since, calls in _rows(_RUNNING, time.time())
         if source == "telegram" and str(chat) == str(chat_id)
     ]
     return f"you are answering there since {lines[0]}" if lines else ""

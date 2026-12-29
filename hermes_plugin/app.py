@@ -18,7 +18,7 @@ from .inbound import Inbound
 from .platforms import TELEGRAM
 from .policy import called_names, check_tool, full_access
 from .reply import SILENT, parse
-from .review import has_saved, in_review
+from .review import in_review
 from .scope import adapter_for
 from .shared import Shared
 from .turns import Turn, Turns, going_on, is_background_result
@@ -128,14 +128,10 @@ class Vanessa:
         problem = self._lease.before_tool(names, args, tool_call_id)
         return {"action": "block", "message": problem} if problem else None
 
-    def on_tool_done(
-        self, tool_name: str = "", tool_call_id: str = "", status: str = "", **_: Any
-    ) -> None:
+    def on_tool_done(self, tool_call_id: str = "", **_: Any) -> None:
         """``post_tool_call``: the VPN may close once nothing uses it."""
         if self._lease is not None:
             self._lease.after_tool(tool_call_id)
-        if has_saved(tool_name, status):
-            self._gestures.mark_saved(self._turns.current())
 
     def on_reply(
         self,

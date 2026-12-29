@@ -15,7 +15,6 @@ from .turns import Turn
 logger = logging.getLogger(__name__)
 
 _STICKER_DELAY = 1.5
-_SAVED = "✍"
 
 
 class Gestures:
@@ -38,11 +37,6 @@ class Gestures:
         self._start(turn, reply.reaction, tag)
         return _mark(tag) if tag else ""
 
-    def mark_saved(self, turn: Turn | None) -> None:
-        """Her memory or skills changed: a reaction, never over her own one."""
-        if turn is not None and not turn.reacted:
-            self._start(turn, _SAVED, None)
-
     def _start(self, turn: Turn, emoji: str | None, tag: str | None) -> None:
         if emoji:
             turn.reacted = True
@@ -64,8 +58,7 @@ class Gestures:
         await bot.set_message_reaction(
             chat_id=message.chat_id, message_id=message.message_id, reaction=emoji
         )
-        if emoji != _SAVED:
-            self._journal.add_own_reaction(message.chat_id, message.message_id, emoji)
+        self._journal.add_own_reaction(message.chat_id, message.message_id, emoji)
 
     async def _put_sticker(self, bot: Any, chat_id: int, tag: str) -> None:
         message_id = await self._stickers.send(bot, chat_id, tag)

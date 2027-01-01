@@ -116,6 +116,7 @@ def from_event(event: Any, bot: BotIdentity) -> Signal | None:
         mentions_bot=_mentions_bot(raw, original, bot),
         sent_at=event.timestamp,
         pictures=_pictures(event),
+        shows=kind == "photo",
         place=PLACE,
         **_reply_fields(raw, bot),
     )

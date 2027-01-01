@@ -148,6 +148,14 @@ your own on top of it without the owner's agreement.
 - Her slips are the cingulate's (`cingulate/slips.py`): the first step may name one
   (`SLIPPED`), and she sees it until she has spoken in that chat again. Her words of the
   last day come to her wandering mind, more in a low mood (`cingulate/own_words.py`).
+- She hears before she feels: a voice message that caught her (her owner's in private
+  always) is transcribed before her look or stir (`temporal/hearing.py`,
+  `thalamus/senses.py`), once, by Hermes' own transcription
+  (`spinal_cord/telegram/voice.py`). The journal keeps `[voice message] <words>`; one she
+  did not play keeps the placeholder. A photo that caught her is described then too.
+- Old talk that comes back by itself keeps the gist: fewer and shorter lines with age,
+  slower when the talk left a strong trace (`hippocampus/gist.py`). Looking on purpose
+  stays whole.
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
   is over in one to seventeen hours, a stronger one comes back with its person for days
   or months, and by her words as a moment. In sleep the strongest of the day play back

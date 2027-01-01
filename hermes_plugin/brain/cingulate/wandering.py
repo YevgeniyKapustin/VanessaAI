@@ -17,6 +17,7 @@ from ...db import Database
 from ..basal_ganglia import habits
 from ..brainstem.tone import Tone
 from ..hippocampus.forgetting import UNUSED
+from ..hippocampus.gist import gist
 from ..hippocampus.intentions import Held
 from ..hippocampus.journal import Journal
 from ..hippocampus.old_talk import surrounding
@@ -140,9 +141,11 @@ class Wandering:
         if not rows:
             return None
         chat_id, row_id = rows[0]
-        talk = [message for _, message in surrounding(self._db, chat_id, row_id)]
+        near = dict(surrounding(self._db, chat_id, row_id))
+        talk = list(near.values())
         head = opening(chat_id, self._journal.groups(), talk)
-        lines = (line(message, self._zone)[:_LENGTH] for message in talk)
+        head, talk = gist(self._db, chat_id, head, talk, near[row_id])
+        lines = (line(message, self._zone) for message in talk)
         return Piece(_OLD, "\n".join((head, *lines, "</chat>")))
 
     def _note(self) -> Piece | None:

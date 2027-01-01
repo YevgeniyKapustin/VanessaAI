@@ -6,7 +6,8 @@ spinal cord nobody asks for the channel.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from .body import NOWHERE, Place
@@ -36,6 +37,14 @@ class Signal:
     pictures: tuple[str, ...] = ()
     # What her body can do where it came from.
     place: Place = NOWHERE
+    # A voice message: how to hear what was said; None for any other.
+    hear: Callable[[], Awaitable[str | None]] | None = field(
+        default=None, compare=False
+    )
+    # Its pictures are its own, not of a message it quotes.
+    shows: bool = False
+    # Once heard or seen: ``text`` without what was said or shown.
+    written: str | None = None
 
 
 def is_group(chat_id: int) -> bool:

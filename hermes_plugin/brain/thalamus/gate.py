@@ -24,10 +24,12 @@ from ...spinal_cord.signal import Signal
 from ..amygdala.stir import Stir
 from ..basal_ganglia.look import Look
 from ..hippocampus.journal import Journal
+from ..occipital.photos import Album
 from ..temporal.people import Archive
 from .attention import Attention
 from .call import calls, is_passed_by
 from .gate_parts import build_parts
+from .senses import Senses
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,8 @@ class Verdict:
     reason: str
     reaction: str | None = None
     line: str | None = None
+    # The message with what she heard or saw in it.
+    heard: Signal | None = None
 
 
 class Gate:
@@ -48,8 +52,10 @@ class Gate:
         look: Look,
         stir: Stir,
         attention: Attention,
+        album: Album | None = None,
     ) -> None:
         self._attention = attention
+        self._senses = Senses(journal, album)
         self._archive = archive
         self._journal = journal
         self._look = look
@@ -72,7 +78,8 @@ class Gate:
             message,
             replied=verdict.reply,
             reason=verdict.reason,
-            called=calls(message),
+            # Her name may be in what was said aloud.
+            called=calls(verdict.heard or message),
         )
         logger.info(
             "gate: reply=%s reason=%s chat=%s message=%s",
@@ -106,17 +113,23 @@ class Gate:
         """A message of a group: her look, when it gets that far."""
         if is_passed_by(message, self._journal):
             return Verdict(reply=False, reason="not_called")
-        if not self._attention.catches(message, work):
-            return Verdict(reply=False, reason="unnoticed")
+        async with self._senses.turn(message.chat_id):
+            if not self._attention.catches(message, work):
+                return Verdict(reply=False, reason="unnoticed")
+            message = await self._senses.take_in(message)
         glance = await self._look.glance(message, work)
         self._attention.looked(message.chat_id, glance)
-        return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
+        return Verdict(
+            glance.speak, glance.reason, glance.reaction, glance.line, message
+        )
 
     async def _owner_only(self, message: Signal) -> Verdict:
         hers = is_owner(message.sender_id) and not message.for_other_bot
         if hers and not message.is_command:
+            async with self._senses.turn(message.chat_id):
+                message = await self._senses.take_in(message)
             await self._stir.at(message)
-        return Verdict(reply=hers, reason="owner_only")
+        return Verdict(reply=hers, reason="owner_only", heard=message)
 
     def _bot_blocked(self, message: Signal) -> str | None:
         bots, chat_id = self._parts.bots, message.chat_id

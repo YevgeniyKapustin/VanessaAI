@@ -117,13 +117,15 @@ class TurnContext:
             self._photos(message),
             self._elsewhere(message, tone),
             PROXY if is_proxy_question(message) else "",
-            *map(self._current, messages),
+            *(self._current(item, turn=turn) for item in messages),
             SEVERAL if len(messages) > 1 else "",
             *notes,
         ]
         return "\n".join(part for part in parts if part)
 
-    def _current(self, message: Signal) -> str:
+    def _current(self, message: Signal, *, turn: bool) -> str:
+        # Hermes gives her turn the words and the picture itself, not twice.
+        text = message.written if turn and message.written else message.text
         owner = "yes" if is_owner(message.sender_id) else "no"
         tools = "all" if full_access(message.sender_id) else "limited"
         quote = _quote(
@@ -138,7 +140,7 @@ class TurnContext:
         return (
             f"<current_message {sender} {to} "
             f'time="{stamp(message.sent_at, self._zone)}" '
-            f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
+            f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(text)}</current_message>'
         )
 
     def _photos(self, message: Signal) -> str:

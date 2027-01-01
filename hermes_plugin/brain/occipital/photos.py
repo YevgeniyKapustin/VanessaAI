@@ -16,6 +16,7 @@ from pathlib import Path
 
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from .glimpse import file_name
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def _stems(text: str) -> set[str]:
 
 class Album:
     def __init__(self, db: Database, folder: Path, describe: Describe) -> None:
-        self._db = db
+        self.db = self._db = db
         self._folder = folder
         self._describe = describe
         self._shown: dict[int, frozenset[int]] = {}
@@ -123,16 +124,18 @@ class Album:
         )
         for number, file in rows:
             self._db.write("UPDATE photos SET tries = tries + 1 WHERE id = ?", number)
-            caption = " ".join((await self._describe(self._folder / file)).split())
-            self._db.write(
-                "UPDATE photos SET caption = ? WHERE id = ?",
-                caption[:_CAPTION_LIMIT],
-                number,
-            )
+            await self.caption(number, file)
+
+    async def caption(self, number: int, file: str) -> str:
+        """Looked at and written down, once for every use of it."""
+        said = " ".join((await self._describe(self._folder / file)).split())
+        said = said[:_CAPTION_LIMIT]
+        self._db.write("UPDATE photos SET caption = ? WHERE id = ?", said, number)
+        return said
 
     def _keep(self, message: Signal, source: Path) -> None:
         self._folder.mkdir(parents=True, exist_ok=True)
-        name = f"{message.chat_id}_{message.message_id}_{source.name}"
+        name = file_name(message, source)
         try:
             shutil.copyfile(source, self._folder / name)
         except OSError:

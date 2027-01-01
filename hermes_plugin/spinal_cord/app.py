@@ -74,6 +74,8 @@ class Vanessa:
         if not message.is_edit:
             self._album.add(message)
         verdict = await self._gate.judge(message, work)
+        # With what she has heard or seen in it.
+        message = verdict.heard or message
         if not verdict.reply:
             await self._gestures.react(body, message, verdict.reaction)
             return Taken(reply=False, reason=verdict.reason)

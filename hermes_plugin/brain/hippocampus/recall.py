@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import tzinfo
 from functools import partial
 
@@ -22,6 +22,7 @@ from ..temporal.lines import line
 from ..temporal.people import Archive
 from .cues import cues
 from .days import Days
+from .gist import gist
 from .journal import Journal
 from .moments import moments
 from .old_talk import Held, Place, places
@@ -30,8 +31,8 @@ from .people_recall import known
 logger = logging.getLogger(__name__)
 
 _OPENING = "This comes back to you from before."
-# Of the whole block and of one old message in it.
-_ROOM, _MESSAGE = 3000, 250
+# Of the whole block.
+_ROOM = 3000
 # Places of old talk that come back: rested, and hardly awake.
 _PLACES = (3, 1)
 
@@ -107,19 +108,14 @@ class Recall:
         return Held(here, {item.message_id for item in messages}, shown)
 
     def _place(self, place: Place, here: int) -> str:
-        chat_id, talk = place
+        chat_id, talk, came = place
         head = (
             '<chat type="this">'
             if chat_id == here
             else opening(chat_id, self.journal.groups(), talk)
         )
-        lines = [
-            line(
-                replace(item, content=item.content[:_MESSAGE], reply_to_text=None),
-                self.zone,
-            )
-            for item in talk
-        ]
+        head, talk = gist(self.db, chat_id, head, talk, came)
+        lines = [line(item, self.zone) for item in talk]
         return "\n".join((head, *lines, "</chat>"))
 
 

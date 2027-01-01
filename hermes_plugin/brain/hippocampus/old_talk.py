@@ -31,7 +31,8 @@ class Held:
         return current or (chat_id, moment) in self.shown
 
 
-type Place = tuple[int, list[ContextMessage]]
+# The chat, the talk and the line of it that came back.
+type Place = tuple[int, list[ContextMessage], ContextMessage]
 
 
 def places(
@@ -59,7 +60,8 @@ def _apart(db: Database, ranked: list[tuple], held: Held, count: int) -> list[Pl
             for _, item in near
             if not held.holds(chat_id, item.id, item.created_at)
         ]
-        found.append((chat_id, talk))
+        came = next(item for item_id, item in near if item_id == row_id)
+        found.append((chat_id, talk, came))
         if len(found) == count:
             break
     return found

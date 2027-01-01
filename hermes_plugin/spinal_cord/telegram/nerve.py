@@ -6,6 +6,7 @@ Every failure here means silence.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import Any
 
 from ...brain.hippocampus.journal import Journal
@@ -20,6 +21,7 @@ from .heard import heard
 from .setup import open_groups
 from .stickers import Pack
 from .typing_hold import held
+from .voice import way_to_hear
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,7 @@ class Nerve:
         message = await heard(event, self._journal)
         if message is None:
             return {**_SKIP, "reason": "no_sender"}
+        message = replace(message, hear=way_to_hear(event, gateway))
         adapter = adapter_for(gateway, event.source)
         work = self._work.busy(running_key(gateway, event.source))
         body = TelegramBody(event, adapter, self._pack)

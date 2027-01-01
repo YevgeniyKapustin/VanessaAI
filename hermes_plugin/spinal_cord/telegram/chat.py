@@ -53,7 +53,8 @@ def register_telegram(
     look = Look(ctx.llm, shared.context, inside, alarm)
     stir = Stir(ctx.llm, shared.context, inside)
     attention = Attention(shared.db, inside.tiredness)
-    gate = Gate(shared.journal, shared.archive, look, stir, attention)
+    album = shared.album
+    gate = Gate(shared.journal, shared.archive, look, stir, attention, album)
     tools = Tools(shared, turns)
     tools.register(ctx, PLACES)
     her = Vanessa(shared, turns, gate)

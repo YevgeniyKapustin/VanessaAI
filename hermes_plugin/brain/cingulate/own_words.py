@@ -11,6 +11,7 @@ from datetime import tzinfo
 
 from ...db import Database
 from ..brainstem.tone import Tone
+from ..hippocampus.gist import cut
 from ..hippocampus.journal import Journal
 from ..hippocampus.old_talk import surrounding
 from ..temporal.elsewhere import opening
@@ -36,6 +37,6 @@ def own_words(
     chat_id, row_id = random.choice(rows)  # noqa: S311
     talk = [message for _, message in surrounding(db, chat_id, row_id, _AROUND)]
     head = opening(chat_id, journal.groups(), talk)
-    lines = (line(message, zone)[:_LENGTH] for message in talk)
+    lines = (line(cut(message, _LENGTH), zone) for message in talk)
     text = "\n".join((head, *lines, "</chat>"))
     return Piece(1 - 0.5 * tone.mood, text)

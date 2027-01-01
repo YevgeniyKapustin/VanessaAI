@@ -21,8 +21,19 @@ the host without a password.
 3. On the host: `hermes config set plugins.entries.vanessa.settings.vrchat_port 8790`, then
    restart the gateway.
 4. `start-vrchat.cmd` opens her client beside yours. Sign in there with her account.
-5. In her client: Microphone is `CABLE Output` and always open, OSC is on (Action Menu,
-   Options, OSC), the master volume is low. It may be very low: she hears it all the same.
+5. In her client, once:
+   - Microphone is `CABLE Output`, its behaviour is Toggle and it is on when she joins a
+     world;
+   - OSC is on: Action Menu (`R`), Options, OSC. The log of the game may say it is on
+     while it is off;
+   - Earmuff Mode is off, or she hears nobody farther than a step away;
+   - the sounds of menus, worlds and avatars are at zero, voices are not, the master volume
+     is low. It may be very low: she hears it all the same.
+6. Give her an avatar with the usual emotes. The `Robot` of a new account has none: she
+   walks, turns, jumps and speaks in it, but does not wave.
+
+Windows may ask whether to let the game through the firewall. She needs no yes: all of it
+stays inside this computer.
 
 ## Every time
 

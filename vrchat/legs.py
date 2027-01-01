@@ -34,8 +34,8 @@ _WAYS = {
     "right": ("Horizontal", 1.0),
 }
 _AXES = ("Vertical", "Horizontal", "LookHorizontal")
-# Degrees a second of a full turn of the stick. By eye, to be set when seen live.
-TURNING = 90.0
+# Degrees a second of a full turn of the stick: a circle took 1.8 s in the game.
+TURNING = 200.0
 _PRESS, _GESTURE = 0.15, 1.0
 # The box above her: at most so many letters, and a new one not too often.
 _BOX, _READING = 144, 3.5

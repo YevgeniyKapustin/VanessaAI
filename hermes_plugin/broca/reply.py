@@ -1,4 +1,4 @@
-"""Split the model's answer into chat blocks and side markers."""
+"""Split her words into chat blocks and side markers."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ _RAW_CALL = re.compile(
     r"<[|\uff5c\s]*DSML.*|^[ \t]*<(?:tool_calls?|function_calls|invoke)\b.*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
-_BROKEN = "Something broke halfway, write again."
+BROKEN = "Something broke halfway, write again."
 _VARIATION = "\ufe0f"
 
 
@@ -72,14 +72,19 @@ def _without_raw_call(text: str) -> str:
     if "```" in text or not _RAW_CALL.search(text):
         return text
     logger.warning("the model wrote a tool call as text, it did not run")
-    return f"{_RAW_CALL.sub('', text).strip()}\n[next]\n{_BROKEN}"
+    return f"{_RAW_CALL.sub('', text).strip()}\n[next]\n{BROKEN}"
+
+
+def meant(raw: str) -> str:
+    """What she wants to say; empty means silence."""
+    if _SILENCE.match(raw):
+        return ""
+    return _without_raw_call(_ANSWER.sub("", raw)).strip()
 
 
 def parse(raw: str) -> Reply:
     """Empty ``Reply`` means silence."""
-    if _SILENCE.match(raw):
-        return Reply()
-    body = _without_raw_call(_ANSWER.sub("", raw))
+    body = meant(raw)
     reaction = (_first(_REACTION, body) or "").replace(_VARIATION, "") or None
     sticker, photo = _first(_STICKER, body), _first(_PHOTO, body)
     chips = tuple(dict.fromkeys(_CHIP.findall(body)))[:MAX_CHIPS]

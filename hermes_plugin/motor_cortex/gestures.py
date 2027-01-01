@@ -31,15 +31,11 @@ class Gestures:
         except Exception:
             logger.warning("reaction was not sent", exc_info=True)
 
-    def make(self, turn: Turn, reply: Reply) -> str:
-        """Runs aside. Returns the mark of the sticker, for her own history."""
+    def make(self, turn: Turn, reply: Reply) -> None:
+        """Runs aside."""
         place = turn.message.place
         tag = self._stickers.pick(reply.sticker) if place.stickers else None
         emoji = reply.reaction if reply.reaction in place.reactions else None
-        self._start(turn, emoji, tag)
-        return _mark(tag) if tag else ""
-
-    def _start(self, turn: Turn, emoji: str | None, tag: str | None) -> None:
         if emoji or tag:
             asyncio.run_coroutine_threadsafe(self._send(turn, emoji, tag), turn.loop)
 
@@ -61,9 +57,4 @@ class Gestures:
     async def _put_sticker(self, body: Body, chat_id: int, tag: str) -> None:
         message_id = await body.sticker(tag)
         if message_id is not None:
-            self._journal.add_own(chat_id, _mark(tag), message_id)
-
-
-def _mark(tag: str) -> str:
-    """As she writes it herself."""
-    return f"[sticker:{tag}]"
+            self._journal.add_own(chat_id, f"[sticker:{tag}]", message_id)

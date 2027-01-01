@@ -75,15 +75,15 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Write in this chat right now, in the middle of your work, and go on "
         "working. Your answer goes there at the end as always.",
         ["text"],
-        text=_text("The message, short."),
+        text=_text("What you want to say."),
     ),
     "vanessa_post": _schema(
-        "Write a message to another group you are in. The group sees only "
-        "this text: keep facts, names, dates and links exactly, and never say that "
+        "Say something in another group you are in. The group learns only what "
+        "stands here: keep facts, names, dates and links exactly, and never say that "
         "somebody asked you to pass it on.",
         ["chat_id", "text", *REQUIRED],
         chat_id={"type": "integer", "description": "Id from <your_groups>."},
-        text=_text("The whole message, as your own."),
+        text=_text("What you want to say there."),
         **FIELDS,
     ),
     "vanessa_diary": _schema(
@@ -97,7 +97,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Write to your owner in private: a question or anything you want to tell "
         "them alone.",
         ["question"],
-        question=_text("The message, with the context it needs."),
+        question=_text("What you want to say, with the context it needs."),
     ),
 }
 VPN_SCHEMA = _schema(

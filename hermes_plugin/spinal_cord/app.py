@@ -16,7 +16,6 @@ from ..broca.files import for_guest
 from ..broca.reply import SILENT, parse
 from ..cerebellum.review import in_review
 from ..motor_cortex.gestures import Gestures
-from ..motor_cortex.stickers import Stickers
 from ..prefrontal.doing import running_here
 from ..prefrontal.thought import Thought, read
 from ..prefrontal.work import Work
@@ -27,6 +26,9 @@ from .body import Body
 from .signal import Signal
 
 logger = logging.getLogger(__name__)
+
+_VOICE_NOTE = "text_to_speech"
+_NO_VOICE = "No words came for the voice note: answer in writing."
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,18 +44,17 @@ class Taken:
 
 
 class Vanessa:
-    def __init__(
-        self, shared: Shared, turns: Turns, gate: Gate, stickers: Stickers
-    ) -> None:
+    def __init__(self, shared: Shared, turns: Turns, gate: Gate) -> None:
         self._turns = turns
         self._gate = gate
         self._context = shared.context
         self._album = shared.album
         self._lease = shared.lease
-        self._gestures = Gestures(shared.journal, stickers)
+        self._gestures = Gestures(shared.journal, shared.stickers)
         self._delivery = Delivery(
             shared.journal, self._gestures, shared.album, shared.answers
         )
+        self._speech = shared.speech
         self._mind = shared.inside.mind
         self._work = Work()
 
@@ -112,10 +113,21 @@ class Vanessa:
         if refused:
             return refused
         names = called_names(tool_name, args)
-        if self._lease is None:
+        problem = self._lease and self._lease.before_tool(names, args, tool_call_id)
+        if problem:
+            return {"action": "block", "message": problem}
+        return self._aloud(args) if tool_name == _VOICE_NOTE else None
+
+    def _aloud(self, args: Any) -> dict | None:
+        """A voice note is her words too, and they are found in the same place."""
+        messages = [turn.message for turn in self._turns.waiting()]
+        point = str((args or {}).get("text") or "")
+        if not messages or not point:
             return None
-        problem = self._lease.before_tool(names, args, tool_call_id)
-        return {"action": "block", "message": problem} if problem else None
+        words = self._speech.aloud(point, messages)
+        if words is None:
+            return {"action": "block", "message": _NO_VOICE}
+        return {"action": "modify", "args": {"text": words}}
 
     def on_tool_done(self, tool_call_id: str = "", **_: Any) -> None:
         """``post_tool_call``: the VPN may close once nothing uses it."""
@@ -129,28 +141,33 @@ class Vanessa:
         session_id: str = "",
         **_: Any,
     ) -> str | None:
-        """``transform_llm_output``: what she says goes out, her thought stays.
+        """``transform_llm_output``: her words go out, her thought stays.
 
         Never empty: Hermes would send the text as the model wrote it.
         """
         if not self._turns.hears(platform) or in_review():
             return None
-        turn = self._turns.current()
-        if turn is None or not full_access(turn.message.sender_id):
-            response_text = for_guest(response_text)
-        thought = read(response_text)
+        turns = self._turns.waiting()
+        turn = turns[-1] if turns else None
+        guest = turn is None or not full_access(turn.message.sender_id)
+        thought = read(for_guest(response_text) if guest else response_text)
+        words = self._speech.of(thought, [item.message for item in turns])
+        if guest:
+            words = for_guest(words)
         try:
-            sent = self._deliver(turn, thought, session_id) if turn else None
+            sent = self._deliver(turn, thought, words, session_id) if turn else None
         except Exception:
             logger.exception("delivery failed, sending the answer in one piece")
             sent = None
-        return sent or parse(thought.speech).text or SILENT
+        return sent or parse(words).text or SILENT
 
-    def _deliver(self, turn: Turn, thought: Thought, session_id: str) -> str:
+    def _deliver(
+        self, turn: Turn, thought: Thought, words: str, session_id: str
+    ) -> str:
         thought = self._mind.keep(turn.message.chat_id, thought)
         self._work.leave(thought.left)
-        sent = self._delivery.deliver(turn, thought, session_id)
+        sent = self._delivery.deliver(turn, thought, words, session_id)
         # A sticker alone counts for the fuse too: two bots could trade them forever.
-        if sent != SILENT or parse(thought.speech).sticker:
+        if sent != SILENT or parse(words).sticker:
             self._gate.answered(turn.message)
         return sent

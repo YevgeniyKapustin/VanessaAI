@@ -8,11 +8,11 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
+from ...broca.speech import Speech
 from ...cortex.inside import Inside
 from ...hippocampus.journal import Journal
 from ...prefrontal.doing import in_chat
 from ...prefrontal.mind_notes import FIELDS, REQUIRED, noted
-from ...spinal_cord.attach import lost
 from ...spinal_cord.reach import only_answers
 from .unsaid import Unsaid
 
@@ -21,15 +21,14 @@ logger = logging.getLogger(__name__)
 _SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_say": {
         "description": (
-            "Write a message to one of your chats, as yourself. It is a chat "
-            "message like your replies there: short, an empty line starts the "
-            "next message."
+            "Say something in one of your chats. You give the point, your voice "
+            "finds the words."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "chat_id": {"type": "integer", "description": "Id from <your_chats>."},
-                "text": {"type": "string", "description": "The whole message."},
+                "text": {"type": "string", "description": "What you want to say."},
                 "expect": {
                     "type": "string",
                     "description": "What you think will come of it. Only for you.",
@@ -76,8 +75,10 @@ class FreeTools:
         inside: Inside,
         journal: Journal,
         unsaid: Unsaid,
+        speech: Speech,
     ) -> None:
         self._inside = inside
+        self._speech = speech
         self._journal = journal
         self._unsaid = unsaid
         self._zone = inside.zone
@@ -98,17 +99,14 @@ class FreeTools:
             )
 
     def _say(self, args: dict[str, Any]) -> Any:
-        chat_id, text = int(args.get("chat_id") or 0), str(args.get("text") or "")
+        chat_id = int(args.get("chat_id") or 0)
         self._check(chat_id)
-        if not text.strip():
-            raise ValueError("nothing to send")
-        if missing := lost(text):
-            raise ValueError(f"nothing sent, cannot attach {', '.join(missing)}")
+        text = self._speech.message(str(args.get("text") or ""), chat_id)
         expected = " ".join(str(args.get("expect") or "").split())
-        self._unsaid.put(chat_id, text.strip(), expected)
+        self._unsaid.put(chat_id, text, expected)
         self._keep(chat_id, args)
         now = in_chat(chat_id, self._zone)
-        return {"sent": True} | ({"right_now": now} if now else {})
+        return {"sent": True, "said": text} | ({"right_now": now} if now else {})
 
     def _mind(self, args: dict[str, Any]) -> Any:
         chat_id = int(args.get("chat_id") or 0)

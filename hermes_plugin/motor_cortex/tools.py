@@ -12,18 +12,12 @@ from ..access.proxy import is_proxy_question
 from ..broca.files import for_guest
 from ..broca.text_format import polish
 from ..config.settings import settings
-from ..hippocampus.journal import Journal
-from ..prefrontal.mind import Mind
 from ..prefrontal.mind_notes import noted
-from ..prefrontal.schedule import Posts
 from ..prefrontal.schedule.posts import ScheduleError
-from ..prefrontal.thought import read
-from ..spinal_cord.attach import lost
-from ..spinal_cord.outbox import Outbox
+from ..shared import Shared
 from ..thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk
 from .tool_schemas import VPN_SCHEMA, everywhere, own_schemas
-from .vpn import Lease
 from .vpn.tool import on_vpn
 
 logger = logging.getLogger(__name__)
@@ -33,21 +27,14 @@ _VPN = "vanessa_vpn"
 
 
 class Tools:
-    def __init__(
-        self,
-        turns: Turns,
-        journal: Journal,
-        posts: Posts,
-        outbox: Outbox,
-        mind: Mind,
-        lease: Lease | None = None,
-    ) -> None:
+    def __init__(self, shared: Shared, turns: Turns) -> None:
         self._turns = turns
-        self._journal = journal
-        self._posts = posts
-        self._outbox = outbox
-        self._mind = mind
-        self._lease = lease
+        self._journal = shared.journal
+        self._posts = shared.posts
+        self._outbox = shared.outbox
+        self._mind = shared.inside.mind
+        self._speech = shared.speech
+        self._lease = lease = shared.lease
         # All she has where her whole brain hears, for the prompt there.
         self.schemas = {**own_schemas(), **({_VPN: VPN_SCHEMA} if lease else {})}
         self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
@@ -102,39 +89,38 @@ class Tools:
         return post.describe(self._posts.zone)
 
     def _on_meanwhile(self, turn: Turn, args: dict[str, Any]) -> Any:
-        message, text = turn.message, str(args.get("text") or "")
-        if not full_access(message.sender_id):
-            text = for_guest(text)
-        name = None if message.private else message.sender_name
-        return {
-            "sent": self._send(turn, message.chat_id, polish(text, name)) is not None
-        }
+        message, guest = turn.message, not full_access(turn.message.sender_id)
+        point = str(args.get("text") or "")
+        point = for_guest(point) if guest else point
+        words = self._speech.message(point, message.chat_id, [message])
+        words = for_guest(words) if guest else words
+        text = polish(words, None if message.private else message.sender_name)
+        sent = self._send(turn, message.chat_id, text) is not None
+        return {"sent": sent, "said": text}
 
     def _on_post(self, turn: Turn, args: dict[str, Any]) -> Any:
         chat_id = int(args.get("chat_id") or 0)
         if chat_id not in self._journal.groups():
             raise ToolError("unknown chat, use an id from the list of your groups")
-        message_id = self._send(turn, chat_id, str(args.get("text") or ""))
+        text = self._speech.message(str(args.get("text") or ""), chat_id)
+        message_id = self._send(turn, chat_id, text)
         if message_id is not None:
             self._mind.keep(chat_id, noted(args))
-        return {"sent": message_id is not None, "message_id": message_id}
+        sent = message_id is not None
+        return {"sent": sent, "message_id": message_id, "said": text}
 
     def _on_ask_owner(self, turn: Turn, args: dict[str, Any]) -> Any:
-        text, message = str(args.get("question") or "").strip(), turn.message
-        if text and is_proxy_question(message):
+        owner, message = min(settings.owner_ids, default=0), turn.message
+        if not owner:
+            return {"sent": False}
+        text = self._speech.message(str(args.get("question") or ""), owner)
+        if is_proxy_question(message):
             title = self._journal.groups().get(message.chat_id) or "the agents' chat"
             text = f"A question from «{title}» by {message.sender_name}:\n{text}"
-        owners = sorted(settings.owner_ids)
-        return {"sent": bool(owners) and self._send(turn, owners[0], text) is not None}
+        return {"sent": self._send(turn, owner, text) is not None, "said": text}
 
     def _send(self, turn: Turn, chat_id: int, text: str) -> int | None:
         """The id of the sent message; None when it did not go."""
-        # Her thought belongs to the answer alone, but it may slip in here.
-        text = read(text).speech
-        if not text:
-            raise ToolError("text is empty")
-        if missing := lost(text):
-            raise ToolError(f"nothing sent, cannot attach {', '.join(missing)}")
         future = asyncio.run_coroutine_threadsafe(
             self._outbox.share(chat_id, text), turn.loop
         )

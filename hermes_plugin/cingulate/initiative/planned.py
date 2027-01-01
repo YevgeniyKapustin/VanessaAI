@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from functools import partial
 
+from ...broca.speech import Speech
 from ...hippocampus.journal import Journal
 from ...prefrontal.mind import Mind
 from ...prefrontal.mind_notes import ASK
@@ -31,9 +33,8 @@ The last messages of the chat:
 {talk}
 </talk>
 
-If you write: ONE short message in your own voice, 1–3 sentences, with the
-content above. Keep every link exactly, as a bare URL; add no facts that are
-not there; never mention a time zone; plain text, no [next], no stickers.
+If you write: what you want to say, with the content above and every link. Your
+voice finds the words. Add no facts that are not there.
 Somebody asked you for this once, so it matters to them: [silent] fits only
 when it no longer makes sense, for example the talk already covered it.
 
@@ -48,6 +49,7 @@ class Planned:
         mind: Mind,
         situation: Situation,
         ask: Ask,
+        speech: Speech,
         address: Callable[[int], str],
     ) -> None:
         """``address``: how Hermes names a chat to send something there."""
@@ -57,6 +59,7 @@ class Planned:
         self._mind = mind
         self._situation = situation
         self._ask = ask
+        self._speech = speech
         self._next = NextTime(posts, situation, ask)
 
     async def offer(self, chat_id: int, now: float) -> Offer | Later | None:
@@ -71,10 +74,21 @@ class Planned:
             await self._next.pick(post, now)
             return None
         thought, choice = await self._choose(post, now)
+        if not (post.task or isinstance(choice, Later)):
+            choice = await self._worded(choice, post, now)
         if isinstance(choice, Later):
             self._posts.rest(post, choice.at)
             return None
         return self._act(post, choice, partial(self._settle, post, thought, now))
+
+    async def _worded(self, point: str, post: Post, now: float) -> str | Later:
+        if not point:
+            return ""
+        try:
+            return await asyncio.to_thread(self._speech.message, point, post.chat_id)
+        except ValueError as error:
+            logger.warning("planned post waits: id=%s, %s", post.id, error)
+            return retry_later(now)
 
     def _settle(self, post: Post, thought: Thought, now: float) -> None:
         self._posts.settle(post, now)

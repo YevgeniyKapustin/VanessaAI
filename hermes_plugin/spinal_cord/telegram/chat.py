@@ -13,7 +13,6 @@ from ...cerebellum.audit import seed_audit
 from ...config.settings import settings
 from ...hypothalamus.waiting import Waiting
 from ...miniapp import register_door
-from ...motor_cortex.stickers import Stickers
 from ...motor_cortex.tools import Tools
 from ...prefrontal.onward import Onward
 from ...shared import Shared
@@ -46,18 +45,16 @@ def prepare_telegram(ctx: Any, shared: Shared) -> None:
 
 
 def register_telegram(
-    ctx: Any, shared: Shared, turns: Turns, stickers: Stickers, *, telegram: bool
+    ctx: Any, shared: Shared, turns: Turns, *, telegram: bool
 ) -> Tools:
     """Without a bot no event comes here; the tools are still guarded by the hooks."""
     inside, alarm = shared.inside, Alarm(shared.outbox.post, _owner())
     look = Look(ctx.llm, shared.context, inside, alarm)
     stir = Stir(ctx.llm, shared.context, inside)
     gate = Gate(shared.journal, shared.archive, look, stir)
-    tools = Tools(
-        turns, shared.journal, shared.posts, shared.outbox, inside.mind, shared.lease
-    )
+    tools = Tools(shared, turns)
     tools.register(ctx, PLACES)
-    her = Vanessa(shared, turns, gate, stickers)
+    her = Vanessa(shared, turns, gate)
     Nerve(her, shared.journal).register(ctx)
     her.register(ctx, hold_stream=telegram)
     Waiting(turns, shared.journal).register(ctx)

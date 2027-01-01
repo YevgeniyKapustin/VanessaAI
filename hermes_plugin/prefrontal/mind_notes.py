@@ -1,6 +1,6 @@
 """What a message she sends by herself leaves in her mind about that chat.
 
-With an answer the thought comes before the words (`thought.py`). Here she writes the
+In an answer the thought comes before the point (`thought.py`). Here she writes the
 same lines beside the message, or the promise she has just kept stays a promise.
 """
 

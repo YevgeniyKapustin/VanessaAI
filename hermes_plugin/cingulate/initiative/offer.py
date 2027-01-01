@@ -31,7 +31,7 @@ this group would: is it a good hour, would you cut into a talk, did your last
 messages of your own land or did people ignore them.
 
 Answer with exactly one of:
-- the message itself;
+- what you want to say;
 - [later HH:MM]: the right moment is later, local time; you will look again then;
 - [silent]: it is not worth saying at all."""
 
@@ -72,11 +72,11 @@ def retry_later(now: float) -> Later:
 def weigh(raw: str, zone: tzinfo, now: float) -> tuple[Thought, str | Later]:
     """What she has in mind about the chat once it is done, and her choice."""
     thought = read(raw)
-    return thought, decide(thought.speech, zone, now)
+    return thought, decide(thought.point, zone, now)
 
 
 def decide(raw: str, zone: tzinfo, now: float) -> str | Later:
-    """Her text, empty for silence, or when she wants to look again."""
+    """What she wants to say, empty for silence, or when she looks again."""
     later = _LATER_MARK.match(raw)
     if later is None:
         return parse(raw).text.strip()

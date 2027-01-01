@@ -9,6 +9,7 @@ from typing import Any
 from .accumbens.log import InitiativeLog
 from .accumbens.outcomes import Outcomes
 from .amygdala.feelings import Feelings
+from .broca.speech import Speech
 from .config.settings import Settings
 from .cortex.context import TurnContext
 from .cortex.inside import Inside
@@ -20,6 +21,7 @@ from .hippocampus.journal import Journal
 from .hippocampus.plans import Plans
 from .hypothalamus.tiredness import Tiredness
 from .hypothalamus.zone import chat_zone
+from .motor_cortex.stickers import Stickers
 from .motor_cortex.vpn import Lease, build_lease
 from .occipital.photos import Album
 from .prefrontal.mind import Mind
@@ -42,6 +44,8 @@ class Shared:
     diary: Diary
     album: Album
     writer: Writer
+    stickers: Stickers
+    speech: Speech
     context: TurnContext
     lease: Lease | None
 
@@ -61,7 +65,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         mind=Mind(db, zone),
         said=InitiativeLog(db),
     )
-    writer = Writer(llm)
+    writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     return Shared(
         db=db,
@@ -75,6 +79,8 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         diary=diary,
         album=album,
         writer=writer,
-        context=TurnContext(journal, Talk(db, journal), archive, album, inside),
+        stickers=stickers,
+        speech=Speech(llm, talk, inside, stickers),
+        context=TurnContext(journal, talk, archive, album, inside),
         lease=build_lease(db),
     )

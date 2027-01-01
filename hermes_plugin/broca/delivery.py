@@ -1,4 +1,4 @@
-"""Turn what she says in the model's final text into chat messages.
+"""Turn the words of her answer into chat messages.
 
 Hermes sends the text this module returns. Everything before the last block
 goes out here first, so the order in the chat is right.
@@ -54,26 +54,24 @@ class Delivery:
         self._album = album
         self._gestures = gestures
 
-    def deliver(self, turn: Turn, thought: Thought, session_id: str) -> str:
+    def deliver(self, turn: Turn, thought: Thought, words: str, session_id: str) -> str:
         """Runs on the agent's thread; the sends run on the gateway loop."""
-        reply = parse(thought.speech)
+        reply = parse(words)
         turn.body.quote(on=True)
         chat_id = turn.message.chat_id
-        sticker = self._gestures.make(turn, reply)
+        self._gestures.make(turn, reply)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO
+        # Her words she reads in the chat; here stays what she wanted to say.
+        whole = thought.written(thought.point or SILENT)
         if not reply.blocks:
-            # A sticker alone is not silence, and her history must tell them apart.
-            whole = thought.written(sticker or SILENT)
             self._answers.add(session_id, SILENT, whole)
             return SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
-        whole = "\n\n".join(blocks)
-        self._journal.add_own(chat_id, without_paths(whole))
+        self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
         last = self._send_blocks(turn, blocks)
-        said = f"{whole}\n{sticker}".strip()
-        self._answers.add(session_id, last, thought.written(said))
+        self._answers.add(session_id, last, whole)
         known = partial(self._journal.ids_after, chat_id)
         turn.body.offer(last, reply.chips, known)
         return last

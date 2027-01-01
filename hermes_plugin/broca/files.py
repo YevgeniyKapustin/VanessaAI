@@ -19,6 +19,11 @@ _FOLDER = re.compile(
     r"(?<![/:\w.])(?:~[/\\]|/|[A-Za-z]:[/\\])"
     r"(?:(?:[^\s/\\:]+[/\\])+|(?=[\w.-]+\.\w))"
 )
+# What her hands give, not her voice: the words go without it and it goes as it is.
+_HANDED = re.compile(
+    rf"{_TAG.pattern}|MEDIA:[ \t]*\S+|(?i:\[photo:\s*\d{{1,9}}\s*\]"
+    r"|\[\[(?:audio_as_voice|as_document)\]\])"
+)
 _PICTURES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif"})
 _CACHES = ("cache", "image_cache")
 
@@ -30,6 +35,17 @@ def has_file(text: str) -> bool:
 def without_paths(text: str) -> str:
     """For the chat log: paths of the host are nobody's business."""
     return _TAG.sub("[file]", text)
+
+
+def handed(text: str) -> tuple[str, str]:
+    """What is to be said, and what goes beside it: files, a picture of the chat."""
+    beside = "\n".join(found[0].strip() for found in _HANDED.finditer(text))
+    return (_HANDED.sub("[file]", text) if without_handed(text) else ""), beside
+
+
+def without_handed(text: str) -> str:
+    """Her voice gives no files, whatever it has read in the talk."""
+    return _HANDED.sub("", text).replace("[file]", "").strip()
 
 
 def _is_chat_picture(raw: str) -> bool:

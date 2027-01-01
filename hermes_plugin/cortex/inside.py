@@ -47,6 +47,11 @@ class Inside:
         """Of this chat alone: what she had in mind and what she hoped for."""
         return self.mind.shown(chat_id), self.said.hoped(chat_id, self.zone)
 
+    def in_voice(self, chat_id: int) -> tuple[str, ...]:
+        """How she is, for her words: it is heard in them."""
+        now = datetime.now(self.zone).timestamp()
+        return self.tiredness.shown(now), self.feelings.shown(chat_id)
+
     def stir(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps what the first step on a message says came to her by itself.
 

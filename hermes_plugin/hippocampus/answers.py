@@ -1,11 +1,12 @@
-"""Her answers in full, with the thought before the words, for her own history.
+"""Her answers as she thought them, for her own history.
 
 An answer of several blocks goes out in parts (`broca/delivery.py`), and Hermes keeps
 only the text it sent itself: the last block. Without the rest she forgets what
 she has just told people, tells it again and copies the short ending. Hermes has
-no hook to send one text and keep another, so the whole answer stays here and
-takes the place of its last block in every request to her model. With it comes her
-thought (`prefrontal/thought.py`): the model keeps the shape it sees in its past answers.
+no hook to send one text and keep another, so her answer stays here with its thought
+(`prefrontal/thought.py`) and takes the place of its last block in every request to her
+model: it keeps the shape it sees in its past answers. Her words for it she reads in the
+chat log.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ class Answers:
         ctx.register_middleware("llm_request", self.on_request)
 
     def add(self, session_id: str, kept: str, whole: str) -> None:
-        """Also an answer of one block: it may read like the end of another one."""
+        """``kept``: the block Hermes stores, ``whole``: the answer it stands for."""
         try:
             self._insert(session_id, kept.strip(), whole.strip())
         except Exception:

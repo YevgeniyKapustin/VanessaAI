@@ -20,29 +20,38 @@ _INTRO = re.compile(
 
 # How she holds herself in a talk, whatever channel it goes by.
 TALK = _DIR / "chat.md"
+# The part of her character on how she talks: only her voice needs it.
+VOICE = "Voice"
 
 
-def identity(rules: Path | None = None, **parts: str) -> str:
-    """``rules``: for this kind of talk; none, only she is. ``parts`` fill them."""
+def identity(rules: Path | None = None, *, without: str = "", **parts: str) -> str:
+    """``rules``: for this kind of talk; none, only she is. ``parts`` fill them.
+
+    ``without``: the head of a part of her character that is of no use there.
+    """
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
     persona = Path(settings.persona) if settings.persona else _DIR / "persona.md"
     texts = (persona, *([rules] if rules else []))
     # She may rewrite them: a new version of a file is a new prompt, without a
     # restart (`scripts/self_deploy.sh` counts on it).
     changed = tuple(path.stat().st_mtime_ns for path in texts)
-    return _identity(texts, changed, owner, tuple(parts.items()))
+    return _identity(texts, changed, owner, without, tuple(parts.items()))
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=16)
 def _identity(
     texts: tuple[Path, ...],
     changed: tuple[int, ...],
     owner: str,
+    without: str,
     parts: tuple[tuple[str, str], ...],
 ) -> str:
     del changed
     persona, *rules = (path.read_text(encoding="utf-8").strip() for path in texts)
     persona = persona.replace("{owner}", owner)
+    if without:
+        part = rf"^# {without}$.*?(?=^# |\Z)"
+        persona = re.sub(part, "", persona, flags=re.MULTILINE | re.DOTALL).strip()
     if not rules:
         return persona
     text = rules[0]

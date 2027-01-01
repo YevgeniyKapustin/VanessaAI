@@ -16,7 +16,12 @@ logger = logging.getLogger(__name__)
 
 # Hermes shows only the first and last 500 characters of a longer block, and the
 # chat log, the people and the pictures of a turn are in the middle of ours.
-_EVERYWHERE: dict[str, Any] = {"hooks.output_spill.max_chars": 60_000}
+_EVERYWHERE: dict[str, Any] = {
+    "hooks.output_spill.max_chars": 60_000,
+    # Her words are found and sent inside one hook. Hermes gives it 30 s, and an answer
+    # that took longer is replaced by a notice of its own.
+    "plugins.hook_callback_timeout": 90,
+}
 # The gateway copies these into its environment before it loads a plugin, so on
 # the first start after the install the file alone comes too late.
 _READ_AT_START = {

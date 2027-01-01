@@ -17,7 +17,7 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 | `brainstem/` | Heartbeat, background jobs, start, profile scope, alarm | `heart.py`, `jobs.py`, `bootstrap.py`, `scope.py` |
 | `thalamus/` | What goes on to her and what stops | `gate.py`, `call.py`, `turns.py` |
 | `basal_ganglia/` | Speak, react or pass | `look.py`, `bot_peer_budget.py` |
-| `prefrontal/` | Who she is, her thought before the words, what she holds in mind, finishing work | `identity.py`, `thought.py`, `mind.py`, `mind_notes.py`, `onward.py` |
+| `prefrontal/` | Who she is, her thought and the point she wants to make, what she holds in mind, finishing work | `identity.py`, `thought.py`, `mind.py`, `mind_notes.py`, `onward.py` |
 | `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py`, `inside.py` |
 | `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
 | `occipital/` | Pictures and stickers she sees | `photos.py`, `seen.py` |
@@ -27,7 +27,7 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 | `accumbens/` | What she expected and what came: better or worse | `log.py`, `outcomes.py` |
 | `amygdala/` | What stirs in her by itself and fades | `feelings.py`, `stir.py` |
 | `motor_cortex/` | Tools, reactions, stickers, the work VPN | `tools.py`, `gestures.py`, `abilities.py`, `vpn/` |
-| `broca/` | The answer as the chat gets it | `reply.py`, `delivery.py`, `text_format.py` |
+| `broca/` | The words for what she wants to say, and how the chat gets them | `speech.py`, `reply.py`, `delivery.py`, `text_format.py` |
 | `cerebellum/` | Getting better: review of skills, self-audit | `review.py`, `audit.py` |
 
 Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`

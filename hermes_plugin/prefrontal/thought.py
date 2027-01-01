@@ -1,9 +1,9 @@
-"""Her answer in two parts: what she holds in mind and what she says.
+"""Her answer in two parts: what she holds in mind and what she wants to say.
 
-Her model writes the thought first, so the words come out of it. Only what stands
-under SAY is for the chat. The shape may break in a long talk, and then the rule is
-the same: a line of the thought never goes out, wherever it stands, and a text with
-no thought in it is all speech.
+The thought comes first, so the point comes out of it. Only what stands under SAY is for
+the chat, and her voice finds the words for it (`broca/speech.py`). The shape may break
+in a long talk, and then the rule is the same: a line of the thought never goes out,
+wherever it stands, and a text with no thought in it is all for the chat.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from ..core.side_lines import value
 
 _FENCE = "```"
 _LENGTH = 300
-_SPEECH = "speech"
+_POINT = "point"
 # She writes to people in Russian, and the model sometimes translates the words.
 _WORDS = {
     "DOING": "doing",
@@ -29,8 +29,8 @@ _WORDS = {
     "КОГДА": "when",
     "WAITING FOR": "waiting",
     "ЖДУ": "waiting",
-    "SAY": _SPEECH,
-    "ГОВОРЮ": _SPEECH,
+    "SAY": _POINT,
+    "ГОВОРЮ": _POINT,
 }
 _ANY = "|".join(_WORDS)
 _GLUES = len(set(_WORDS.values())) - 1
@@ -62,10 +62,15 @@ class Thought:
     # Its moment, if it has one.
     when: str = ""
     waiting: str | None = None
-    # Empty when she says nothing.
-    speech: str = ""
+    # What she wants to say; empty when nothing.
+    point: str = ""
 
-    def written(self, speech: str) -> str:
+    @property
+    def bare(self) -> bool:
+        """No line of the thought in it."""
+        return self.doing is None and self.ahead is None and self.waiting is None
+
+    def written(self, point: str) -> str:
         """The whole answer for her history, in the shape she is asked to keep."""
         left = f". LEFT: {self.left}" if self.left else ""
         when = f". WHEN: {self.when}" if self.when else ""
@@ -73,7 +78,7 @@ class Thought:
             f"DOING: {self.doing or 'nothing'}{left}\n"
             f"MEAN TO: {self.ahead or 'nothing'}{when}\n"
             f"WAITING FOR: {self.waiting or 'nothing'}\n"
-            f"SAY:\n{speech}"
+            f"SAY:\n{point}"
         )
 
 
@@ -81,18 +86,18 @@ def read(raw: str) -> Thought:
     text, label = _opened(raw.strip())
     marks = [mark for mark in label.finditer(text) if not _in_code(text, mark)]
     if not marks:
-        return Thought(speech=text)
-    said = next((mark for mark in marks if _kind(mark) == _SPEECH), None)
+        return Thought(point=text)
+    said = next((mark for mark in marks if _kind(mark) == _POINT), None)
     if said is not None:
         held = [mark for mark in marks if mark.start() < said.start()]
         return Thought(
-            **_held(text[: said.start()], held), speech=_speech(text[said.end() :])
+            **_held(text[: said.start()], held), point=_point(text[said.end() :])
         )
-    # No SAY: the thought ends with its last line, what comes after is her words.
+    # No SAY: the thought ends with its last line, what comes after is the point.
     held = _once(marks)
     end = text.find("\n", held[-1].end())
     end = len(text) if end < 0 else end
-    return Thought(**_held(text[:end], held), speech=_speech(text[end:]))
+    return Thought(**_held(text[:end], held), point=_point(text[end:]))
 
 
 def _opened(text: str) -> tuple[str, re.Pattern[str]]:
@@ -132,8 +137,8 @@ def _held(text: str, marks: list[re.Match[str]]) -> dict[str, str]:
     }
 
 
-def _speech(text: str) -> str:
-    """Without what she wrote of the thought once more between her words."""
+def _point(text: str) -> str:
+    """Without what she wrote of the thought once more in the middle of it."""
     plain = map_outside_fences(_even_fences(text.strip()), _without_thought).strip()
     return "" if plain.strip(" .`<>").casefold() == "nothing" else plain
 
@@ -148,8 +153,8 @@ def _even_fences(text: str) -> str:
 
 
 def _without_thought(text: str) -> str:
-    return _LINE.sub(_only_speech, text)
+    return _LINE.sub(_only_point, text)
 
 
-def _only_speech(line: re.Match[str]) -> str:
-    return line["rest"] if _kind(line) == _SPEECH else ""
+def _only_point(line: re.Match[str]) -> str:
+    return line["rest"] if _kind(line) == _POINT else ""

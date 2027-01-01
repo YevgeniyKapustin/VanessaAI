@@ -23,6 +23,6 @@ answered them yet: answer every one of them.
 
 # Last of all: far above it the model forgets the shape and only talks.
 SHAPE = (
-    "Your answer: DOING, MEAN TO, WAITING FOR, then SAY. Only what stands under SAY "
-    "goes to the chat."
+    "Your answer: DOING, MEAN TO, WAITING FOR, then SAY: what you want to say, and your "
+    "voice finds the words."
 )

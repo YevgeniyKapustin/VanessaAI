@@ -12,7 +12,6 @@ def register(ctx: Any) -> None:
     from .brainstem.jobs import build_heart
     from .config.settings import configure
     from .hippocampus.memory_tools import MemoryTools
-    from .motor_cortex.stickers import Stickers
     from .motor_cortex.tool_schemas import manual
     from .prefrontal.character import Character
     from .shared import build_shared
@@ -34,16 +33,16 @@ def register(ctx: Any) -> None:
     else:
         give_back_forms(shared.db)
 
-    turns, stickers = Turns(str(plugin_data_dir("vanessa")), PLACES), Stickers()
+    turns = Turns(str(plugin_data_dir("vanessa")), PLACES)
     bot = Connection(shared.journal, shared.outbox)
     heart = build_heart(ctx, shared, bot.jobs)
-    bot_tools = register_telegram(ctx, shared, turns, stickers, telegram=telegram)
+    bot_tools = register_telegram(ctx, shared, turns, telegram=telegram)
     app = ApiChat(Ids(shared.db), shared, heart)
     app.register(ctx)
     memory = MemoryTools(shared, lambda: turns.message() or app.current())
     memory.register(ctx, (*PLACES, API))
     rules = read_rules(settings.work_rules)
-    character = Character(turns, stickers, manual(bot_tools.schemas), rules)
+    character = Character(turns, shared.stickers, manual(bot_tools.schemas), rules)
     Requests(character, PLACES).register(ctx)
     shared.answers.register(ctx)
     bot.register(ctx, heart.start)

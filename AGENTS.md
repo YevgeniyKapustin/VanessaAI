@@ -82,7 +82,16 @@ your own on top of it without the owner's agreement.
   short call with no tools. Then her turn, and its answer is the work of the
   prefrontal cortex: DOING, MEAN TO, WAITING FOR, then SAY. Feelings, outcomes and the
   choice to speak are not its business, it only gets them ready.
-- Only what stands under SAY goes to the chat. Every text of hers for a chat
+- Thinking and speech are two steps, as in a person (owner's decision, 2027-01-01). Her
+  cortex writes under SAY what she wants to say, and `broca/speech.py` finds the words in
+  a short call of its own: it sees the talk, her feelings and the point, never the work.
+  Every text of hers for a chat goes through it, a tool's and a voice note's too. Two do
+  not: the line of her quick look, a reflex, and the result of a scheduled task, which
+  Hermes sends itself. Her words may tell a fact otherwise than the point did, the owner
+  wants no check of that. Files and pictures go beside the words, from the point alone.
+- Rules of how she talks stand in `broca/*.md` and in the part `# Voice` of
+  `prefrontal/persona.md`; her cortex is given neither.
+- The thought never goes to the chat, also when no words came. Every text of hers
   passes `prefrontal/thought.py` `read` before anything else; `on_reply` must never
   return an empty string, or Hermes sends the text as the model wrote it.
 - `prefrontal/mind.py` holds the three lines of each chat while she thinks, between the
@@ -94,8 +103,8 @@ your own on top of it without the owner's agreement.
 - Who may do what is settled before the brain (owner's decision, 2027-01-01): what she
   means, feels or remembers carries no mark of rights.
 - Her past answers come back
-  into the history with the thought (`hippocampus/answers.py`): the model keeps the
-  shape it sees there, and without it loses it.
+  into the history as she thought them (`hippocampus/answers.py`): the model keeps the
+  shape it sees there, and without it loses it. Her words for them are in the chat log.
 - A turn ends with her words and nothing runs after it. LEFT in the thought names what
   she goes on with, and `prefrontal/onward.py` puts the next turn behind this one.
   Nothing in code limits it: she is told how many turns in a row nobody has written.

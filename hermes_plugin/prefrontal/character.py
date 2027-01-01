@@ -11,7 +11,7 @@ from ..motor_cortex.stickers import Stickers
 from ..motor_cortex.tool_schemas import everywhere, manual
 from ..spinal_cord.body import Place
 from ..thalamus.turns import Turns
-from .identity import TALK, apply_identity, identity, with_rules, without_intro
+from .identity import TALK, VOICE, apply_identity, identity, with_rules, without_intro
 
 type _Request = dict[str, Any]
 
@@ -31,6 +31,7 @@ class Character:
         work = self._work_rules if full_access(self._turns.sender(session_id)) else ""
         block = identity(
             TALK,
+            without=VOICE,
             abilities=told(place, self._stickers.tags()),
             manual=self._tools,
             work_rules=work,

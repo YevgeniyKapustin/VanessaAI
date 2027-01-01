@@ -4,18 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мозг Ванессы</title>
-<meta name="claude:search" content="Интерактивная 3D-модель человеческого мозга по снимкам МРТ, на которую разложен код плагина Ванессы. Мозг крутят, отдел нажимают и видят, что он делает у человека, что у неё и какие файлы в нём живут. Три сценария показывают путь сигнала по шагам. Схема архитектуры в виде анатомической модели на чёрном фоне.">
+<meta name="claude:search" content="Интерактивная 3D-модель мозга Ванессы по снимкам МРТ. Мозг крутят, отдел нажимают и читают, что он делает. Три сценария показывают путь сигнала по шагам: сообщение в группе, свободное время, ночь. Анатомическая модель на чёрном фоне.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1f171b);--ink:light-dark(#1b1418,#f6eef1);--dim:light-dark(#6a5960,#b9a5ad);--line:light-dark(#e6d5db,#43323a);--wine:light-dark(#9c1f50,#f08bac);--cyan:#19cdf2}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--line:#4a3841;--dim:#c5b0b9;--cyan:#19cdf2}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#120d10;color:#f6eef1;font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,36px) max(16px,3vw)}.band>*{max-width:1280px;margin-inline:auto}
-.stage{background:#120d10;color:#f6eef1;--line:#4a3841;--dim:#c5b0b9}
 h1{font:600 clamp(28px,4.4vw,46px)/1.05 Unbounded,system-ui,sans-serif;margin:0 auto 8px}
-h2{font:600 24px/1.2 Unbounded,system-ui,sans-serif;margin-block:36px 8px}
-p{margin-block:0}.band>p{max-width:1280px}
+h2{font:600 clamp(18px,1.75vw,22px)/1.2 Unbounded,system-ui,sans-serif;margin:0 0 10px;hyphens:auto}
+p{margin-block:0}
 button{font:500 16px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;background:none;border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:8px 16px;cursor:pointer}
 button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#120d10}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
@@ -28,64 +26,48 @@ button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(-
 #view button[aria-pressed=true]{text-shadow:none}#view button:hover:not([aria-pressed=true]){color:var(--cyan)}
 #fail{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim)}
 #step{display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-top:2px solid var(--cyan);padding-top:12px;min-height:88px}#step.on{display:grid}#step b{display:block}
-#card{background:#241a1f;border-radius:12px;padding:22px 22px 26px}#card h2{margin:0 0 4px;font-size:clamp(18px,1.75vw,22px);hyphens:auto}#card code{color:var(--cyan)}
-#card h3{font-size:15px;font-weight:500;color:var(--dim);margin:16px 0 2px}
-ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
-code{font:14px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#card{background:#241a1f;border-radius:12px;padding:22px 22px 26px}
 .chips{display:none;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none;padding:8px 12px}.nogl .chips{display:flex}.nogl #fail{display:grid}
 small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{color:inherit}
-.map{margin-block:16px 0;border-top:2px solid var(--ink)}
-.map>div{display:grid;grid-template-columns:200px 160px minmax(0,1fr);gap:4px 20px;padding:11px 0;border-bottom:1px solid var(--line)}
-.map strong{font-weight:600}.map .to{color:var(--wine);font-weight:600}.map li code{color:var(--dim)}
-@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.map>div{grid-template-columns:minmax(0,1fr) auto}.map ul{grid-column:1/-1}}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.chips{display:flex}.bar span{flex-basis:100%}#step{grid-template-columns:1fr 1fr}#step p{grid-column:1/-1;grid-row:1}}
 </style>
 </head>
 <body>
-<div class="band stage">
+<div class="band">
 <h1>Мозг Ванессы</h1>
-<p>Каждый отдел это папка в её коде. Мозг можно крутить, отделы нажимать, а по кнопке пустить сигнал.</p>
-<div class="bar"><div id="runs" style="display:contents"></div><span></span><button id="out">Снаружи</button><button id="in">Внутри</button><button id="turn">Повернуть</button></div>
+<div class="bar"><div id="runs" style="display:contents"></div><span></span><button id="out">Снаружи</button><button id="in">Внутри</button></div>
 <div class="top">
 <div>
 <div id="view"><svg id="lines"></svg><div id="tags"></div><div id="fail">3D не загрузилось. Отделы можно выбрать ниже.</div></div>
 <div class="chips" id="chips"></div>
 <div id="step" aria-live="polite"><button id="prev">Назад</button><p id="say"></p><button id="next">Дальше</button></div>
-<small>Модель: Anderson Winkler, <a href="https://brainder.org/brain-for-blender">Brain for Blender</a>, по снимкам МРТ, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Здесь она упрощена и раскрашена. Границы гипоталамуса приблизительные, спинной мозг дорисован.</small>
+<small>Модель: Anderson Winkler, <a href="https://brainder.org/brain-for-blender">Brain for Blender</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, упрощена и раскрашена.</small>
 </div>
 <section id="card" aria-live="polite"></section>
 </div>
-</div>
-<div class="band">
-<h2>Что где лежит</h2>
-<p>Слева отдел, дальше папка в <code>hermes_plugin/</code> и файлы в ней.</p>
-<div class="map" id="map"></div>
-<h2>Что осталось телом</h2>
-<p>База данных, настройки и экраны мозгом не являются, поэтому лежат отдельно.</p>
-<div class="map" id="body"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="mesh.js"></script>
 <script>
 {
 const R={
-prefrontal:{n:'Префронтальная кора',d:'prefrontal',h:'Держит в уме, кто я, чем занят, что задумано и чьего ответа ждать. Взвешивает просьбы и следит, чтобы дело не осталось на полпути.',f:'api.md awaited.py character.py chat.md doing.py ending.py identity.py onward.md onward.py persona.md plans.py schedule/ work.py'},
-cortex:{n:'Ассоциативная кора',d:'cortex',h:'Сводит вместе всё, что видно, слышно и помнится, и думает.',f:'context.py inside.py llm.py notes.py'},
-motor:{n:'Моторная кора',d:'motor_cortex',h:'Превращает решение в действие: взять инструмент, сделать жест.',f:'gestures.py stickers.py tool_call.py tool_schemas.py tools.py vpn/'},
-broca:{n:'Зона Брока',d:'broca',h:'Превращает мысль в связную речь и делит её на фразы.',f:'chips/ delivery.py files.py reply.py text_format.py visible.py'},
-temporal:{n:'Височная доля',d:'temporal',h:'Понимает разговор, узнаёт людей и помнит, что о них известно.',f:'elsewhere.py lines.py people/ talk.py'},
-occipital:{n:'Затылочная кора',d:'occipital',h:'Видит и понимает, что на картинке.',f:'heard.py photos.py seen.py'},
-cingulate:{n:'Поясная кора',d:'cingulate',h:'Побуждает к делу, когда никто не просил: занять себя, заговорить без повода.',f:'free_time/ initiative/'},
-basal:{n:'Базальные ядра',d:'basal_ganglia',h:'Выбирает, что сделать прямо сейчас, а что придержать: ответить, отозваться жестом или промолчать.',f:'bot_peer_budget.py look.md look.py typing_hold.py'},
-thalamus:{n:'Таламус',d:'thalamus',h:'Встречает каждый сигнал извне и решает, пропустить ли его дальше.',f:'call.py gate.py gate_parts.py turns.py'},
-hypothalamus:{n:'Гипоталамус',d:'hypothalamus',h:'Следит за временем суток, сном и усталостью, чувствует, сколько прошло времени.',f:'clock.py free_time.md night.py sleep.md tiredness.py waiting.py zone.py'},
-reward:{n:'Прилежащее ядро',d:'accumbens',h:'Сравнивает, чего ждали, с тем, что вышло: лучше или хуже.',f:'log.py'},
-amygdala:{n:'Миндалина',d:'amygdala',h:'Отзывается чувством само, без решения. Чувство окрашивает следующие слова и дела и постепенно проходит.',f:'feelings.py'},
-hippocampus:{n:'Гиппокамп',d:'hippocampus',h:'Запоминает события дня, а ночью переносит важное в долгую память.',f:'answers.py diary.py journal.py memory_tools.py sleep_schemas.py sleep_tools.py'},
-cerebellum:{n:'Мозжечок',d:'cerebellum',h:'Оттачивает навыки на ошибках.',f:'audit.md audit.py review.py'},
-stem:{n:'Ствол мозга',d:'brainstem',h:'Ритм, который не останавливается: сердцебиение, пробуждение, тревога, если что-то отказало.',f:'alarm.py bootstrap.py heart.py jobs.py scope.py'},
-spinal:{n:'Спинной мозг',d:'spinal_cord',h:'Проводит сигналы туда и обратно: что пришло извне и что уходит в ответ.',f:'api_chat/ app.py arrival.py attach.py inbound.py outbox.py platforms.py telegram_chat.py'}};
-const BODY=[['Сборка плагина','__init__.py shared.py'],['Хранилище','db.py'],['Настройки','config/'],['Права доступа','access/'],['Общие типы','core/'],['Экраны владельца','dashboard/ miniapp/']];
+prefrontal:{n:'Префронтальная кора',h:'Держит в уме, кто я, чем занят, что задумано и чьего ответа ждать. Взвешивает просьбы и следит, чтобы дело не осталось на полпути.'},
+cortex:{n:'Ассоциативная кора',h:'Сводит вместе всё, что видно, слышно и помнится, и думает.'},
+motor:{n:'Моторная кора',h:'Превращает решение в действие: взять инструмент, сделать жест.'},
+broca:{n:'Зона Брока',h:'Превращает мысль в связную речь и делит её на фразы.'},
+temporal:{n:'Височная доля',h:'Понимает разговор, узнаёт людей и помнит, что о них известно.'},
+occipital:{n:'Затылочная кора',h:'Видит и понимает, что на картинке.'},
+cingulate:{n:'Поясная кора',h:'Побуждает к делу, когда никто не просил: занять себя, заговорить без повода.'},
+basal:{n:'Базальные ядра',h:'Выбирает, что сделать прямо сейчас, а что придержать: ответить, отозваться жестом или промолчать.'},
+thalamus:{n:'Таламус',h:'Встречает каждый сигнал извне и решает, пропустить ли его дальше.'},
+hypothalamus:{n:'Гипоталамус',h:'Следит за временем суток, сном и усталостью, чувствует, сколько прошло времени.'},
+reward:{n:'Прилежащее ядро',h:'Сравнивает, чего ждали, с тем, что вышло: лучше или хуже.'},
+amygdala:{n:'Миндалина',h:'Отзывается чувством само, без решения. Чувство окрашивает следующие слова и дела и постепенно проходит.'},
+hippocampus:{n:'Гиппокамп',h:'Запоминает события дня, а ночью переносит важное в долгую память.'},
+cerebellum:{n:'Мозжечок',h:'Оттачивает навыки на ошибках.'},
+stem:{n:'Ствол мозга',h:'Ритм, который не останавливается: сердцебиение, пробуждение, тревога, если что-то отказало.'},
+spinal:{n:'Спинной мозг',h:'Проводит сигналы туда и обратно: что пришло извне и что уходит в ответ.'}};
 const RUNS=[
 ['Сообщение в группе',[['spinal','Сообщение приходит из Telegram.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['amygdala','Вместе с решением приходит чувство: тепло, обида, скука. Оно окрасит следующие.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['broca','Готовый ответ делится на сообщения и уходит в чат.'],['prefrontal','Оглядывается: осталось ли дело, ждёт ли она чьего-то ответа? Дело продолжает сама, а чего ждёт, запоминает.']]],
 ['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила.'],['cingulate','Никто её не звал: это её собственное время.'],['prefrontal','Достаёт то, что собиралась сделать, и вспоминает, кто ей ещё не ответил.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['spinal','Если что-то написала, сообщение уходит в чат.'],['reward','Потом сравнивает, чего ждала, с тем, что вышло.']]],
@@ -94,13 +76,12 @@ const $=i=>document.getElementById(i),ids=Object.keys(R);
 const DEEP='cingulate basal thalamus hypothalamus reward amygdala hippocampus'.split(' ');
 const OUTER='prefrontal motor cortex broca temporal occipital cerebellum stem spinal'.split(' ');
 const COLOR={prefrontal:0xd98a92,motor:0xb9586f,cortex:0xe3a79c,broca:0xf0b9a0,temporal:0xb083a8,occipital:0x8f4a70,other:0xcdaaa2,cingulate:0xb04a6c,cerebellum:0xa9745f,stem:0xd9b3a4,spinal:0xd9b3a4,basal:0xc2477a,thalamus:0xe0a04e,hypothalamus:0xe9757a,reward:0xf2c572,amygdala:0xf0603c,hippocampus:0x9a78d0};
-const files=f=>f.split(' ').filter(Boolean).map(x=>`<li><code>${x.replace('*','')}</code>${x.endsWith('*')?' остальное':''}</li>`).join('');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let run=-1,step=0,sel='prefrontal',inner=false,view=null;
 
 function card(){
   const r=R[sel];
-  $('card').innerHTML=`<h2>${r.n}</h2><code>${r.d}/</code><p style="margin-top:12px">${r.h}</p><h3>Файлы</h3><ul>${files(r.f)}</ul>`;
+  $('card').innerHTML=`<h2>${r.n}</h2><p>${r.h}</p>`;
 }
 function update(){
   card();
@@ -210,16 +191,14 @@ function build(){
   });
   $('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.r)});
   const ro=new ResizeObserver(size);ro.observe(host);size();
-  return{sync,turn(){goal=[(goal?goal[0]:yaw)+Math.PI/4,.12];tick()},angles:()=>[yaw,pitch],at:id=>{const v=at[id].clone().applyEuler(head.rotation).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}};
+  return{sync,angles:()=>[yaw,pitch],at:id=>{const v=at[id].clone().applyEuler(head.rotation).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}};
 }
 $('runs').innerHTML=RUNS.map(r=>`<button>${r[0]}</button>`).join('');
 $('chips').innerHTML=ids.map(i=>`<button data-r="${i}">${R[i].n}</button>`).join('');
-$('map').innerHTML=ids.map(i=>`<div><strong>${R[i].n}</strong><code class="to">${R[i].d}/</code><ul>${files(R[i].f)||'<li>кода ещё нет, папка появится вместе с ним</li>'}</ul></div>`).join('');
-$('body').innerHTML=BODY.map(b=>`<div><strong>${b[0]}</strong><span></span><ul>${files(b[1])}</ul></div>`).join('');
 document.querySelectorAll('#runs button').forEach((b,i)=>b.onclick=()=>run===i?play(-1,0):play(i,0));
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>pick(b.dataset.r));
 $('prev').onclick=()=>play(run,step-1);$('next').onclick=()=>play(run,step+1);
-$('out').onclick=()=>{run=-1;inner=false;update()};$('in').onclick=()=>{inner=true;update()};$('turn').onclick=()=>view&&view.turn();
+$('out').onclick=()=>{run=-1;inner=false;update()};$('in').onclick=()=>{inner=true;update()};
 try{view=build()}catch(e){console.error(e);document.body.classList.add('nogl')}
 window.brainView=view;update();
 }

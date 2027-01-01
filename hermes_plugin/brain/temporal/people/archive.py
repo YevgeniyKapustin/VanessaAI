@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ....db import Database
+from ...amygdala import attitude
 from ...hippocampus import forgetting
 from ...hippocampus.cues import Cues, cues, scores
 
@@ -29,6 +30,8 @@ class Person:
     name: str
     aliases: tuple[str, ...] = ()
     portrait: str = ""
+    # What she feels for them now, -1 to 1.
+    warmth: float = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +53,7 @@ class Note:
 
 def _person(row: tuple) -> Person:
     aliases = tuple(item for item in row[2].split("|") if item)
-    return Person(row[0], row[1], aliases, row[3])
+    return Person(row[0], row[1], aliases, row[3], attitude.held(row[4], row[5]))
 
 
 class Archive:

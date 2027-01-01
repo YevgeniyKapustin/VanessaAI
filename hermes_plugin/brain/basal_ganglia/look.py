@@ -130,7 +130,10 @@ class Look:
     async def glance(self, message: Signal, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
         system = f"{identity()}\n\n{_rules(message.place.reactions)}"
-        content = self._context.glance(message) + _to_whom(message)
+        content = self._context.glance(message)
+        if draws := self._inside.draws([message], self._inside.tone()):
+            content += f"\n{draws}"
+        content += _to_whom(message)
         if work:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
         else:

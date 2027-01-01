@@ -7,6 +7,7 @@ from datetime import tzinfo
 from typing import Any
 
 from ...db import Database
+from ..amygdala import attitude
 from ..cingulate.chats import your_chats
 from ..hypothalamus.night import SINCE
 from ..motor_cortex.own_tools import as_tool
@@ -74,7 +75,7 @@ class SleepTools:
 
     def _everybody(self, _args: dict[str, Any]) -> Any:
         return [
-            {"user_id": p.user_id, "name": p.name, "portrait": p.portrait}
+            {"user_id": p.user_id, "name": p.name, "portrait": p.portrait} | _feeling(p)
             for p in self._archive.people()
         ]
 
@@ -89,7 +90,7 @@ class SleepTools:
                 {"id": n.id, "kind": n.kind, "text": n.body, "chat_id": n.chat_id}
                 for n in notes
             ],
-        }
+        } | _feeling(person)
 
     def _portrait(self, args: dict[str, Any]) -> Any:
         person = self._known(args)
@@ -122,3 +123,9 @@ class SleepTools:
         if chat_id not in your_chats(self._db, self._journal):
             raise ValueError("unknown chat, use an id from <your_chats>")
         return chat_id
+
+
+def _feeling(person: Person) -> dict[str, str]:
+    """Her portrait stays hers, what she feels stands beside it."""
+    found = attitude.words(person.warmth)
+    return {"you_feel": found} if found else {}

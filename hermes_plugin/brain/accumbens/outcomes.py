@@ -11,11 +11,13 @@ from __future__ import annotations
 import time
 from collections.abc import Collection
 from datetime import UTC, datetime, tzinfo
+from functools import partial
 from html import escape
 
 from ...core.messages import ContextMessage
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from ..basal_ganglia import deeds
 from ..hippocampus import reactions, trace_store
 from ..hippocampus.traces import Traces, block, place, strength_word
 
@@ -28,7 +30,8 @@ class Outcomes:
     def __init__(self, db: Database, zone: tzinfo) -> None:
         self._db = db
         self._zone = zone
-        self._traces = Traces(db, zone, trace_store.CAME_OUT)
+        teach = partial(deeds.came_out, db)
+        self._traces = Traces(db, zone, trace_store.CAME_OUT, teach)
 
     def take(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps how it came out for her; the answer without that line."""

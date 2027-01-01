@@ -12,7 +12,11 @@ import time
 
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from ..amygdala import attitude
+from ..amygdala.mood import mood
+from ..basal_ganglia import habits
 from ..basal_ganglia.look import Glance
+from ..brainstem.tone import Tone
 from ..hippocampus import trace_store
 from ..hypothalamus.tiredness import Tiredness
 from .call import calls
@@ -61,8 +65,20 @@ class Attention:
         alertness = self._tiredness.alertness(now)
         new = 1 - self._used_to(message.chat_id, now)
         chance = min(1.0, _WIDE * alertness) * new
-        # Somebody who stirs her is missed half as often.
-        return (1 + chance) / 2 if self._stirs(message, now) else chance
+        chance = min(1.0, chance * self._drawn(message.chat_id, now, alertness))
+        return 1 - (1 - chance) * self._missed(message, now)
+
+    def _drawn(self, chat_id: int, now: float, alertness: float) -> float:
+        """Where joining in has gone well more catches her, where badly less."""
+        tone = Tone(alertness, mood(self._db, now, alertness))
+        return 1 + 0.5 * habits.lean(self._db, "joined", chat_id, tone)
+
+    def _missed(self, message: Signal, now: float) -> float:
+        """Who matters to her is missed less: by this part of the usual."""
+        # A live feeling halves it; of that and what she feels for them the stronger.
+        stirs = 0.5 if self._stirs(message, now) else 1.0
+        warmth = attitude.of(self._db, message.sender_id)
+        return min(stirs, 1 - 0.5 * abs(warmth))
 
     def _used_to(self, chat_id: int, now: float) -> float:
         used, at = self._used.get(chat_id, (0.0, now))

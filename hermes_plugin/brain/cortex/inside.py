@@ -15,12 +15,14 @@ from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
 from ..amygdala.mood import mood
+from ..basal_ganglia import habits
 from ..brainstem.tone import Tone
 from ..cingulate.stream import Stream
 from ..hippocampus.days import Days
 from ..hippocampus.reminded import Reminded
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
+from ..thalamus.call import calls
 
 # Of her own thoughts: a glimpse in a talk, more when she is by herself.
 _IN_A_TALK, _BY_HERSELF = 2, 5
@@ -82,6 +84,12 @@ class Inside:
     def here(self, chat_id: int, tone: Tone) -> tuple[str, ...]:
         """Of this chat alone: what she had in mind and what she hoped for."""
         return self.mind.shown(chat_id, tone), self.said.hoped(chat_id, self.zone)
+
+    def draws(self, messages: Sequence[Signal], tone: Tone, *forms: str) -> str:
+        """How the deed at hand draws her here, by what came of it before."""
+        called = any(item.private or calls(item) for item in messages)
+        acts = ("answered" if called else "joined", *forms)
+        return habits.block(self.db, acts, messages[-1].chat_id, tone)
 
     def in_voice(self, chat_id: int) -> tuple[str, ...]:
         """How she is, for her words: it is heard in them."""

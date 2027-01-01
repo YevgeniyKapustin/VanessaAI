@@ -8,7 +8,7 @@ with its person, and in the night she sees those of the day.
 from __future__ import annotations
 
 import time
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import datetime, tzinfo
 from html import escape
 
@@ -25,7 +25,15 @@ _STRONGLY, _FAINTLY = 3, 1
 
 
 class Traces:
-    def __init__(self, db: Database, zone: tzinfo, kind: str) -> None:
+    def __init__(
+        self,
+        db: Database,
+        zone: tzinfo,
+        kind: str,
+        teach: Callable[[Signal, int, int], None],
+    ) -> None:
+        """``teach``: what a new trace teaches, by its strength and sign."""
+        self._teach = teach
         self._db = db
         self._zone = zone
         self._kind = kind
@@ -40,6 +48,7 @@ class Traces:
         if what:
             felt = (what, strength, sign)
             trace_store.leave(self._db, self._kind, message, felt)
+            self._teach(message, strength, sign)
         return rest, what
 
     def lines(self, chat_id: int, persons: Collection[int]) -> str:

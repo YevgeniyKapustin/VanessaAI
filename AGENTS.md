@@ -132,6 +132,15 @@ your own on top of it without the owner's agreement.
   `amygdala/feelings.py` and `accumbens/outcomes.py` keep them with the words they came
   from. `Inside.stir` must run before anything else reads such an answer, or these lines
   and `REMINDS` go to the chat.
+- What came out teaches her. `basal_ganglia/deeds.py` ties a `CAME OUT` or a reaction to
+  a deed of hers (joined in, answered, wrote first, a sticker, a picture), and
+  `basal_ganglia/habits.py` learns by the error of what she is used to how that deed
+  draws her, everywhere and in this chat. It changes attention, one short block of her
+  prompt and where her thoughts go, and forbids nothing. Silence teaches nothing.
+- `amygdala/attitude.py` keeps what she feels for each person, learned from `FELT` and
+  from their reactions, the first impression most. It stands on the card beside her
+  portrait, makes them harder to miss and decides whom she misses
+  (`cingulate/missed.py`). It carries no rights.
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
   is over in one to seventeen hours, a stronger one comes back with its person for days
   or months, and by her words as a moment. In sleep the strongest of the day play back

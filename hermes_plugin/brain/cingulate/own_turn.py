@@ -13,6 +13,7 @@ from typing import Any
 
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from ..basal_ganglia import habits
 from ..brainstem.tone import Tone
 from ..broca.visible import visible
 from ..cortex.inside import Inside
@@ -112,6 +113,9 @@ class OwnTurn:
                 f"  - you wrote there on your own {own}"
                 for own in self._situation.own(chat_id, now)
             ]
+            pull = habits.lean(self._db, "first", chat_id, tone)
+            if draws := habits.words("first", pull):
+                lines.append(f"  - {draws}")
             held = self._inside.mind.lines(chat_id, tone)
             lines += [f"  - {one}" for one in held]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

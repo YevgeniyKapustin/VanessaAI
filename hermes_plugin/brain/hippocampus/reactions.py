@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ...db import Database
+from ..basal_ganglia import deeds
 from .fading import ALIVE, level
 from .rows import insert
 
@@ -62,6 +63,11 @@ def record(
     text, name, role = rows[0] if rows else (sent, None, sent and "assistant")
     hers = HERS if role == "assistant" else None
     insert(db, chat_id, None, "reaction", *user, emoji, message_id, hers, name, text)
+    # Somebody else's on her words teaches her, also if it is taken back later.
+    if hers == HERS and user[1] is not None:
+        each = tuple((user[1], one) for one in emoji.split())
+        sign = Answer(chat_id, each, "", 0).sign
+        deeds.reacted(db, chat_id, message_id, user[0], sign, sent)
 
 
 def take_back(db: Database, chat_id: int, message_id: int, user_id: int) -> None:

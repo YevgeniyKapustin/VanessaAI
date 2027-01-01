@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from html import escape
 
+from ...amygdala import attitude
 from ..lines import clean
 from .archive import Note, Person
 from .origin import origin
@@ -14,7 +15,9 @@ def card(
 ) -> str:
     """``facts``: what she remembers of them; None for the portrait alone."""
     names = ", ".join((person.name, *person.aliases))
-    text = f"- {escape(names)} (id:{person.user_id}): {clean(person.portrait)}"
+    feel = attitude.words(person.warmth)
+    who = f"{escape(names)} (id:{person.user_id})" + (f", {feel}" if feel else "")
+    text = f"- {who}: {clean(person.portrait)}"
     if facts is None:
         return text
     remembered = "; ".join(

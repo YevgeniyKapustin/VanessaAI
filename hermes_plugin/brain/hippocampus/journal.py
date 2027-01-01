@@ -74,13 +74,16 @@ class Journal:
             message.message_id,
         )
 
-    def judged(self, message: Signal, *, replied: bool, reason: str) -> None:
+    def judged(
+        self, message: Signal, *, replied: bool, reason: str, called: bool
+    ) -> None:
         """The gate verdict on a heard message, for her owner to look at."""
         self._db.write(
-            "UPDATE messages SET replied = ?, reason = ? "
+            "UPDATE messages SET replied = ?, reason = ?, called = ? "
             "WHERE chat_id = ? AND message_id = ? AND role = ?",
             int(replied),
             reason,
+            int(called),
             message.chat_id,
             message.message_id,
             "user",

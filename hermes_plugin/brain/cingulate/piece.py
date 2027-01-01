@@ -13,3 +13,5 @@ class Piece:
     number: int = 0
     # Of messages she has not read there.
     chat: int = 0
+    # The chat of what she means to do there.
+    at: int = 0

@@ -15,13 +15,18 @@ from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..hippocampus.trace_store import FELT
 from ..hippocampus.traces import Traces, block
+from . import attitude
 
 _WORD = "FELT"
 
 
 class Feelings:
     def __init__(self, db: Database, zone: tzinfo) -> None:
-        self._traces = Traces(db, zone, FELT)
+
+        def warm(message: Signal, strength: int, sign: int) -> None:
+            attitude.felt(db, message.sender_id, sign, strength)
+
+        self._traces = Traces(db, zone, FELT, warm)
 
     def take(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps what the first step says she felt; the answer without that line."""

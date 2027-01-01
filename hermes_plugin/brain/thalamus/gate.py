@@ -26,7 +26,7 @@ from ..basal_ganglia.look import Look
 from ..hippocampus.journal import Journal
 from ..temporal.people import Archive
 from .attention import Attention
-from .call import is_passed_by
+from .call import calls, is_passed_by
 from .gate_parts import build_parts
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,12 @@ class Gate:
         if self._is_met(message):
             self._archive.meet(message.sender_id, message.sender_name)
         verdict = await self._decide(message, work)
-        self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
+        self._journal.judged(
+            message,
+            replied=verdict.reply,
+            reason=verdict.reason,
+            called=calls(message),
+        )
         logger.info(
             "gate: reply=%s reason=%s chat=%s message=%s",
             verdict.reply,

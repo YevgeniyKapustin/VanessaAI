@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import random
 import time
+from dataclasses import replace
 from datetime import datetime, timedelta, tzinfo
 from html import escape
 
 from ...config.settings import settings
 from ...db import Database
+from ..basal_ganglia import habits
 from ..brainstem.tone import Tone
 from ..hippocampus.forgetting import UNUSED
 from ..hippocampus.intentions import Held
@@ -23,18 +25,17 @@ from ..prefrontal.mind_shown import item
 from ..temporal.elsewhere import opening
 from ..temporal.lines import line
 from .chats import your_chats
+from .missed import missed
 from .piece import Piece
 from .stirred import reacted, stirred
 from .stream import Stream
 from .unread import unread
 
 # How strongly each kind of thing pulls a person's wandering thoughts.
-_DOING, _MEANT, _PERSON, _OLD, _NOTE = 8.0, 3.0, 1.0, 1.0, 1.0
+_DOING, _MEANT, _OLD, _NOTE = 8.0, 3.0, 1.0, 1.0
 # How many things are before a person's mind in one thought.
 _PIECES = 3
 _DAY = timedelta(days=1).total_seconds()
-# An absence is long after two weeks.
-_LONG = 14 * _DAY
 _LENGTH = 250
 
 
@@ -57,7 +58,7 @@ class Wandering:
         """What is ripe is always there, the rest by chance."""
         ripe = [self._meant(held, held.number) for held in self._mind.ripe(now)]
         found = [
-            *self._own(now),
+            *(self._pulled(one, tone) for one in self._own(now)),
             *self._of_others(now, tone),
             *self._remembered(now),
         ]
@@ -92,10 +93,18 @@ class Wandering:
             self._meant(random.choice(meant)) if meant else None,  # noqa: S311
         )
 
+    def _pulled(self, piece: Piece | None, tone: Tone) -> Piece | None:
+        """What points to a chat weighs by how writing there first has gone."""
+        if piece is None or not (piece.chat or piece.at):
+            return piece
+        pull = habits.lean(self._db, "first", piece.chat or piece.at, tone)
+        return replace(piece, weight=piece.weight * (1 + 0.5 * pull))
+
     def _meant(self, held: Held, number: int = 0) -> Piece:
         about = your_chats(self._db, self._journal).get(held.chat_id, "for yourself")
         shown = item(held, self._zone, time.time())
-        return Piece(_MEANT, f"{escape(about, quote=False)}: {shown}", number)
+        text = f"{escape(about, quote=False)}: {shown}"
+        return Piece(_MEANT, text, number, at=held.chat_id)
 
     def _of_others(self, now: float, tone: Tone) -> tuple[Piece | None, ...]:
         """Of her chats: none of it where each chat is to stay by itself."""
@@ -104,7 +113,7 @@ class Wandering:
         return (
             stirred(self._db, self._zone, now, tone),
             reacted(self._db, now, tone),
-            unread(self._db, self._journal, self._zone, now),
+            self._pulled(unread(self._db, self._journal, self._zone, now), tone),
         )
 
     def _remembered(self, now: float) -> tuple[Piece | None, ...]:
@@ -113,18 +122,12 @@ class Wandering:
         return self._person(now), self._old_talk(now), self._note()
 
     def _person(self, now: float) -> Piece | None:
-        rows = self._db.rows(
-            "SELECT name, portrait FROM people p WHERE (portrait != '' OR EXISTS "
-            "(SELECT 1 FROM notes WHERE user_id = p.user_id)) AND COALESCE((SELECT "
-            "MAX(created_at) FROM messages WHERE sender_id = p.user_id), 0) < ? "
-            "ORDER BY RANDOM() LIMIT 1",
-            now - _LONG,
-        )
-        if not rows:
+        found = missed(self._db, now)
+        if found is None:
             return None
-        name, portrait = rows[0]
+        weight, name, portrait = found
         text = f"you have not heard from {name} for long. {portrait[:_LENGTH]}"
-        return Piece(_PERSON, escape(text.strip(), quote=False))
+        return Piece(weight, escape(text.strip(), quote=False))
 
     def _old_talk(self, now: float) -> Piece | None:
         rows = self._db.rows(

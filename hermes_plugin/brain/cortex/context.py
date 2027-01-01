@@ -112,6 +112,7 @@ class TurnContext:
             self._groups(message),
             besides(message.chat_id, self._zone),
             *self._inside.here(message.chat_id, tone),
+            self._inside.draws(messages, tone, "sticker", "photo") if turn else "",
             f'<chat_log type="{kind}">\n{shown(log, self._zone)}\n</chat_log>',
             self._photos(message),
             self._elsewhere(message, tone),

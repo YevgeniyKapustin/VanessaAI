@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..db import Database
 from ..doing import still_running
-from ..initiative import Situation
+from ..initiative.situation import Situation
 from ..journal import Journal
 from ..outbox import Outbox
 from ..prompt.elsewhere import elsewhere

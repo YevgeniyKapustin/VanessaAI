@@ -7,17 +7,20 @@ from typing import Any
 from hermes_constants import get_hermes_home
 
 from .config.settings import settings
-from .free_time import FreeTime, FreeTools, NextTime, Plans, Unsaid
+from .free_time.clock import FreeTime
+from .free_time.next_time import NextTime
+from .free_time.plans import Plans
+from .free_time.tools import FreeTools
+from .free_time.unsaid import Unsaid
 from .heart import Heart, Job
-from .initiative import (
-    Initiative,
-    InitiativeLog,
-    Planned,
-    Situation,
-)
+from .initiative.log import InitiativeLog
+from .initiative.planned import Planned
+from .initiative.runner import Initiative
+from .initiative.situation import Situation
 from .scope import profile_scope
 from .shared import Shared
-from .sleep import Sleep, SleepTools
+from .sleep.night import Sleep
+from .sleep.tools import SleepTools
 
 
 def _initiative(shared: Shared, log: InitiativeLog, situation: Situation) -> Initiative:

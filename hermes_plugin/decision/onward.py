@@ -29,7 +29,7 @@ from typing import Any
 
 from ..answers import Answers
 from ..platforms import TELEGRAM
-from ..prompt import TurnContext
+from ..prompt.context import TurnContext
 from ..reply import SILENT
 from ..scope import is_restarting
 from ..turns import GO_ON, Turn, Turns, nobody_wrote

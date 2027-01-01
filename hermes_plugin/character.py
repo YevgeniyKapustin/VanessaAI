@@ -7,7 +7,8 @@ from typing import Any
 from .humor.stickers import Stickers
 from .platforms import API, SUBAGENT, TELEGRAM
 from .policy import full_access, hide_tools
-from .prompt import apply_identity, identity, with_rules, without_intro
+from .prompt import identity
+from .prompt.identity import apply_identity, with_rules, without_intro
 from .tool_schemas import everywhere, manual
 from .turns import Turns
 

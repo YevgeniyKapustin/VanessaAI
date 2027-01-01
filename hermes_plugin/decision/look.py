@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from ..inbound import Inbound, answers_other
-from ..prompt import TurnContext, identity
+from ..prompt import identity
+from ..prompt.context import TurnContext
 from ..reply import REACTIONS
 from .alarm import Alarm
 

@@ -11,7 +11,7 @@ import logging
 import time
 
 from ..db import Database
-from ..initiative import InitiativeLog
+from ..initiative.log import InitiativeLog
 from ..outbox import Outbox
 from ..reply import parse
 from ..text_format import polish

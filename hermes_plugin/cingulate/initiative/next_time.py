@@ -6,8 +6,8 @@ import logging
 import re
 from datetime import datetime
 
-from ..prefrontal.schedule import Post, Posts
-from ..prefrontal.schedule.posts import local
+from ...prefrontal.schedule import Post, Posts
+from ...prefrontal.schedule.posts import local
 from .offer import Ask, retry_later
 from .situation import Situation
 

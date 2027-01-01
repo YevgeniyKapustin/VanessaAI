@@ -10,11 +10,11 @@ import asyncio
 import logging
 import time
 
-from ..accumbens.log import InitiativeLog
-from ..db import Database
-from ..outbox import Outbox
-from ..reply import parse
-from ..text_format import polish
+from ...accumbens.log import InitiativeLog
+from ...db import Database
+from ...outbox import Outbox
+from ...reply import parse
+from ...text_format import polish
 
 logger = logging.getLogger(__name__)
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from ..prefrontal.schedule import Post
-from ..visible import visible
+from ...prefrontal.schedule import Post
+from ...visible import visible
 
 # The job fires on the next cron tick after this.
 _SOON = timedelta(minutes=1)

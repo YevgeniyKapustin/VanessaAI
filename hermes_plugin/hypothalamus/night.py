@@ -12,8 +12,8 @@ import logging
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 
+from ..cingulate.free_time.chats import occupied, your_chats
 from ..db import Database
-from ..free_time.chats import occupied, your_chats
 from ..hippocampus.journal import Journal
 from ..outbox import Outbox
 from ..visible import visible

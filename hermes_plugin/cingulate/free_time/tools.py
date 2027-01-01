@@ -8,11 +8,11 @@ from collections.abc import Callable
 from datetime import datetime, tzinfo
 from typing import Any
 
-from ..api_chat.ids import in_app
-from ..attach import lost
-from ..hippocampus.journal import Journal
-from ..prefrontal.doing import in_chat
-from ..prefrontal.plans import Plans
+from ...api_chat.ids import in_app
+from ...attach import lost
+from ...hippocampus.journal import Journal
+from ...prefrontal.doing import in_chat
+from ...prefrontal.plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)

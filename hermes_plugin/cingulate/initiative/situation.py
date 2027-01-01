@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import datetime, tzinfo
 from html import escape
 
-from ..accumbens.log import InitiativeLog, Said
-from ..db import Database
+from ...accumbens.log import InitiativeLog, Said
+from ...db import Database
 
 _OWN_SHOWN = 5
 _HOUR, _TWO_DAYS = 60, 48

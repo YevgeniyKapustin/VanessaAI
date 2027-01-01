@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from functools import partial
 
-from ..hippocampus.journal import Journal
-from ..prefrontal.schedule import Post, Posts, keep_urls
-from ..prefrontal.schedule.posts import local
+from ...hippocampus.journal import Journal
+from ...prefrontal.schedule import Post, Posts, keep_urls
+from ...prefrontal.schedule.posts import local
 from . import task
 from .next_time import NextTime
 from .offer import CHOICE, Ask, Later, Offer, decide, retry_later, transcript

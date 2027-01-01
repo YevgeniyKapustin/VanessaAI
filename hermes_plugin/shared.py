@@ -8,15 +8,15 @@ from typing import Any
 
 from .answers import Answers
 from .config.settings import Settings
+from .cortex.context import TurnContext
+from .cortex.llm import Writer
 from .db import Database
 from .diary import Diary
 from .journal import Journal
-from .llm import Writer
 from .outbox import Outbox
 from .people import Archive
 from .photos import Album
 from .prefrontal.schedule import Posts
-from .prompt.context import TurnContext
 from .prompt.talk import Talk
 from .vpn import Lease, build_lease
 from .zone import chat_zone

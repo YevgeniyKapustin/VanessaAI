@@ -28,8 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from ..answers import Answers
+from ..cortex.context import TurnContext
 from ..platforms import TELEGRAM
-from ..prompt.context import TurnContext
 from ..reply import SILENT
 from ..scope import is_restarting
 from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote

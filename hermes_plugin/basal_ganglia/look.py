@@ -17,10 +17,10 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from ..cortex.context import TurnContext
 from ..decision.alarm import Alarm
 from ..inbound import Inbound, answers_other
 from ..prefrontal import identity
-from ..prompt.context import TurnContext
 from ..reply import REACTIONS
 
 logger = logging.getLogger(__name__)

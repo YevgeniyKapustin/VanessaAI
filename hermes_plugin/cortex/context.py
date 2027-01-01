@@ -17,13 +17,13 @@ from ..photos import Album
 from ..prefrontal.doing import besides
 from ..prefrontal.policy import full_access
 from ..prefrontal.proxy import is_proxy_question
-from .elsewhere import elsewhere
-from .lines import clean as _clean
-from .lines import quote as _quote
-from .lines import stamp
-from .lines import who as _who
+from ..prompt.elsewhere import elsewhere
+from ..prompt.lines import clean as _clean
+from ..prompt.lines import quote as _quote
+from ..prompt.lines import stamp
+from ..prompt.lines import who as _who
+from ..prompt.talk import Talk, shown
 from .notes import FOLLOW_UP, PROXY, SEVERAL
-from .talk import Talk, shown
 
 # The sender and the person they reply to; others get the portrait only.
 _FULL_CARDS = 2

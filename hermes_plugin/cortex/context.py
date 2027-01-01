@@ -14,7 +14,9 @@ from ..core.messages import ContextMessage
 from ..hippocampus.diary import Diary
 from ..hippocampus.journal import Journal
 from ..occipital.photos import Album
+from ..prefrontal.awaited import Awaited
 from ..prefrontal.doing import besides
+from ..prefrontal.plans import Plans
 from ..spinal_cord.inbound import Inbound, addressed, answers_other
 from ..temporal.elsewhere import elsewhere
 from ..temporal.lines import clean as _clean
@@ -40,8 +42,12 @@ class TurnContext:
         zone: tzinfo,
         album: Album,
         diary: Diary,
+        plans: Plans,
+        awaited: Awaited,
     ) -> None:
         self._diary = diary
+        self._plans = plans
+        self._awaited = awaited
         self._journal = journal
         self._talk = talk
         self._archive = archive
@@ -69,10 +75,12 @@ class TurnContext:
         return "\n".join(filter(None, parts))
 
     def _mind(self, message: Inbound, log: list[ContextMessage]) -> tuple[str, ...]:
-        """The time, her mood and the people of this talk."""
+        """The time, her mood, her plans and the people of this talk."""
+        now = datetime.now(self._zone)
         return (
-            f"<now>{datetime.now(self._zone):%Y-%m-%d %H:%M, %A}</now>",
+            f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self._diary.on_mind() if settings.reflection else "",
+            self._plans.shown_ahead(now.timestamp()) if settings.free_time else "",
             self._memory(message, log) if settings.memory else "",
         )
 
@@ -89,6 +97,7 @@ class TurnContext:
             *self._mind(message, log),
             self._groups(message),
             besides(message.chat_id, self._zone),
+            self._awaited.shown(message.chat_id),
             f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
             self._photos(message),
             self._elsewhere(message),

@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime, tzinfo
+from html import escape
 
 from ..db import Database
+
+_AHEAD = 5
+_LENGTH = 200
 
 
 class Plans:
@@ -31,8 +35,23 @@ class Plans:
             self._db.write("DELETE FROM plans WHERE id = ?", row_id)
         if not rows:
             return ""
-        lines = [
-            f"- {datetime.fromtimestamp(at, self._zone):%d.%m %H:%M}: {about}"
-            for _, at, about in rows
-        ]
+        lines = [self._line(at, about) for _, at, about in rows]
         return "<your_plans>\n{}\n</your_plans>".format("\n".join(lines))
+
+    def shown_ahead(self, now: float) -> str:
+        """The plans still to come: a person knows them in any talk."""
+        rows = self._db.rows(
+            "SELECT at, about FROM plans WHERE at > ? ORDER BY at LIMIT ?", now, _AHEAD
+        )
+        if not rows:
+            return ""
+        lines = [
+            self._line(at, escape(about[:_LENGTH], quote=False)) for at, about in rows
+        ]
+        return (
+            "<your_plans_ahead>\nWhat you mean to do in your own free time.\n"
+            "{}\n</your_plans_ahead>".format("\n".join(lines))
+        )
+
+    def _line(self, at: float, about: str) -> str:
+        return f"- {datetime.fromtimestamp(at, self._zone):%d.%m %H:%M}: {about}"

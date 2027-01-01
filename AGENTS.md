@@ -22,7 +22,8 @@ your own on top of it without the owner's agreement.
 - The code is laid out as a brain: a folder is a region and holds what that region
   does in a person (`docs/brain/index.html` shows it). A prompt lies beside the
   module that reads it. What is no part of a mind stays outside the regions:
-  `db.py`, `config/`, `core/`, `dashboard/`, `miniapp/`.
+  `db.py`, `config/`, `core/`, `access/` (who may use which tool), `dashboard/`,
+  `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
   in common, `spinal_cord/telegram_chat.py` puts together the chats with a bot,
   `spinal_cord/api_chat/` the chats of an app. Nothing in the shared part may need a bot.
@@ -63,7 +64,10 @@ your own on top of it without the owner's agreement.
   line of it was made up; more facts in it made that worse. `work.noted` marks the
   message instead, and the running turn answers it with `vanessa_meanwhile`.
 - A turn ends with her words and nothing runs after it. `prefrontal/onward.py`
-  looks back after an answer and starts the next turn when work is left.
+  looks back after an answer and starts the next turn when work is left. The same
+  look names whose word she waits for, and `prefrontal/awaited.py` keeps it until her
+  next answer to that person. The look itself never sees the old wait: it would
+  repeat it.
 - A private chat has no quick look, so nothing of hers is seen there before the end
   of her work. Rules in the prompt did not make her write earlier; the end of every
   request does, it says who waits and for how long (`hypothalamus/waiting.py`).

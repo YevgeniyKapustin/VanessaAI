@@ -19,6 +19,7 @@ from ..cingulate.free_time.unsaid import Unsaid
 from ..cingulate.initiative.situation import Situation
 from ..db import Database
 from ..hippocampus.journal import Journal
+from ..prefrontal.awaited import Awaited
 from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans
 from ..spinal_cord.outbox import Outbox
@@ -39,6 +40,7 @@ class FreeTime:
         outbox: Outbox,
         unsaid: Unsaid,
         plans: Plans,
+        awaited: Awaited,
         next_time: NextTime,
         situation: Situation,
     ) -> None:
@@ -47,6 +49,7 @@ class FreeTime:
         self._outbox = outbox
         self._unsaid = unsaid
         self._plans = plans
+        self._awaited = awaited
         self._next_time = next_time
         self._situation = situation
         self._zone = situation.zone
@@ -79,13 +82,18 @@ class FreeTime:
         )
         ensure_named_job(
             f"{FREE_TIME}-{moment:%Y%m%d%H%M}",
-            prompt=visible(prompt.replace("{plans}", self._plans.take(now))),
+            prompt=visible(prompt.replace("{plans}", self._intentions(now))),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",
         )
         self._db.set_mark(_STARTED, int(now))
         logger.info("free time: begins")
+
+    def _intentions(self, now: float) -> str:
+        """What she came for, and what she has already put off till later."""
+        blocks = (self._plans.take(now), self._plans.shown_ahead(now))
+        return "\n".join(filter(None, blocks))
 
     def _listing(self, now: float) -> str:
         lines = []
@@ -94,5 +102,9 @@ class FreeTime:
             lines += [
                 f"  - you wrote there on your own {own}"
                 for own in self._situation.own(chat_id, now)
+            ]
+            lines += [
+                f"  - you wait there for: {line}"
+                for line in self._awaited.lines(chat_id)
             ]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

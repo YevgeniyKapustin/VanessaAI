@@ -80,6 +80,14 @@ CREATE INDEX IF NOT EXISTS answers_session ON answers (session_id, sent_at);
 CREATE TABLE IF NOT EXISTS plans (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL NOT NULL, about TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS awaited (
+    chat_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    what TEXT NOT NULL,
+    since REAL NOT NULL,
+    PRIMARY KEY (chat_id, user_id)
+);
 """
 
 

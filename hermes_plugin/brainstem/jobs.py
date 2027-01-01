@@ -17,7 +17,6 @@ from ..config.settings import settings
 from ..hippocampus.sleep_tools import SleepTools
 from ..hypothalamus.clock import FreeTime
 from ..hypothalamus.night import Sleep
-from ..prefrontal.plans import Plans
 from ..shared import Shared
 from .heart import Heart, Job
 from .scope import profile_scope
@@ -35,12 +34,21 @@ def build_heart(ctx: Any, shared: Shared) -> Heart:
     log = InitiativeLog(db)
     situation = Situation(db, log, zone)
     initiative = _initiative(shared, log, situation)
-    unsaid, plans = Unsaid(db, outbox, log), Plans(db, zone)
+    unsaid, plans = Unsaid(db, outbox, log), shared.plans
     jobs: list[Job] = [shared.album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
         next_time = NextTime(plans, shared.writer.ask, zone)
-        free_time = FreeTime(db, journal, outbox, unsaid, plans, next_time, situation)
+        free_time = FreeTime(
+            db,
+            journal,
+            outbox,
+            unsaid,
+            plans,
+            shared.awaited,
+            next_time,
+            situation,
+        )
         jobs.append(free_time.tick)
     if settings.reflection:
         SleepTools(db, journal, shared.archive, zone).register(ctx)

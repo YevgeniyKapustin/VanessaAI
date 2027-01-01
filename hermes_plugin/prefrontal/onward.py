@@ -33,6 +33,7 @@ from ..cortex.context import TurnContext
 from ..hippocampus.answers import Answers
 from ..spinal_cord.platforms import TELEGRAM
 from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote
+from .awaited import Awaited, waited_for
 from .work import Job, Work
 
 logger = logging.getLogger(__name__)
@@ -106,12 +107,18 @@ class _End:
 
 class Onward:
     def __init__(
-        self, ctx: Any, turns: Turns, context: TurnContext, answers: Answers
+        self,
+        ctx: Any,
+        turns: Turns,
+        context: TurnContext,
+        answers: Answers,
+        awaited: Awaited,
     ) -> None:
         self._ctx = ctx
         self._answers = answers
         self._turns = turns
         self._context = context
+        self._awaited = awaited
         self._work = Work()
         # chat: her turns in a row that no person started
         self._alone: dict[int, int] = {}
@@ -142,6 +149,8 @@ class Onward:
             return
         whole = self._answers.whole(session_id, answer)
         end = _End(turn, job, whole, alone, _still_running(session_id))
+        # The look judges this answer alone, without what she waited for before it.
+        self._awaited.settle(turn.message)
         job.looked_back = True
         look = asyncio.run_coroutine_threadsafe(self._look(end), turn.loop)
         if is_restarting(turn.adapter):
@@ -184,4 +193,5 @@ class Onward:
         text = (result.text or "").strip()
         said = " / ".join(text.splitlines())[:240]
         logger.info("look back %s: %s", message.message_id, said)
+        self._awaited.settle(message, waited_for(text))
         return _left(text)

@@ -17,7 +17,7 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 | `brainstem/` | Heartbeat, background jobs, start, profile scope, alarm | `heart.py`, `jobs.py`, `bootstrap.py`, `scope.py` |
 | `thalamus/` | What goes on to her and what stops | `gate.py`, `call.py`, `turns.py` |
 | `basal_ganglia/` | Speak, react or pass | `look.py`, `bot_peer_budget.py` |
-| `prefrontal/` | Who she is, plans, self-control, finishing work | `identity.py`, `onward.py`, `policy.py`, `schedule/` |
+| `prefrontal/` | Who she is, what she means to do, whose word she waits for, finishing work | `identity.py`, `plans.py`, `awaited.py`, `onward.py` |
 | `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py` |
 | `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
 | `occipital/` | Pictures and stickers she sees | `photos.py`, `heard.py` |
@@ -33,6 +33,7 @@ No region for feelings yet: `amygdala/` comes with its first code.
 
 Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`
 (composition root), `db.py`, `config/`, `core/` (shared DTOs, chat session),
+`access/` (who may use which tool: a lock on the door, not self-control),
 `dashboard/`, `miniapp/`.
 
 A prompt (`.md`) lies beside the module that reads it. A region's `__init__.py`

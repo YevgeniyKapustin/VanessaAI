@@ -52,7 +52,7 @@ def register_telegram(
     Vanessa(shared, turns, gate, stickers).register(ctx, telegram=telegram)
     Waiting(turns, shared.journal).register(ctx)
     register_chips(ctx)
-    Onward(ctx, turns, shared.context, shared.answers).register()
+    Onward(ctx, turns, shared.context, shared.answers, shared.awaited).register()
     return tools
 
 

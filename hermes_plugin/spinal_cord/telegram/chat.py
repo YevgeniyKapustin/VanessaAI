@@ -53,7 +53,9 @@ def register_telegram(
     look = Look(ctx.llm, shared.context, inside, alarm)
     stir = Stir(ctx.llm, shared.context, inside)
     gate = Gate(shared.journal, shared.archive, look, stir)
-    tools = Tools(turns, shared.journal, shared.posts, shared.outbox, shared.lease)
+    tools = Tools(
+        turns, shared.journal, shared.posts, shared.outbox, inside.mind, shared.lease
+    )
     tools.register(ctx, PLACES)
     her = Vanessa(shared, turns, gate, stickers)
     Nerve(her, shared.journal).register(ctx)

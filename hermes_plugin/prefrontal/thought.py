@@ -25,6 +25,8 @@ _WORDS = {
     "ОСТАЛОСЬ": "left",
     "MEAN TO": "ahead",
     "ЗАДУМАЛА": "ahead",
+    "WHEN": "when",
+    "КОГДА": "when",
     "WAITING FOR": "waiting",
     "ЖДУ": "waiting",
     "SAY": _SPEECH,
@@ -57,6 +59,8 @@ class Thought:
     # Of what she does, the part she goes on with right after her words.
     left: str = ""
     ahead: str | None = None
+    # Its moment, if it has one.
+    when: str = ""
     waiting: str | None = None
     # Empty when she says nothing.
     speech: str = ""
@@ -64,9 +68,10 @@ class Thought:
     def written(self, speech: str) -> str:
         """The whole answer for her history, in the shape she is asked to keep."""
         left = f". LEFT: {self.left}" if self.left else ""
+        when = f". WHEN: {self.when}" if self.when else ""
         return (
             f"DOING: {self.doing or 'nothing'}{left}\n"
-            f"MEAN TO: {self.ahead or 'nothing'}\n"
+            f"MEAN TO: {self.ahead or 'nothing'}{when}\n"
             f"WAITING FOR: {self.waiting or 'nothing'}\n"
             f"SAY:\n{speech}"
         )

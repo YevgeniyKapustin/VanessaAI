@@ -70,7 +70,7 @@ class TurnContext:
     def _mind(self, message: Signal, log: list[ContextMessage]) -> tuple[str, ...]:
         """What she brings herself, and the people of this talk."""
         return (
-            *self._inside.anywhere(message.chat_id),
+            *self._inside.anywhere(message),
             self._memory(message, log) if settings.memory else "",
         )
 

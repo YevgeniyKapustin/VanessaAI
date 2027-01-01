@@ -13,6 +13,8 @@ from ..broca.files import for_guest
 from ..broca.text_format import polish
 from ..config.settings import settings
 from ..hippocampus.journal import Journal
+from ..prefrontal.mind import Mind
+from ..prefrontal.mind_notes import noted
 from ..prefrontal.schedule import Posts
 from ..prefrontal.schedule.posts import ScheduleError
 from ..prefrontal.thought import read
@@ -37,12 +39,14 @@ class Tools:
         journal: Journal,
         posts: Posts,
         outbox: Outbox,
+        mind: Mind,
         lease: Lease | None = None,
     ) -> None:
         self._turns = turns
         self._journal = journal
         self._posts = posts
         self._outbox = outbox
+        self._mind = mind
         self._lease = lease
         # All she has where her whole brain hears, for the prompt there.
         self.schemas = {**own_schemas(), **({_VPN: VPN_SCHEMA} if lease else {})}
@@ -111,6 +115,8 @@ class Tools:
         if chat_id not in self._journal.groups():
             raise ToolError("unknown chat, use an id from the list of your groups")
         message_id = self._send(turn, chat_id, str(args.get("text") or ""))
+        if message_id is not None:
+            self._mind.keep(chat_id, noted(args))
         return {"sent": message_id is not None, "message_id": message_id}
 
     def _on_ask_owner(self, turn: Turn, args: dict[str, Any]) -> Any:

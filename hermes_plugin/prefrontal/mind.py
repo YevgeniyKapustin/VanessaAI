@@ -1,79 +1,138 @@
-"""What she holds in mind about a chat: what she does, means to do and waits for.
+"""What she holds in mind: what she does, means to do and waits for.
 
-She writes it anew with every answer (`thought.py`). It stays here because her
-history does not keep it forever: a bare "yes" hours later finds her knowing what it
-is about, and her free time sees what she left where. What she does about it is hers.
+She writes it anew with every answer (`thought.py`) and with every message she sends by
+herself (`mind_notes.py`). She holds it while she thinks; between the talks it lies in
+`hippocampus/intentions.py` and comes back with the chat, with the person or at its
+moment. What she does about it is hers.
 """
 
 from __future__ import annotations
 
 import time
 from dataclasses import replace
-from datetime import datetime, timedelta, tzinfo
+from datetime import datetime, tzinfo
 from html import escape
 
+from ..core.moments import moment_ahead
 from ..db import Database
+from ..hippocampus.intentions import Elsewhere, Held, Intentions
+from ..spinal_cord.signal import is_group
 from .thought import Thought
 
-# A person does not hold it forever either.
-_FADES = timedelta(days=7).total_seconds()
-# The word of her own answer, and how the same reads from outside of the chat.
-_LINES = (
-    ("DOING", "you were at"),
-    ("MEAN TO", "you mean to do there"),
-    ("WAITING FOR", "you wait there for"),
-)
+# A mind holds only a few things at once.
+_OTHERS = 2
 
 
 class Mind:
     def __init__(self, db: Database, zone: tzinfo) -> None:
-        self._db = db
+        self._memory = Intentions(db)
         self._zone = zone
 
     def keep(self, chat_id: int, thought: Thought) -> Thought:
         """A line she did not write stays as it was. The thought with all lines."""
-        _, *old = self._held(chat_id) or (0, "", "", "")
-        new = (thought.doing, thought.ahead, thought.waiting)
-        doing, ahead, waiting = (
-            before if now is None else now for before, now in zip(old, new, strict=True)
+        now = time.time()
+        old = self._memory.of(chat_id, now)
+        ahead, moment = self._meant(thought, old, now)
+        new = replace(
+            old,
+            doing=old.doing if thought.doing is None else thought.doing,
+            waiting=old.waiting if thought.waiting is None else thought.waiting,
+            at=now,
         )
-        self._db.write(
-            "INSERT OR REPLACE INTO mind (chat_id, doing, ahead, waiting, at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            chat_id,
-            doing,
-            ahead,
-            waiting,
-            time.time(),
+        # The same again is the old one: it came up already, or is still to come.
+        if (ahead, moment) != (old.ahead, old.moment):
+            new = replace(new, ahead=ahead, moment=moment, rings=int(moment > now))
+        self._memory.keep(new)
+        return replace(
+            thought,
+            doing=new.doing,
+            ahead=new.ahead,
+            when=self._when(new),
+            waiting=new.waiting,
         )
-        return replace(thought, doing=doing, ahead=ahead, waiting=waiting)
+
+    def _meant(self, thought: Thought, old: Held, now: float) -> tuple[str, float]:
+        moment = moment_ahead(thought.when, self._zone, now) or 0.0
+        if thought.ahead is None:
+            return old.ahead, (moment or old.moment) if old.ahead else 0.0
+        if not thought.ahead:
+            return "", 0.0
+        if thought.ahead == old.ahead and not thought.when:
+            return old.ahead, old.moment
+        # «In the evening» is no moment, but she said it.
+        words = "" if moment else thought.when
+        return ", ".join(filter(None, (thought.ahead, words))), moment
 
     def shown(self, chat_id: int) -> str:
         """For a talk in this chat."""
-        at, held = self._said(chat_id)
-        if not held:
+        held = self._memory.of(chat_id, time.time())
+        when = f". WHEN: {self._when(held)}" if held.moment else ""
+        lines = (
+            ("DOING", held.doing),
+            ("MEAN TO", held.ahead and held.ahead + when),
+            ("WAITING FOR", held.waiting),
+        )
+        block = "\n".join(f"{word}: {_plain(what)}" for word, what in lines if what)
+        if not block:
             return ""
-        lines = "\n".join(f"{_LINES[index][0]}: {what}" for index, what in held)
-        return f'<in_your_mind since="{at}">\n{lines}\n</in_your_mind>'
+        since = self._short(held.at)
+        return f'<in_your_mind since="{since}">\n{block}\n</in_your_mind>'
+
+    def besides(self, chat_id: int, person: int) -> str:
+        """For any talk: the nearest of what she means to do in her other chats."""
+        found = self._memory.besides(chat_id, person, time.time(), _OTHERS)
+        if not found:
+            return ""
+        lines = "\n".join(
+            f"- {_place(other)}{self._for(other.held)}: {_plain(other.held.ahead)}"
+            for other in found
+        )
+        return f"<you_also_mean_to>\n{lines}\n</you_also_mean_to>"
 
     def lines(self, chat_id: int) -> list[str]:
         """For her free time."""
-        at, held = self._said(chat_id)
-        return [f"{_LINES[index][1]}: {what} (since {at})" for index, what in held]
-
-    def _said(self, chat_id: int) -> tuple[str, list[tuple[int, str]]]:
-        row = self._held(chat_id)
-        if row is None:
-            return "", []
-        at, *held = row
-        moment = f"{datetime.fromtimestamp(at, self._zone):%d.%m %H:%M}"
-        shown = [(i, escape(what, quote=False)) for i, what in enumerate(held) if what]
-        return moment, shown
-
-    def _held(self, chat_id: int) -> tuple | None:
-        rows = self._db.rows(
-            "SELECT at, doing, ahead, waiting FROM mind WHERE chat_id = ? AND at > ?",
-            chat_id,
-            time.time() - _FADES,
+        held = self._memory.of(chat_id, time.time())
+        lines = (
+            ("you were at", held.doing),
+            (f"you mean to do there{self._for(held)}", held.ahead),
+            ("you wait there for", held.waiting),
         )
-        return rows[0] if rows else None
+        since = self._short(held.at)
+        return [f"{w}: {_plain(what)} (since {since})" for w, what in lines if what]
+
+    def due(self, now: float) -> bool:
+        """She meant to do something by now and has not thought of it since."""
+        return bool(self._memory.ripe(now))
+
+    def take(self, now: float) -> str:
+        """For a free time that begins: what its moment brings up, and only once."""
+        found = self._memory.ripe(now)
+        for held in found:
+            self._memory.came_up(held.chat_id)
+        lines = "\n".join(
+            f"- in {held.chat_id}{self._for(held)}: {_plain(held.ahead)}"
+            for held in found
+        )
+        opening = "You meant to do it in your chats by now."
+        return f"<its_time>\n{opening}\n{lines}\n</its_time>" if lines else ""
+
+    def _when(self, held: Held) -> str:
+        if not held.moment:
+            return ""
+        return f"{datetime.fromtimestamp(held.moment, self._zone):%Y-%m-%d %H:%M}"
+
+    def _for(self, held: Held) -> str:
+        return f", for {self._short(held.moment)}" if held.moment else ""
+
+    def _short(self, at: float) -> str:
+        return f"{datetime.fromtimestamp(at, self._zone):%d.%m %H:%M}"
+
+
+def _place(other: Elsewhere) -> str:
+    if is_group(other.held.chat_id):
+        return f"in the group «{_plain(other.title or 'untitled')}»"
+    return f"in private with {_plain(other.person or '?')}"
+
+
+def _plain(text: str) -> str:
+    return escape(text, quote=False)

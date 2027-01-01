@@ -17,12 +17,12 @@ from .db import Database
 from .hippocampus.answers import Answers
 from .hippocampus.diary import Diary
 from .hippocampus.journal import Journal
+from .hippocampus.plans import Plans
 from .hypothalamus.tiredness import Tiredness
 from .hypothalamus.zone import chat_zone
 from .motor_cortex.vpn import Lease, build_lease
 from .occipital.photos import Album
 from .prefrontal.mind import Mind
-from .prefrontal.plans import Plans
 from .prefrontal.schedule import Posts
 from .spinal_cord.outbox import Outbox
 from .temporal.people import Archive

@@ -1,4 +1,4 @@
-"""When her free time begins: at the moment she has planned, never by itself.
+"""When her free time begins: at a moment she has named, never by itself.
 
 She is one person, so there is one free time for all her chats. With nothing
 planned she is asked when she wants the next one (``cingulate/free_time``). It runs
@@ -59,10 +59,14 @@ class FreeTime:
         if occupied(self._outbox):
             return
         now, last = time.time(), self._db.mark(_STARTED)
-        if last is None or self._inside.plans.due(now):
+        if last is None or self._due(now):
             self._start(now)
         elif not self._inside.plans.ahead(now):
             await self._next_time.pick(now, last)
+
+    def _due(self, now: float) -> bool:
+        """A free time she planned, or something she meant to do in a chat by now."""
+        return self._inside.plans.due(now) or self._inside.mind.due(now)
 
     def _start(self, now: float) -> None:
         from cron.plugin_api import ensure_named_job

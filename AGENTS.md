@@ -85,8 +85,15 @@ your own on top of it without the owner's agreement.
 - Only what stands under SAY goes to the chat. Every text of hers for a chat
   passes `prefrontal/thought.py` `read` before anything else; `on_reply` must never
   return an empty string, or Hermes sends the text as the model wrote it.
-- `prefrontal/mind.py` keeps the three lines of each chat, and she writes them anew
-  with every answer; a line she left out stays as it was. Her past answers come back
+- `prefrontal/mind.py` holds the three lines of each chat while she thinks, between the
+  talks they lie in `hippocampus/intentions.py`. She writes them anew with every answer
+  and with every message she sends by herself (`prefrontal/mind_notes.py`); a line she
+  left out stays as it was. MEAN TO may have its WHEN: at that moment her free time
+  begins with it, once, and what she does about it is hers. Any talk also shows two of
+  what she means to do in other chats, first what concerns the one who writes.
+- Who may do what is settled before the brain (owner's decision, 2027-01-01): what she
+  means, feels or remembers carries no mark of rights.
+- Her past answers come back
   into the history with the thought (`hippocampus/answers.py`): the model keeps the
   shape it sees there, and without it loses it.
 - A turn ends with her words and nothing runs after it. LEFT in the thought names what

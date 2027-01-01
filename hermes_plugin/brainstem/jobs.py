@@ -24,8 +24,8 @@ from .scope import profile_scope
 
 def _initiative(shared: Shared, situation: Situation) -> Initiative:
     journal, posts, log = shared.journal, shared.posts, shared.inside.said
-    outbox = shared.outbox
-    planned = Planned(posts, journal, situation, shared.writer.ask, outbox.address)
+    outbox, mind, ask = shared.outbox, shared.inside.mind, shared.writer.ask
+    planned = Planned(posts, journal, mind, situation, ask, outbox.address)
     return Initiative(journal, outbox, log, (planned.offer,), posts.chats_due)
 
 
@@ -38,7 +38,7 @@ def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
     unsaid, plans = Unsaid(db, outbox, inside.said), inside.plans
     jobs: list[Job] = [*of_channels, shared.album.tick, initiative.tick]
     if settings.free_time:
-        FreeTools(plans, journal, unsaid, zone).register(ctx)
+        FreeTools(inside, journal, unsaid).register(ctx)
         next_time = NextTime(plans, shared.writer.ask, zone)
         free_time = FreeTime(db, journal, outbox, unsaid, inside, next_time, situation)
         jobs.append(free_time.tick)

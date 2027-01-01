@@ -23,6 +23,7 @@ provides_tools:
   - vanessa_ask_owner
   - vanessa_vpn
   - vanessa_say
+  - vanessa_mind
   - vanessa_free_time
   - vanessa_day
   - vanessa_people

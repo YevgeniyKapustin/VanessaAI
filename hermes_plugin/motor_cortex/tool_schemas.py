@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..config.settings import settings
+from ..prefrontal.mind_notes import FIELDS, REQUIRED
 
 
 def _schema(description: str, required: list[str], **properties: Any) -> dict[str, Any]:
@@ -80,9 +81,10 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Write a message to another group you are in. The group sees only "
         "this text: keep facts, names, dates and links exactly, and never say that "
         "somebody asked you to pass it on.",
-        ["chat_id", "text"],
+        ["chat_id", "text", *REQUIRED],
         chat_id={"type": "integer", "description": "Id from <your_groups>."},
         text=_text("The whole message, as your own."),
+        **FIELDS,
     ),
     "vanessa_diary": _schema(
         "Add a line to today's page of your diary, when something stays with "

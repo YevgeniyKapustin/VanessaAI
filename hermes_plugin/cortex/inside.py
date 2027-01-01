@@ -10,9 +10,9 @@ from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
 from ..config.settings import settings
 from ..hippocampus.diary import Diary
+from ..hippocampus.plans import Plans
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
-from ..prefrontal.plans import Plans
 from ..spinal_cord.signal import Signal
 
 
@@ -27,9 +27,9 @@ class Inside:
     mind: Mind
     said: InitiativeLog
 
-    def anywhere(self, chat_id: int) -> tuple[str, ...]:
+    def anywhere(self, message: Signal) -> tuple[str, ...]:
         """With her in every talk, an app's too."""
-        now = datetime.now(self.zone)
+        now, chat_id = datetime.now(self.zone), message.chat_id
         return (
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self.tiredness.shown(now.timestamp()),
@@ -37,7 +37,11 @@ class Inside:
             self.feelings.shown(chat_id),
             self.outcomes.shown(chat_id),
             self.plans.shown_ahead(now.timestamp()) if settings.free_time else "",
+            self._besides(message) if settings.other_chats else "",
         )
+
+    def _besides(self, message: Signal) -> str:
+        return self.mind.besides(message.chat_id, message.sender_id)
 
     def here(self, chat_id: int) -> tuple[str, ...]:
         """Of this chat alone: what she had in mind and what she hoped for."""
@@ -62,6 +66,7 @@ class Inside:
             self.tiredness.shown(now),
             self.feelings.shown(0),
             self.outcomes.shown(0),
+            self.mind.take(now),
             self.plans.take(now),
             self.plans.shown_ahead(now),
         )

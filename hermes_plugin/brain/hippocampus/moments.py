@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from datetime import datetime, tzinfo
 from html import escape
 
+from ...core.messages import ContextMessage
 from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..brainstem.tone import Tone
@@ -33,11 +34,12 @@ def moments(
     db: Database,
     wanted: Cues,
     messages: Sequence[Signal],
+    log: Sequence[ContextMessage],
     zone: tzinfo,
     tone: Tone,
 ) -> list[str]:
     """Lines of the moments that answer to the cues, but those before her eyes."""
-    found = _unseen(db, messages)
+    found = _unseen(db, messages, log)
     texts = [
         " ".join((part[0].name, part[0].said, *(trace.what for trace in part)))
         for part in found
@@ -55,7 +57,9 @@ def _sign(part: Moment) -> int:
     return max(part, key=lambda trace: (trace.strength, trace.sign != 0)).sign
 
 
-def _unseen(db: Database, messages: Sequence[Signal]) -> list[Moment]:
+def _unseen(
+    db: Database, messages: Sequence[Signal], log: Sequence[ContextMessage]
+) -> list[Moment]:
     here, now = messages[-1].chat_id, time.time()
     only = trace_store.only_chat(here)
     persons = {item.sender_id for item in messages}
@@ -72,6 +76,8 @@ def _unseen(db: Database, messages: Sequence[Signal]) -> list[Moment]:
         if (trace.kind, trace.chat_id) == (trace_store.SLIPPED, here)
     }
     asked = {(here, item.sender_id, item.text[:250]) for item in messages}
+    # The talk she is in is no memory yet.
+    asked |= {(here, item.sender_id, item.content[:250]) for item in log}
     parts: dict[tuple, Moment] = {}
     for trace in trace_store.select(db, "? IS NULL OR chat_id = ?1", only):
         words = (trace.chat_id, trace.user_id, trace.said)

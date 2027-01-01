@@ -92,7 +92,7 @@ class Recall:
         held = self._held(messages, log, tone)
         only = None if settings.other_chats else held.here
         found = places(self.db, wanted, held, only, tone.room(*_PLACES))
-        felt = _safely(moments, self.db, wanted, messages, self.zone, tone)
+        felt = _safely(moments, self.db, wanted, messages, log, self.zone, tone)
         places_ = (self._place(place, held.here) for place in found)
         return _block([days, *felt, *places_])
 

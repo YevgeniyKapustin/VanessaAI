@@ -28,7 +28,7 @@ button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(-
 #step{display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-top:2px solid var(--cyan);padding-top:12px;min-height:88px}#step.on{display:grid}#step b{display:block}
 #card{background:#241a1f;border-radius:12px;padding:22px 22px 26px}
 .chips{display:none;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none;padding:8px 12px}.nogl .chips{display:flex}.nogl #fail{display:grid}
-small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{color:inherit}
+details{font-size:14px;color:var(--dim);text-align:right}summary{list-style:none;width:max-content;margin-left:auto;cursor:pointer;opacity:.5;padding:10px 0 10px 24px}summary::-webkit-details-marker{display:none}details[open] summary,summary:hover{opacity:1}details a{color:inherit}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.chips{display:flex}.bar span{flex-basis:100%}#step{grid-template-columns:1fr 1fr}#step p{grid-column:1/-1;grid-row:1}}
 </style>
@@ -42,10 +42,10 @@ small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{colo
 <div id="view"><svg id="lines"></svg><div id="tags"></div><div id="fail">3D не загрузилось. Отделы можно выбрать ниже.</div></div>
 <div class="chips" id="chips"></div>
 <div id="step" aria-live="polite"><button id="prev">Назад</button><p id="say"></p><button id="next">Дальше</button></div>
-<small>Модель: Anderson Winkler, <a href="https://brainder.org/brain-for-blender">Brain for Blender</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, упрощена и раскрашена.</small>
 </div>
 <section id="card" aria-live="polite"></section>
 </div>
+<details><summary aria-label="Автор 3D-модели">©</summary>Модель: Anderson Winkler, <a href="https://brainder.org/brain-for-blender">Brain for Blender</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, упрощена и раскрашена.</details>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="mesh.js"></script>

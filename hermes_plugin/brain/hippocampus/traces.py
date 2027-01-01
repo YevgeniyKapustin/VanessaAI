@@ -12,7 +12,7 @@ from collections.abc import Collection
 from datetime import datetime, tzinfo
 from html import escape
 
-from ...core.side_lines import split_strength, take_line
+from ...core.side_lines import leading_sign, split_felt, take_line
 from ...db import Database
 from ...spinal_cord.signal import Signal, is_group
 from . import trace_store
@@ -33,10 +33,13 @@ class Traces:
     def take(self, message: Signal, answer: str, word: str) -> tuple[str, str]:
         """Keeps what the line on ``word`` says; the answer without that line."""
         rest, said = take_line(answer, word, _LINE)
-        what, strength = split_strength(said)
+        what, strength, sign = split_felt(said)
         what = what[:_WHAT]
+        if self._kind == trace_store.CAME_OUT:
+            sign = sign or leading_sign(what)
         if what:
-            trace_store.leave(self._db, self._kind, message, what, strength)
+            felt = (what, strength, sign)
+            trace_store.leave(self._db, self._kind, message, felt)
         return rest, what
 
     def lines(self, chat_id: int, persons: Collection[int]) -> str:

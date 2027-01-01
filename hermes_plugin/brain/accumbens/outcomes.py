@@ -54,7 +54,7 @@ class Outcomes:
             self._line(one, chat_id, strength_word(one.level(now)))
             for one in new[:_SHOWN]
         ]
-        opening = "Against what you expected."
+        opening = "What came back to you."
         return block("it_came_out", opening, "\n".join(filter(None, lines)))
 
     def of_day(self, since: float) -> str:

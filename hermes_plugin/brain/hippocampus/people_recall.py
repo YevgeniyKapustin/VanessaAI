@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from ...core.messages import ContextMessage
 from ...spinal_cord.signal import Signal
+from ..brainstem.tone import Tone
 from ..temporal.people import Archive, Note, Person
 from ..temporal.people.cards import card, note_line
 from ..temporal.people.named import named
@@ -15,7 +16,8 @@ from .forgetting import comes
 _PEOPLE = 8
 # The sender and the person they reply to, and anybody they speak of.
 _FIRST, _FULL_CARDS = 2, 4
-_NOTES = 5
+# Notes, and as many facts, that come by themselves: rested, and hardly awake.
+_NOTES = (5, 2)
 _FACTS = 8
 
 # The people of this talk, and whether each one's card has the facts.
@@ -28,6 +30,7 @@ def known(
     messages: Sequence[Signal],
     log: list[ContextMessage],
     hers: str,
+    tone: Tone,
     *,
     turn: bool,
 ) -> str:
@@ -37,18 +40,19 @@ def known(
     lines = [card(person, facts, here, groups) for person, facts in cards]
     shown = {note.id for _, facts in cards for note in facts or ()}
     found = archive.ranked(cues(said(messages), hers))
-    notes = [note for note in found if note.user_id is None][:_NOTES]
+    most = tone.room(*_NOTES)
+    notes = [note for note in found if note.user_id is None][:most]
     facts = [note for note in found if note.user_id and note.id not in shown]
     if turn:
         # What the words touched grows, not what only stands on a card.
         came = [note for note in found if note.id in shown]
-        came += notes + facts[:_NOTES]
+        came += notes + facts[:most]
         archive.recalled(note.id for note in came)
     names = {person.user_id: person.name for person in archive.people()}
     lines += [note_line(note, "", here, groups) for note in notes]
     lines += [
         note_line(note, names.get(note.user_id, "?"), here, groups)
-        for note in facts[:_NOTES]
+        for note in facts[:most]
     ]
     if not lines:
         return ""

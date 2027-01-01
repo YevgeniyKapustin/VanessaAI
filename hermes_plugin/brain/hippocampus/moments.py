@@ -13,19 +13,24 @@ from html import escape
 
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from ..brainstem.tone import Tone
 from . import trace_store
-from .cues import Cues, best
+from .cues import Cues, scores
 from .traces import place
 
-# Moments that come back at once.
-_BACK = 2
+# Moments that come back at once: rested, and hardly awake.
+_BACK = (2, 1)
 _ABOUT = {trace_store.FELT: "you felt", trace_store.CAME_OUT: "it came out"}
 
 type Moment = list[trace_store.Trace]
 
 
 def moments(
-    db: Database, wanted: Cues, messages: Sequence[Signal], zone: tzinfo
+    db: Database,
+    wanted: Cues,
+    messages: Sequence[Signal],
+    zone: tzinfo,
+    tone: Tone,
 ) -> list[str]:
     """Lines of the moments that answer to the cues, but those before her eyes."""
     found = _unseen(db, messages)
@@ -33,7 +38,17 @@ def moments(
         " ".join((part[0].name, part[0].said, *(trace.what for trace in part)))
         for part in found
     ]
-    return [_line(found[number], zone) for number in best(wanted, texts)[:_BACK]]
+    weighed = [
+        score * tone.tinted(_sign(part))
+        for score, part in zip(scores(wanted, texts), found, strict=True)
+    ]
+    ranked = sorted(range(len(found)), key=lambda number: -weighed[number])
+    back = [number for number in ranked if weighed[number] > 0][: tone.room(*_BACK)]
+    return [_line(found[number], zone) for number in back]
+
+
+def _sign(part: Moment) -> int:
+    return max(part, key=lambda trace: (trace.strength, trace.sign != 0)).sign
 
 
 def _unseen(db: Database, messages: Sequence[Signal]) -> list[Moment]:

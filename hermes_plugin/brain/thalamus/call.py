@@ -24,7 +24,7 @@ def is_passed_by(message: Signal, journal: Journal) -> bool:
     """The message is in the journal already."""
     if message.chat_id not in settings.on_call_chats:
         return False
-    return not (_calls(message) or _after_her(message.chat_id, journal))
+    return not (calls(message) or _after_her(message.chat_id, journal))
 
 
 def _after_her(chat_id: int, journal: Journal) -> bool:
@@ -32,7 +32,7 @@ def _after_her(chat_id: int, journal: Journal) -> bool:
     return any(said.role == "assistant" for said in talk)
 
 
-def _calls(message: Signal) -> bool:
+def calls(message: Signal) -> bool:
     """A tag, an answer to her or her name anywhere in the text."""
     if addressed(message):
         return True

@@ -58,6 +58,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
     journal, archive, days = Journal(db), Archive(db), Days(db)
     inside = Inside(
+        db=db,
         zone=zone,
         days=days,
         feelings=Feelings(db, zone),

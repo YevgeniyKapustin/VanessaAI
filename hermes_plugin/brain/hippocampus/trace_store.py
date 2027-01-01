@@ -18,13 +18,14 @@ from .fading import ALIVE, age_of, held, level
 FELT, CAME_OUT = "felt", "came_out"
 # A past one comes back with its person while so much of it is held.
 _BACK = 1.5
-# And below this it is gone for good.
+# And below this it is gone for good, but not before her mood is done with it.
 _FORGOTTEN = 0.5
+MOOD_SPAN = 14 * 86400
 # No live feeling is older: the strongest one is over in 17 hours.
 _LIVE_AT_MOST = 86400
 # People shown at once, and how much of the words a trace came from stays.
 _SHOWN, _SAID = 5, 250
-_COLUMNS = "id, kind, chat_id, user_id, name, what, at, strength, said"
+_COLUMNS = "id, kind, chat_id, user_id, name, what, at, strength, said, sign"
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,8 @@ class Trace:
     at: float
     strength: int
     said: str
+    # Pleasant 1, unpleasant -1, neither 0.
+    sign: int = 0
 
     def level(self, now: float) -> float:
         return level(self.strength, now - self.at)
@@ -46,11 +49,14 @@ class Trace:
         return self.strength * held(now - self.at, self.strength)
 
 
-def leave(db: Database, kind: str, message: Signal, what: str, strength: int) -> None:
+def leave(db: Database, kind: str, message: Signal, felt: tuple[str, int, int]) -> None:
+    """``felt``: what, how strongly and how pleasant."""
+    what, strength, sign = felt
     now = time.time()
     db.write(
-        "INSERT INTO traces (kind, chat_id, user_id, name, what, at, strength, said) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO traces "
+        "(kind, chat_id, user_id, name, what, at, strength, said, sign) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         kind,
         message.chat_id,
         message.sender_id,
@@ -59,9 +65,10 @@ def leave(db: Database, kind: str, message: Signal, what: str, strength: int) ->
         now,
         strength,
         message.text[:_SAID],
+        sign,
     )
     for number in range(1, 6):
-        gone = now - age_of(_FORGOTTEN / number, number)
+        gone = now - max(age_of(_FORGOTTEN / number, number), MOOD_SPAN)
         db.write("DELETE FROM traces WHERE strength = ? AND at < ?", number, gone)
 
 

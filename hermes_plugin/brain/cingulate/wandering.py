@@ -13,6 +13,7 @@ from html import escape
 
 from ...config.settings import settings
 from ...db import Database
+from ..brainstem.tone import Tone
 from ..hippocampus.forgetting import UNUSED
 from ..hippocampus.intentions import Held
 from ..hippocampus.journal import Journal
@@ -25,6 +26,7 @@ from .chats import your_chats
 from .piece import Piece
 from .stirred import reacted, stirred
 from .stream import Stream
+from .unread import unread
 
 # How strongly each kind of thing pulls a person's wandering thoughts.
 _DOING, _MEANT, _PERSON, _OLD, _NOTE = 8.0, 3.0, 1.0, 1.0, 1.0
@@ -51,10 +53,14 @@ class Wandering:
         self._stream = stream
         self._zone = zone
 
-    def drawn(self, now: float) -> list[Piece]:
+    def drawn(self, now: float, tone: Tone) -> list[Piece]:
         """What is ripe is always there, the rest by chance."""
         ripe = [self._meant(held, held.number) for held in self._mind.ripe(now)]
-        found = [*self._own(now), *self._of_others(now), *self._remembered(now)]
+        found = [
+            *self._own(now),
+            *self._of_others(now, tone),
+            *self._remembered(now),
+        ]
         taken = {piece.text for piece in ripe}
         found = [one for one in found if one and one.text not in taken]
         # A draw without putting back, each by its weight.
@@ -91,11 +97,15 @@ class Wandering:
         shown = item(held, self._zone, time.time())
         return Piece(_MEANT, f"{escape(about, quote=False)}: {shown}", number)
 
-    def _of_others(self, now: float) -> tuple[Piece | None, ...]:
+    def _of_others(self, now: float, tone: Tone) -> tuple[Piece | None, ...]:
         """Of her chats: none of it where each chat is to stay by itself."""
         if not settings.other_chats:
             return ()
-        return stirred(self._db, self._zone, now), reacted(self._db, now)
+        return (
+            stirred(self._db, self._zone, now, tone),
+            reacted(self._db, now, tone),
+            unread(self._db, self._journal, self._zone, now),
+        )
 
     def _remembered(self, now: float) -> tuple[Piece | None, ...]:
         if not (settings.memory and settings.other_chats):

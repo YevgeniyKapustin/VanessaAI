@@ -22,8 +22,9 @@ logger = logging.getLogger(__name__)
 _TIMEOUT = 10.0
 _PROMPT = Path(__file__).with_name("stir.md")
 _ASK = (
-    "\n\nYour three lines about <current_message>: FELT: <what>, <how strongly, "
-    "1 to 5>, then CAME OUT: <how>, <how strongly, 1 to 5>, then REMINDS: <what>."
+    "\n\nYour three lines about <current_message>: FELT: <what>, <good or bad>, "
+    "<how strongly, 1 to 5>, then CAME OUT: <how>, <good or bad>, <how strongly, "
+    "1 to 5>, then REMINDS: <what>."
 )
 
 

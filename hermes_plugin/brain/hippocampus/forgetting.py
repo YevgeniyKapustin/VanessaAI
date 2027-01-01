@@ -34,7 +34,7 @@ def new_strength(db: Database, chat_id: int) -> float:
     felt = (
         trace.level(now)
         for trace in trace_store.alive(db, now)
-        if trace.chat_id == chat_id and trace.kind == trace_store.FELT
+        if trace.chat_id == chat_id
     )
     return 1 + max(felt, default=0.0)
 

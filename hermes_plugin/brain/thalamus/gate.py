@@ -7,11 +7,11 @@ an hourly fuse against two bots answering each other forever.
 A message of her owner in private always goes on, and before her turn it stirs in
 her what it stirs (``amygdala/stir.py``).
 
-The rest is hers. Every group message first gets her quick look
-(``basal_ganglia/look.py``), a tag or a reply to her too: a tag is not always
-a call. She speaks, reacts or lets it pass. In the chats the owner picked
-she looks only at the messages that call her and at the few after her own
-words (``call.py``).
+The rest is hers. A group message that catches her (``attention.py``: a call
+always does) gets her quick look (``basal_ganglia/look.py``), a tag or a reply
+to her too: a tag is not always a call. She speaks, reacts or lets it pass. In
+the chats the owner picked she looks only at the messages that call her and at
+the few after her own words (``call.py``).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from ..amygdala.stir import Stir
 from ..basal_ganglia.look import Look
 from ..hippocampus.journal import Journal
 from ..temporal.people import Archive
+from .attention import Attention
 from .call import is_passed_by
 from .gate_parts import build_parts
 
@@ -41,8 +42,14 @@ class Verdict:
 
 class Gate:
     def __init__(
-        self, journal: Journal, archive: Archive, look: Look, stir: Stir
+        self,
+        journal: Journal,
+        archive: Archive,
+        look: Look,
+        stir: Stir,
+        attention: Attention,
     ) -> None:
+        self._attention = attention
         self._archive = archive
         self._journal = journal
         self._look = look
@@ -88,9 +95,16 @@ class Gate:
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
+        return await self._heard(message, work)
+
+    async def _heard(self, message: Signal, work: str | None) -> Verdict:
+        """A message of a group: her look, when it gets that far."""
         if is_passed_by(message, self._journal):
             return Verdict(reply=False, reason="not_called")
+        if not self._attention.catches(message, work):
+            return Verdict(reply=False, reason="unnoticed")
         glance = await self._look.glance(message, work)
+        self._attention.looked(message.chat_id, glance)
         return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
 
     async def _owner_only(self, message: Signal) -> Verdict:

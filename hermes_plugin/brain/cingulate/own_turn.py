@@ -13,6 +13,7 @@ from typing import Any
 
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from ..brainstem.tone import Tone
 from ..broca.visible import visible
 from ..cortex.inside import Inside
 from ..hippocampus.days import failed
@@ -23,6 +24,8 @@ from ..prefrontal.thought import read
 from ..temporal.elsewhere import elsewhere
 from .chats import OWN, your_chats
 from .initiative.situation import Situation
+from .piece import Piece
+from .unread import mark_read
 
 logger = logging.getLogger(__name__)
 
@@ -54,15 +57,25 @@ class OwnTurn:
     def register(self, ctx: Any) -> None:
         ctx.register_hook("post_llm_call", self.keep)
 
-    def start(self, thought: str, pull: str, at_it: str, now: float) -> None:
+    def start(
+        self,
+        thought: str,
+        pull: str,
+        at_it: str,
+        now: float,
+        missed: tuple[Piece, ...] = (),
+    ) -> None:
+        """``missed``: unread messages that came to her with the thought."""
         from cron.plugin_api import ensure_named_job
 
         moment = datetime.now(UTC) + _SOON
         local = f"{datetime.now(self._zone):%A %Y-%m-%d %H:%M}"
-        recalled = self._recall.blocks([_NOBODY], [], thought, turn=True)
+        tone = self._inside.tone()
+        recalled = self._recall.blocks([_NOBODY], [], thought, tone, turn=True)
         inside = (self._inside.alone(now), at_it, *recalled)
-        chats = (self._listing(now), still_running())
-        chats += (elsewhere(self._db, self._journal, 0, 0, self._zone),)
+        chats = (self._listing(now, tone), still_running())
+        chats += (elsewhere(self._db, self._journal, 0, 0, self._zone, tone),)
+        chats += tuple(f"<not_read_yet>\n{one.text}\n</not_read_yet>" for one in missed)
         prompt = _TEXT.replace("{now}", local).replace("{pull}", pull)
         prompt = prompt.replace("{thought}", thought)
         prompt = prompt.replace("{inside}", "\n".join(filter(None, inside)))
@@ -73,6 +86,8 @@ class OwnTurn:
             repeat=1,
             deliver="local",
         )
+        for one in missed:
+            mark_read(self._db, one.chat)
         logger.info("own: she goes after a thought")
 
     def keep(
@@ -89,7 +104,7 @@ class OwnTurn:
         if own and not failed(answer):
             self._inside.mind.keep(0, read(answer))
 
-    def _listing(self, now: float) -> str:
+    def _listing(self, now: float, tone: Tone) -> str:
         lines = []
         for chat_id, about in your_chats(self._db, self._journal).items():
             lines.append(f"- {chat_id}: {about}")
@@ -97,5 +112,6 @@ class OwnTurn:
                 f"  - you wrote there on your own {own}"
                 for own in self._situation.own(chat_id, now)
             ]
-            lines += [f"  - {held}" for held in self._inside.mind.lines(chat_id)]
+            held = self._inside.mind.lines(chat_id, tone)
+            lines += [f"  - {one}" for one in held]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

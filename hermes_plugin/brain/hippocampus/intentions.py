@@ -12,9 +12,9 @@ from datetime import timedelta
 
 from ...db import Database
 
-_FADES = timedelta(days=7).total_seconds()
-# A mind holds only a few things of one talk at once.
-_AT_ONCE = 7
+# Only her own word about it keeps it fresh: what is before the eyes each day and
+# never touched fades too.
+_FADES = timedelta(days=14).total_seconds()
 _KEPT = "chat_id, kind, what, since, at, moment, rings"
 _COLUMNS = f"{_KEPT}, id"
 # Something meant for later lives till its moment and as long after it.
@@ -29,7 +29,7 @@ class Held:
     what: str
     # When she first wrote it.
     since: float
-    # When she last had it before her eyes.
+    # When she last said something of it.
     at: float
     # When she means to do it; 0: no moment of its own.
     moment: float = 0.0
@@ -64,9 +64,6 @@ class Intentions:
     def drop(self, number: int) -> None:
         self._db.write("DELETE FROM intentions WHERE id = ?", number)
 
-    def seen(self, number: int, now: float) -> None:
-        self._db.write("UPDATE intentions SET at = ? WHERE id = ?", now, number)
-
     def came_up(self, number: int) -> None:
         self._db.write("UPDATE intentions SET rings = 0 WHERE id = ?", number)
 
@@ -84,14 +81,14 @@ class Intentions:
         """All that lives, of every chat."""
         return self._alive(f"? AND {_ALIVE} ORDER BY id", 1, now)
 
-    def before_eyes(self, chat_id: int, now: float) -> list[Held]:
+    def before_eyes(self, chat_id: int, now: float, count: int) -> list[Held]:
         """What she is at, and of the rest only as much as a mind holds."""
         doing = [held for held in self.of(chat_id, now) if held.kind == "doing"]
         where = (
             f"chat_id = ? AND kind != 'doing' AND {_ALIVE} "
             "ORDER BY moment = 0, ABS(moment - ?), id DESC LIMIT ?"
         )
-        rest = self._alive(where, chat_id, now, now, _AT_ONCE)
+        rest = self._alive(where, chat_id, now, now, count)
         return doing + sorted(rest, key=lambda held: held.number)
 
     def ripe(self, now: float) -> list[Held]:

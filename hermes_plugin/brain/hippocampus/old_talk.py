@@ -12,7 +12,6 @@ from ...db import Database
 from .cues import Cues, best
 from .rows import COLUMNS, to_context
 
-_PLACES = 3
 # Newest matches of one word that are read through.
 _CANDIDATES = 2000
 _PLACEHOLDER = re.compile(r"(?:\s*\[[^\]]*\])+\s*")
@@ -35,16 +34,18 @@ class Held:
 type Place = tuple[int, list[ContextMessage]]
 
 
-def places(db: Database, wanted: Cues, held: Held, only: int | None) -> list[Place]:
-    """Up to three places, the best first. ``only``: the one chat to look in."""
+def places(
+    db: Database, wanted: Cues, held: Held, only: int | None, count: int
+) -> list[Place]:
+    """Up to ``count`` places, the best first. ``only``: the one chat to look in."""
     if not db.searchable:
         return []
     rows = _candidates(db, wanted, held, only)
     ranked = [rows[number] for number in best(wanted, [row[2] for row in rows])]
-    return _apart(db, ranked, held)
+    return _apart(db, ranked, held, count)
 
 
-def _apart(db: Database, ranked: list[tuple], held: Held) -> list[Place]:
+def _apart(db: Database, ranked: list[tuple], held: Held, count: int) -> list[Place]:
     """The places of the best matches, none told twice."""
     found: list[Place] = []
     taken: set[int] = set()
@@ -59,7 +60,7 @@ def _apart(db: Database, ranked: list[tuple], held: Held) -> list[Place]:
             if not held.holds(chat_id, item.id, item.created_at)
         ]
         found.append((chat_id, talk))
-        if len(found) == _PLACES:
+        if len(found) == count:
             break
     return found
 

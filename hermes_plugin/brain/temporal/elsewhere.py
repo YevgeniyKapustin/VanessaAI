@@ -13,6 +13,7 @@ from html import escape
 
 from ...db import Database
 from ...spinal_cord.signal import is_group
+from ..brainstem.tone import Tone
 from ..hippocampus import reactions, trace_store
 from ..hippocampus.intentions import Intentions
 from ..hippocampus.journal import Journal
@@ -26,8 +27,10 @@ _FEELING, _WRITER, _MEANT = 0.3, 0.5, 0.3
 _TALKED = 86400
 # A chat silent for longer comes only by a live feeling.
 _SILENT = 3 * 86400
-# Lines of one chat at a weight of one, the fewest worth showing, and of all chats.
-_PER_CHAT, _LEAST, _ALL = 12, 2, 40
+# Lines of one chat at a weight of one and the fewest worth showing.
+_PER_CHAT, _LEAST = 12, 2
+# Lines of all her other chats: rested, and hardly awake.
+_ALL = (40, 12)
 
 _ABOUT = """You are one and the same person in every chat. This is what went on
 lately in your other chats. A private chat is between you and that person: what
@@ -36,13 +39,13 @@ was told to them alone. A group is seen by everybody in it."""
 
 
 def recent_talks(
-    db: Database, journal: Journal, chat_id: int, writer: int
+    db: Database, journal: Journal, chat_id: int, writer: int, tone: Tone
 ) -> list[tuple[int, list]]:
     """The other chats that matter now, the weightiest first, and their last lines.
 
     ``writer``: who writes to her in ``chat_id``; 0: nobody.
     """
-    talks, room = [], _ALL
+    talks, room = [], tone.room(*_ALL)
     for weight, other in _weighed(db, chat_id, writer, time.time()):
         count = min(round(_PER_CHAT * min(1.0, weight)), room)
         if count < _LEAST:
@@ -101,11 +104,16 @@ def _talked(db: Database, writer: int, now: float) -> set[int]:
 
 
 def elsewhere(
-    db: Database, journal: Journal, chat_id: int, writer: int, zone: tzinfo
+    db: Database,
+    journal: Journal,
+    chat_id: int,
+    writer: int,
+    zone: tzinfo,
+    tone: Tone,
 ) -> str:
     titles = journal.groups()
     blocks = []
-    for other, talk in recent_talks(db, journal, chat_id, writer):
+    for other, talk in recent_talks(db, journal, chat_id, writer, tone):
         lines = "\n".join(line(item, zone) for item in talk)
         blocks.append(f"{opening(other, titles, talk)}\n{lines}\n</chat>")
     if not blocks:

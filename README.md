@@ -11,8 +11,9 @@ a bit mean when the question is dumb.
 
 </p>
 
-In Telegram she reads every message of the group and decides herself whether to
-answer, react or stay quiet, the way a person in a chat does. She
+In Telegram she follows the group as a person in a chat does: a call always
+reaches her, in a busy chat some messages slip past until she picks them up
+later, and she decides herself whether to answer, react or stay quiet. She
 remembers people and what they told her. While she is awake thoughts come to
 her by themselves, and some she follows; at night she sleeps, rethinks the day and wakes up with what stayed of it. She may
 change her own character and code.

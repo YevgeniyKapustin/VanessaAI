@@ -13,11 +13,14 @@ from collections.abc import Iterable
 from datetime import tzinfo
 
 from ...db import Database
+from ..brainstem.tone import RESTED, Tone
 from ..hippocampus.intentions import Held, Intentions
 from .mind_keep import Keeping
 from .mind_shown import item, other
 from .thought import Thought
 
+# Items of one chat before her eyes: rested, and hardly awake.
+_HELD = (7, 3)
 # Of her other talks even fewer come to mind.
 _OTHERS = 2
 
@@ -31,9 +34,9 @@ class Mind:
         """What she did not mention stays as it was."""
         return Keeping(self._memory, chat_id, self._zone, time.time()).keep(thought)
 
-    def shown(self, chat_id: int) -> str:
+    def shown(self, chat_id: int, tone: Tone = RESTED) -> str:
         """For a talk in this chat."""
-        block = "\n".join(self.lines(chat_id))
+        block = "\n".join(self.lines(chat_id, tone))
         return f"<in_your_mind>\n{block}\n</in_your_mind>" if block else ""
 
     def besides(self, chat_id: int, person: int) -> str:
@@ -44,10 +47,10 @@ class Mind:
         lines = "\n".join(other(one, self._zone) for one in found)
         return f"<you_also_mean_to>\n{lines}\n</you_also_mean_to>"
 
-    def lines(self, chat_id: int) -> list[str]:
-        """For her turn by herself."""
+    def lines(self, chat_id: int, tone: Tone = RESTED) -> list[str]:
+        """For her turn by herself; rested when she looks on purpose."""
         now = time.time()
-        held = self._memory.before_eyes(chat_id, now)
+        held = self._memory.before_eyes(chat_id, now, tone.room(*_HELD))
         return [item(one, self._zone, now) for one in held]
 
     def doing(self, chat_id: int) -> Held | None:

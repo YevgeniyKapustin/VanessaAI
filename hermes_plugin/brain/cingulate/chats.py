@@ -58,6 +58,19 @@ def _unanswered(db: Database, chat_id: int) -> str:
     return f"; your last {count} messages there, nobody has written since"
 
 
+def asked_of_her(session_id: str) -> bool:
+    """Whether a turn of this session is work that tires: not one by herself and
+    not her night, which Hermes runs as cron jobs."""
+    if not session_id.startswith("cron_"):
+        return True
+    from cron.jobs import get_job
+
+    # cron_<job>_<date>_<time>
+    job = get_job(session_id[5:].rsplit("_", 2)[0]) or {}
+    name = str(job.get("name") or "")
+    return bool(name) and not name.startswith((OWN, SLEEP))
+
+
 def occupied(outbox: Outbox) -> bool:
     """She answers somebody, or does something by herself, or goes over her day."""
     return outbox.answering() or away(OWN, SLEEP)

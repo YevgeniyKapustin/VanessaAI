@@ -15,6 +15,7 @@ from ..brain.broca.delivery import Delivery
 from ..brain.broca.files import for_guest
 from ..brain.broca.reply import SILENT, parse
 from ..brain.cerebellum.review import in_review
+from ..brain.cingulate.chats import asked_of_her
 from ..brain.motor_cortex.gestures import Gestures
 from ..brain.prefrontal.doing import running_here
 from ..brain.prefrontal.thought import Thought, read
@@ -56,6 +57,7 @@ class Vanessa:
         )
         self._speech = shared.speech
         self._mind = shared.inside.mind
+        self._tiredness = shared.inside.tiredness
         self._work = Work()
 
     def register(self, ctx: Any, *, hold_stream: bool) -> None:
@@ -129,8 +131,12 @@ class Vanessa:
             return {"action": "block", "message": _NO_VOICE}
         return {"action": "modify", "args": {"text": words}}
 
-    def on_tool_done(self, tool_call_id: str = "", **_: Any) -> None:
-        """``post_tool_call``: the VPN may close once nothing uses it."""
+    def on_tool_done(
+        self, tool_call_id: str = "", session_id: str = "", **_: Any
+    ) -> None:
+        """``post_tool_call``: work tires, and the VPN may close once nothing uses it."""
+        if asked_of_her(session_id or ""):
+            self._tiredness.worked()
         if self._lease is not None:
             self._lease.after_tool(tool_call_id)
 

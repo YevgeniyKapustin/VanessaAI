@@ -15,6 +15,7 @@ from typing import Any
 from ...core.side_lines import take_line
 from ...db import Database
 from ...spinal_cord.outbox import Outbox
+from ..brainstem.tone import Tone
 from ..broca.unsaid import Unsaid
 from ..cortex.inside import Inside
 from ..hypothalamus import boredom
@@ -87,10 +88,11 @@ class Thinking:
 
     async def _think(self, now: float) -> None:
         """A call that failed leaves nothing, not even the moment of what was ripe."""
-        pieces = self._wandering.drawn(now)
+        tone = self._inside.tone()
+        pieces = self._wandering.drawn(now, tone)
         messages = [
             {"role": "system", "content": f"{identity()}\n\n{_RULES}"},
-            {"role": "user", "content": self._before_eyes(pieces, now)},
+            {"role": "user", "content": self._before_eyes(pieces, now, tone)},
         ]
         try:
             result = await self._llm.acomplete(
@@ -111,17 +113,18 @@ class Thinking:
         self._inside.stream.add(thought, pull)
         logger.info("thought: %s", "pulls her" if pull else "passes")
         if pull:
-            self._own.start(thought, pull, self._wandering.at_it(), now)
+            missed = tuple(piece for piece in pieces if piece.chat)
+            self._own.start(thought, pull, self._wandering.at_it(), now, missed)
             return
         # It came to her mind, as its moment asked.
         self._inside.mind.came_up(piece.number for piece in pieces if piece.number)
 
-    def _before_eyes(self, pieces: list[Piece], now: float) -> str:
+    def _before_eyes(self, pieces: list[Piece], now: float, tone: Tone) -> str:
         came = "\n".join(f"- {piece.text}" for piece in pieces)
         local = datetime.fromtimestamp(now, self._inside.zone)
         parts = (
             f"<now>{local:%Y-%m-%d %H:%M, %A}</now>",
-            self._inside.tiredness.shown(now),
+            self._inside.day(now, tone),
             self._inside.on_mind(),
             self._inside.feelings.shown(0),
             self._inside.outcomes.shown(0),

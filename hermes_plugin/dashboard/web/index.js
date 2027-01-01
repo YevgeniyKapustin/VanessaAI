@@ -367,7 +367,7 @@
       h(Steps, { steps: g.steps, hideLast: true }));
   }
   const REASON = {
-    look_failed: "her model did not answer",
+    look_failed: "her model did not answer", unnoticed: "did not catch her eye",
     hers: "her own call", owner_only: "owner's private chat", addressing: "spoken to", classifier_no: "did not want to",
     prefilter_side_talk: "not talking to her", bot_depth: "bot: chain too long", bot_cooldown: "bot: pause", bot_hourly: "bot: enough for the hour",
   };

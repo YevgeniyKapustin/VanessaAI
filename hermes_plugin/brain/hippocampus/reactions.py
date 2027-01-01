@@ -12,6 +12,10 @@ from .rows import insert
 HERS = 0
 # People who count: a feeling has no more strength than this.
 _MOST = 5
+# Of the reactions Telegram allows, those that say no or sorrow; the rest are warm.
+_SAYS_NO = frozenset(
+    ["👎", "😢", "😭", "💔", "😡", "🤬", "🤮", "💩", "🖕", "😱", "😨", "🥱", "🤡", "🤨"]
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +32,13 @@ class Answer:
     @property
     def strength(self) -> int:
         return min(_MOST, len(self.who))
+
+    @property
+    def sign(self) -> int:
+        """1 or -1 by what the most of them say, 0 when they are even."""
+        no = sum(emoji.replace("\ufe0f", "") in _SAYS_NO for _, emoji in self.who)
+        yes = len(self.who) - no
+        return (yes > no) - (no > yes)
 
     def level(self, now: float) -> float:
         return level(self.strength, now - self.at)

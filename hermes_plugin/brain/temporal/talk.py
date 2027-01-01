@@ -8,11 +8,13 @@ from datetime import tzinfo
 from ...config.settings import settings
 from ...core.messages import ContextMessage
 from ...db import Database
+from ..brainstem.tone import RESTED, Tone
 from ..hippocampus.journal import Journal
 from .lines import line
 
-# After a long time away she reads the end of the talk, not all of it.
-_MOST = 100
+# After a long time away she reads the end of the talk, not all of it: this much
+# rested, and hardly awake.
+_MOST = (100, 30)
 # Hermes cuts the middle out of a block that is too long, with no warning.
 _ROOM = 30_000
 
@@ -26,10 +28,13 @@ class Talk:
         """The last few messages, for a short look."""
         return self._last(chat_id, asked, settings.session_window_size)
 
-    def unread(self, chat_id: int, asked: Collection[int]) -> list[ContextMessage]:
+    def unread(
+        self, chat_id: int, asked: Collection[int], tone: Tone = RESTED
+    ) -> list[ContextMessage]:
         """The same and all she has not read; from now on it is read."""
-        count = max(settings.session_window_size, self._take(chat_id))
-        return self._last(chat_id, asked, min(count, _MOST))
+        most = tone.room(*_MOST)
+        count = min(self._take(chat_id), most)
+        return self._last(chat_id, asked, max(settings.session_window_size, count))
 
     def _last(
         self, chat_id: int, asked: Collection[int], count: int

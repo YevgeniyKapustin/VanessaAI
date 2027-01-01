@@ -11,10 +11,24 @@ _EDGES = " \t\r\n.*_`<>•—-"
 # Several may stand on one line: each ends where the next begins.
 _WORDS = ("FELT", "CAME OUT", "REMINDS", "THOUGHT", "PULLS")
 _LENGTH = 120
+# What may close a line after its last part.
+_TAIL = r"[\s)\]*.,;]*$"
 # A lone 1..5 at the very end, whatever stands before it: «, 4», «(4)», «4/5», «- 4».
 _STRENGTH = re.compile(
-    r"(?:^|(?<=[\s,;:(\[*—–-]))(?<!\d[,—–-])([1-5])(?:\s*/\s*5)?[\s)\]*.,;]*$"
+    r"(?:^|(?<=[\s,;:(\[*—–+−-]))(?<!\d[,—–-])([1-5])(?:\s*/\s*5)?" + _TAIL
 )
+# A sign written right before the number: «-4», «+3». «- 4» is only a dash.
+_MARK = re.compile(r"(?:^|(?<=[\s,;:(\[*]))[+−-]$")
+# Only set off from the feeling by punctuation or the number: else it is a part of it.
+_PLEASANT = re.compile(
+    r"(?:^|(?<=[,;:(\[*—–|/\d])|(?<=\s-))[\s*]*"
+    r"(unpleasant|pleasant|good|bad|неприятно|приятно|хорошо|плохо)" + _TAIL,
+    re.IGNORECASE,
+)
+_UNPLEASANT = frozenset({"unpleasant", "bad", "неприятно", "плохо"})
+_BETTER = re.compile(r"\W*(better|лучше)\b", re.IGNORECASE)
+_WORSE = re.compile(r"\W*(worse|хуже)\b", re.IGNORECASE)
+_SEPARATORS = " \t,;:([*—–|/-"
 _UNSAID = 2
 
 
@@ -24,12 +38,40 @@ def value(text: str, length: int = _LENGTH) -> str:
     return "" if _NOTHING.fullmatch(plain) else plain[:length]
 
 
-def split_strength(said: str) -> tuple[str, int]:
-    """What was said without the number at its end, and how strongly: 1 to 5."""
-    found = _STRENGTH.search(said)
+def split_felt(said: str) -> tuple[str, int, int]:
+    """What was said without its number and its «good or bad», how strongly it was,
+    1 to 5, and how pleasant: 1, -1 or 0. The two may stand in either order."""
+    rest, strength, sign, word = said, 0, 0, ""
+    for _ in range(2):
+        rest, strength, sign = _number(rest.rstrip(), strength, sign)
+        rest, sign, word = _word(rest, sign, word)
+    what = rest.rstrip(_SEPARATORS)
+    # «good, 3»: the word is all she felt.
+    return value(what) if what else word, strength or _UNSAID, sign
+
+
+def _number(rest: str, strength: int, sign: int) -> tuple[str, int, int]:
+    found = None if strength else _STRENGTH.search(rest)
     if found is None:
-        return said, _UNSAID
-    return value(said[: found.start()].rstrip(" ,;:([*—–-")), int(found[1])
+        return rest, strength, sign
+    before = rest[: found.start()]
+    mark = _MARK.search(before)
+    if mark is None:
+        return before, int(found[1]), sign
+    return before[:-1], int(found[1]), sign or (1 if mark[0] == "+" else -1)
+
+
+def _word(rest: str, sign: int, word: str) -> tuple[str, int, str]:
+    found = None if word else _PLEASANT.search(rest.rstrip(_SEPARATORS))
+    if found is None:
+        return rest, sign, word
+    word = found[1]
+    return rest[: found.start()], -1 if word.lower() in _UNPLEASANT else 1, word
+
+
+def leading_sign(what: str) -> int:
+    """How it came out by the word the line begins with: better or worse."""
+    return bool(_BETTER.match(what)) - bool(_WORSE.match(what))
 
 
 def take_line(answer: str, word: str, length: int = _LENGTH) -> tuple[str, str]:

@@ -13,6 +13,7 @@ from ...brain.cerebellum.audit import seed_audit
 from ...brain.hypothalamus.waiting import Waiting
 from ...brain.motor_cortex.tools import Tools
 from ...brain.prefrontal.onward import Onward
+from ...brain.thalamus.attention import Attention
 from ...brain.thalamus.gate import Gate
 from ...brain.thalamus.turns import Turns
 from ...config.settings import settings
@@ -51,7 +52,8 @@ def register_telegram(
     inside, alarm = shared.inside, Alarm(shared.outbox.post, _owner())
     look = Look(ctx.llm, shared.context, inside, alarm)
     stir = Stir(ctx.llm, shared.context, inside)
-    gate = Gate(shared.journal, shared.archive, look, stir)
+    attention = Attention(shared.db, inside.tiredness)
+    gate = Gate(shared.journal, shared.archive, look, stir, attention)
     tools = Tools(shared, turns)
     tools.register(ctx, PLACES)
     her = Vanessa(shared, turns, gate)

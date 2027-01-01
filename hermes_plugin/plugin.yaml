@@ -3,7 +3,7 @@ name: vanessa
 version: "5.0"
 description: >
   Vanessa: a person with a memory and a character of her own. In
-  Telegram she reads every message of a group and decides herself when to speak;
+  Telegram she follows a group as a person does and decides herself when to speak;
   in an app she answers through the Hermes API, no bot needed.
 author: Evgeniy Kapustin
 kind: standalone

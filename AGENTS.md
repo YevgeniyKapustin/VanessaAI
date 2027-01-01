@@ -1,7 +1,7 @@
 # VanessaAI
 
-Vanessa is a plugin for Hermes Agent. In a Telegram group she reads
-every message and decides herself when to speak; in an app that talks to
+Vanessa is a plugin for Hermes Agent. In a Telegram group she follows
+the talk as a person does and decides herself when to speak; in an app that talks to
 Hermes over its API she answers one to one. All code is in `hermes_plugin/`. Overview and install:
 `README.md`. Python style: `.agents/rules/python-clean-code.mdc`.
 Layout: `.agents/rules/package-layout.mdc`.
@@ -64,7 +64,10 @@ your own on top of it without the owner's agreement.
 - No code decides for her whether to answer: the gate records messages
   and keeps the owner-only private chat and a fuse against two bots
   answering each other forever (`thalamus/`,
-  `basal_ganglia/`). Every group message, a tag
+  `basal_ganglia/`). Attention is limited, as in a person (owner's decision,
+  2027-01-01, `thalamus/attention.py`): a group message gets her look only if it
+  catches her, a call always does, and what she missed stays unread and comes to
+  her mind later. A message that catches her, a tag
   or a reply to her too, first gets her quick look (`basal_ganglia/look.py`,
   her model with no tools: speak, react or pass, with a word of her own
   before the work if she likes), because in a full
@@ -78,6 +81,10 @@ your own on top of it without the owner's agreement.
   decision, 2026-12-24): it does not know what the work has come to, and every third
   line of it was made up; more facts in it made that worse. `work.noted` marks the
   message instead, and the running turn answers it with `vanessa_meanwhile`.
+- How awake she is and in what mood is one state, `brainstem/tone.py`, as the
+  brainstem sets the gain of the whole cortex: it changes how much reaches her and
+  what comes to her mind, and decides nothing. `cortex/inside.py` makes it, the
+  mood from `amygdala/mood.py`; everything else gets it as a value.
 - A turn has two steps, as in a person (owner's decision, 2027-01-01). First
   what comes by itself: the quick look in a group, `amygdala/stir.py` in private, one
   short call with no tools. Then her turn, and its answer is the work of the
@@ -100,7 +107,8 @@ your own on top of it without the owner's agreement.
   one per chat, MEAN TO and WAITING FOR), `prefrontal/mind.py` holds them while she
   thinks. An answer, or a message she sends by herself (`prefrontal/mind_notes.py`),
   changes only what it names: a new line adds, `#12` in front changes that item, only
-  DONE removes. The same thing in other words is the item she has. Unused, an item fades.
+  DONE removes. The same thing in other words is the item she has. Unused, an item fades,
+  and to be shown it is no use.
   One may have its WHEN: at that moment a thought comes with it, once, and what she
   does about it is hers. Chat 0 holds what she means to do for herself. Any talk also
   shows two of what she means to do in other chats,

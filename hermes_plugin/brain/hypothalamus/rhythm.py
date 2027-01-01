@@ -8,11 +8,12 @@ time passed, so a restart or a machine that was off breaks nothing.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import astuple, dataclass, replace
 from datetime import datetime, timedelta, tzinfo
 
 from ...db import Database
+from ..hippocampus import trace_store
 from .entrain import USUAL_PEAK, moved
 
 # Time constants of the pressure awake and asleep, in seconds, as measured in people.
@@ -26,6 +27,10 @@ _INERTIA = 1800
 _STEP = 300
 # With no beat this long nobody saw her: she fell asleep by herself when sleepy.
 _UNWATCHED = 3600
+# After her last word at night she is up for so long.
+_UP = 900
+# A live feeling of level 5 moves sleepiness this far; under level 3 none does.
+_KEEPS_UP, _FULL, _STRONG = 0.06, 5, 3
 
 # ``awake_for`` seconds: how much faster today's load makes the pressure rise.
 Load = Callable[[float], float]
@@ -73,7 +78,13 @@ class Rhythm:
         return state
 
     def sleepy(self, state: State) -> bool:
-        return state.pressure > _SLEEPY + self._clock(state)
+        over = state.pressure - _SLEEPY - self._clock(state)
+        return over > 0 and over > self._kept_up(state.at)
+
+    def up(self, state: State, now: float) -> bool:
+        """Woken in her sleep and not yet back to it: she has just said something."""
+        since = max(state.asleep, now - _UP)
+        return bool(state.asleep and self._words(since, now))
 
     def alertness(self, state: State, now: float) -> float:
         """From 0, can hardly keep her eyes open, to 1, rested."""
@@ -99,21 +110,42 @@ class Rhythm:
         state.asleep = min(state.asleep, now)
         unwatched = now - state.at > _UNWATCHED
         load = 1.0 if unwatched else self._load(now - state.woke)
+        woken = state.asleep or unwatched
+        words = self._words(state.at - _UP, now) if woken else ()
         while state.at < now:
-            self._pass(state, min(_STEP, now - state.at), load)
+            self._pass(state, min(_STEP, now - state.at), load, words)
             if unwatched and not state.asleep and self.sleepy(state):
                 self._sleep(state)
         return state
 
-    def _pass(self, state: State, seconds: float, load: float) -> None:
+    def _pass(
+        self, state: State, seconds: float, load: float, words: Sequence[float]
+    ) -> None:
+        """``words``: when she spoke. Asleep, that time counts as one awake."""
         state.at += seconds
-        if not state.asleep:
+        since = max(state.asleep, state.at - _UP)
+        if not state.asleep or any(since < word <= state.at for word in words):
             rest = (1 - state.pressure) * math.exp(-seconds * load / _RISE)
             state.pressure = 1 - rest
             return
         state.pressure *= math.exp(-seconds / _FALL)
         if state.pressure < _RESTED + self._clock(state):
             state.asleep, state.woke = 0.0, state.at
+
+    def _words(self, since: float, until: float) -> list[float]:
+        rows = self._db.rows(
+            "SELECT created_at FROM messages WHERE role = 'assistant' "
+            "AND created_at > ? AND created_at <= ?",
+            since,
+            until,
+        )
+        return [at for (at,) in rows]
+
+    def _kept_up(self, now: float) -> float:
+        """A strong feeling keeps a person up."""
+        live = trace_store.alive(self._db, now)
+        most = max((one.level(now) for one in live if one.at <= now), default=0.0)
+        return _KEEPS_UP * most / _FULL if most >= _STRONG else 0.0
 
     def _sleep(self, state: State) -> None:
         """Once a sleep the people around her set her clock."""

@@ -34,8 +34,6 @@ class Keeping:
         self._doing(thought.doing)
         ahead = tuple(self._line("mean", line) for line in thought.ahead)
         waiting = tuple(self._line("wait", line) for line in thought.waiting)
-        for held in self._memory.before_eyes(self._chat, self._now):
-            self._memory.seen(held.number, self._now)
         return replace(thought, ahead=ahead, waiting=waiting, done=done)
 
     def _done(self, thought: Thought) -> tuple[int, ...]:

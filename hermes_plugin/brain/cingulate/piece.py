@@ -11,3 +11,5 @@ class Piece:
     text: str
     # Of an intention whose moment has come.
     number: int = 0
+    # Of messages she has not read there.
+    chat: int = 0

@@ -82,7 +82,7 @@ All of it is your own head, nobody sees it. What stands in `<in_your_mind>` stay
 by itself till its number is under DONE. So MEAN TO and WAITING FOR are only for what is
 new, each thing on a line of its own, `nothing` where there is nothing. Something has
 changed: write its line anew with its number, `#12 MEAN TO: ...`. What came to you by
-itself stands in `<you_feel>` and `<it_came_out>`: show it or keep it to yourself.
+itself stands in `<you_feel>` and `<it_came_out>`: say it or keep it to yourself.
 
 SAY is the point, not the message: your voice finds the words for it. It has not seen
 your work, so all they should learn stands here: what you think, how you mean it, names,

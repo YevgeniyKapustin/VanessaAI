@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 
 from ...config.settings import settings
 from ...core.messages import ContextMessage
+from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
+from ..amygdala.mood import mood
+from ..brainstem.tone import Tone
 from ..cingulate.stream import Stream
 from ..hippocampus.days import Days
 from ..hippocampus.reminded import Reminded
@@ -24,6 +28,7 @@ _IN_A_TALK, _BY_HERSELF = 2, 5
 
 @dataclass(frozen=True, slots=True)
 class Inside:
+    db: Database
     zone: tzinfo
     days: Days
     feelings: Feelings
@@ -34,8 +39,20 @@ class Inside:
     said: InitiativeLog
     reminded: Reminded
 
+    def tone(self) -> Tone:
+        """How awake she is and in what mood, right now."""
+        now = time.time()
+        alertness = self.tiredness.alertness(now)
+        return Tone(alertness, mood(self.db, now, alertness))
+
+    def day(self, now: float, tone: Tone) -> str:
+        return self.tiredness.shown(now, tone.mood)
+
     def anywhere(
-        self, messages: Sequence[Signal], log: Sequence[ContextMessage]
+        self,
+        messages: Sequence[Signal],
+        log: Sequence[ContextMessage],
+        tone: Tone,
     ) -> tuple[str, ...]:
         """With her in every talk, an app's too."""
         message = messages[-1]
@@ -43,7 +60,7 @@ class Inside:
         persons = {item.sender_id for item in messages}
         return (
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
-            self.tiredness.shown(now.timestamp()),
+            self.day(now.timestamp(), tone),
             self.on_mind(),
             self.feelings.shown(chat_id, persons),
             self.outcomes.shown(chat_id, persons, log),
@@ -62,14 +79,14 @@ class Inside:
         shown = settings.activity and settings.other_chats
         return self.stream.shown(_IN_A_TALK) if shown else ""
 
-    def here(self, chat_id: int) -> tuple[str, ...]:
+    def here(self, chat_id: int, tone: Tone) -> tuple[str, ...]:
         """Of this chat alone: what she had in mind and what she hoped for."""
-        return self.mind.shown(chat_id), self.said.hoped(chat_id, self.zone)
+        return self.mind.shown(chat_id, tone), self.said.hoped(chat_id, self.zone)
 
     def in_voice(self, chat_id: int) -> tuple[str, ...]:
         """How she is, for her words: it is heard in them."""
         now = datetime.now(self.zone).timestamp()
-        return self.tiredness.shown(now), self.feelings.shown(chat_id)
+        return self.day(now, self.tone()), self.feelings.shown(chat_id)
 
     def stir(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps what the first step on a message says came to her by itself.
@@ -91,12 +108,13 @@ class Inside:
 
     def alone(self, now: float) -> str:
         """For her turn by herself: how she is and what she has in mind to do."""
+        tone = self.tone()
         blocks = (
-            self.tiredness.shown(now),
+            self.day(now, tone),
             self.on_mind(),
             self.feelings.shown(0),
             self.outcomes.shown(0),
-            self.mind.shown(0),
+            self.mind.shown(0, tone),
             self.mind.take(now),
             self.stream.shown(_BY_HERSELF),
         )

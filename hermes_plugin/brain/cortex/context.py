@@ -12,6 +12,7 @@ from ...config.owners import is_owner
 from ...config.settings import settings
 from ...core.messages import ContextMessage
 from ...spinal_cord.signal import Signal, addressed, answers_other
+from ..brainstem.tone import Tone
 from ..hippocampus.journal import Journal
 from ..hippocampus.recall import Recall
 from ..occipital.photos import Album
@@ -47,22 +48,24 @@ class TurnContext:
     def build(self, messages: Sequence[Signal], *, follow_up: bool = False) -> str:
         """``follow_up``: background work for this message has just ended."""
         asked = {item.message_id for item in messages}
-        log = self._talk.unread(messages[-1].chat_id, asked)
+        tone = self._inside.tone()
+        log = self._talk.unread(messages[-1].chat_id, asked, tone)
         hers = self._inside.reminded.of(messages)
         notes = (FOLLOW_UP if follow_up else "", SHAPE)
-        return self._block(messages, log, hers, *notes, turn=True)
+        return self._block(messages, log, hers, *notes, tone=tone, turn=True)
 
     def glance(self, message: Signal) -> str:
         """For a short look at one message: what she has not read stays unread."""
         log = self._talk.recent(message.chat_id, {message.message_id})
-        return self._block([message], log, "")
+        return self._block([message], log, "", tone=self._inside.tone())
 
     def beside(self, message: Signal) -> str:
         """For a chat whose talk Hermes keeps itself: all but that talk."""
+        tone = self._inside.tone()
         parts = (
-            *self._mind([message], [], "", turn=True),
+            *self._mind([message], [], "", tone, turn=True),
             besides(message.chat_id, self._zone),
-            self._elsewhere(message),
+            self._elsewhere(message, tone),
         )
         return "\n".join(filter(None, parts))
 
@@ -71,16 +74,17 @@ class TurnContext:
         messages: Sequence[Signal],
         log: list[ContextMessage],
         hers: str,
+        tone: Tone,
         *,
         turn: bool,
     ) -> tuple[str, ...]:
         """What she brings herself, and what the messages bring back to her."""
         return (
-            *self._inside.anywhere(messages, log),
-            *self._recall.blocks(messages, log, hers, turn=turn),
+            *self._inside.anywhere(messages, log, tone),
+            *self._recall.blocks(messages, log, hers, tone, turn=turn),
         )
 
-    def _elsewhere(self, message: Signal) -> str:
+    def _elsewhere(self, message: Signal, tone: Tone) -> str:
         if not settings.other_chats:
             return ""
         return elsewhere(
@@ -89,6 +93,7 @@ class TurnContext:
             message.chat_id,
             message.sender_id,
             self._zone,
+            tone,
         )
 
     def _block(
@@ -97,18 +102,19 @@ class TurnContext:
         log: list[ContextMessage],
         hers: str,
         *notes: str,
+        tone: Tone,
         turn: bool = False,
     ) -> str:
         message = messages[-1]
         kind = "private" if message.private else "group"
         parts = [
-            *self._mind(messages, log, hers, turn=turn),
+            *self._mind(messages, log, hers, tone, turn=turn),
             self._groups(message),
             besides(message.chat_id, self._zone),
-            *self._inside.here(message.chat_id),
+            *self._inside.here(message.chat_id, tone),
             f'<chat_log type="{kind}">\n{shown(log, self._zone)}\n</chat_log>',
             self._photos(message),
-            self._elsewhere(message),
+            self._elsewhere(message, tone),
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",

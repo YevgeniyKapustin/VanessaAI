@@ -71,6 +71,11 @@ your own on top of it without the owner's agreement.
 - A private chat has no quick look, so nothing of hers is seen there before the end
   of her work. Rules in the prompt did not make her write earlier; the end of every
   request does, it says who waits and for how long (`hypothalamus/waiting.py`).
+- A region does for her what it does in a person, and the map says it once for both
+  (owner's decision, 2027-01-01): a difference is closed in the code, not described.
+- Feelings come by themselves: the quick look and the look back end with a `FELT` line,
+  `amygdala/feelings.py` keeps it for some hours. `take_out` must run before anything
+  else reads such an answer, or the line goes to the chat.
 - A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

@@ -18,18 +18,17 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 | `thalamus/` | What goes on to her and what stops | `gate.py`, `call.py`, `turns.py` |
 | `basal_ganglia/` | Speak, react or pass | `look.py`, `bot_peer_budget.py` |
 | `prefrontal/` | Who she is, what she means to do, whose word she waits for, finishing work | `identity.py`, `plans.py`, `awaited.py`, `onward.py` |
-| `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py` |
+| `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py`, `inside.py` |
 | `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
 | `occipital/` | Pictures and stickers she sees | `photos.py`, `heard.py` |
 | `hippocampus/` | Journal, diary, past answers, the night's sorting | `journal.py`, `diary.py`, `sleep_tools.py` |
-| `hypothalamus/` | Time of day, sleep, when free time begins | `night.py`, `clock.py`, `waiting.py` |
+| `hypothalamus/` | Time of day, sleep, tiredness, when free time begins | `night.py`, `clock.py`, `tiredness.py` |
 | `cingulate/` | What she does unasked | `free_time/`, `initiative/` |
-| `accumbens/` | What came of what she said on her own | `log.py` |
+| `accumbens/` | What she expected of her own words and what came | `log.py` |
+| `amygdala/` | What stirs in her by itself and fades | `feelings.py` |
 | `motor_cortex/` | Tools, reactions, stickers, the work VPN | `tools.py`, `gestures.py`, `vpn/` |
 | `broca/` | The answer as the chat gets it | `reply.py`, `delivery.py`, `chips/` |
 | `cerebellum/` | Getting better: review of skills, self-audit | `review.py`, `audit.py` |
-
-No region for feelings yet: `amygdala/` comes with its first code.
 
 Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`
 (composition root), `db.py`, `config/`, `core/` (shared DTOs, chat session),
@@ -37,7 +36,8 @@ Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`
 `dashboard/`, `miniapp/`.
 
 A prompt (`.md`) lies beside the module that reads it. A region's `__init__.py`
-holds only its docstring: import from the module itself.
+holds only its docstring: import from the module itself. `from ..prefrontal import
+identity` gives the module, not the function in it, and nothing but a run shows it.
 
 Small capabilities stay flat. Add a submodule only for a distinct job.
 

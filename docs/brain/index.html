@@ -32,7 +32,6 @@ button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(-
 #card h3{font-size:15px;font-weight:500;color:var(--dim);margin:16px 0 2px}
 ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
 code{font:14px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-.state{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:6px;background:#3a2a32;font-size:15px}.state.none{background:#f6eef1;color:#8f2450;font-weight:600}.state.part{background:#8f2450}
 .chips{display:none;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none;padding:8px 12px}.nogl .chips{display:flex}.nogl #fail{display:grid}
 small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{color:inherit}
 .map{margin-block:16px 0;border-top:2px solid var(--ink)}
@@ -70,39 +69,38 @@ small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{colo
 <script>
 {
 const R={
-prefrontal:{n:'Префронтальная кора',d:'prefrontal',h:'Планы, самоконтроль, доведение дел до конца, представление о себе.',v:'Держит в голове, кто она, чем занята, что задумала и чьего ответа ждёт. Просьбу взвешивает, а не исполняет как приказ. После ответа проверяет, не бросила ли дело на полпути.',f:'api.md awaited.py character.py chat.md doing.py identity.py onward.md onward.py persona.md plans.py schedule/ work.py'},
-cortex:{n:'Ассоциативная кора',d:'cortex',h:'Сводит вместе ощущения, память и знания. Здесь идёт мышление.',v:'Сама языковая модель. В коде лежит только то, что ей подают на вход: обстановка этого хода и её вызовы.',f:'context.py llm.py notes.py'},
-motor:{n:'Моторная кора',d:'motor_cortex',h:'Произвольные движения.',v:'Действия: инструменты, реакции, стикеры, рабочий VPN.',f:'gestures.py stickers.py tool_call.py tool_schemas.py tools.py vpn/'},
-broca:{n:'Зона Брока',d:'broca',h:'Превращает мысль в связную речь.',v:'Делит ответ на сообщения, чистит текст, прикладывает файлы и кнопки с продолжением.',f:'chips/ delivery.py files.py reply.py text_format.py visible.py'},
-temporal:{n:'Височная доля',d:'temporal',h:'Понимание речи, узнавание людей, знания о мире.',v:'Читает разговор с её прошлого хода и соседние чаты, узнаёт людей и помнит, что о них известно.',f:'elsewhere.py lines.py people/ talk.py'},
-occipital:{n:'Затылочная кора',d:'occipital',h:'Зрение.',v:'Видит картинки и стикеры, описывает их словами и хранит в альбоме.',f:'heard.py photos.py seen.py'},
-cingulate:{n:'Поясная кора',d:'cingulate',h:'Внутренняя инициатива и блуждание мыслей в покое. При её тяжёлом повреждении человек может перестать говорить и действовать сам.',v:'Свободное время и желание заговорить первой.',f:'free_time/ initiative/'},
-basal:{n:'Базальные ядра',d:'basal_ganglia',h:'Выбирают, какое действие запустить, а какие придержать.',v:'Быстрый взгляд на сообщение: ответить, поставить реакцию или пройти мимо. Здесь же предохранитель от бесконечных споров с ботами.',f:'bot_peer_budget.py look.md look.py typing_hold.py'},
-thalamus:{n:'Таламус',d:'thalamus',h:'Через него к коре идут почти все сигналы органов чувств.',v:'Принимает каждое сообщение и решает, пойдёт ли оно дальше.',f:'call.py gate.py gate_parts.py turns.py'},
-hypothalamus:{n:'Гипоталамус',d:'hypothalamus',s:'part',h:'Сон, голод, температура, суточный ритм.',v:'Знает время суток, ложится спать, чувствует, что её ждут.',m:'Усталости и других внутренних потребностей нет.',f:'clock.py free_time.md night.py sleep.md waiting.py zone.py'},
-reward:{n:'Прилежащее ядро',d:'accumbens',s:'part',h:'Вознаграждение: было лучше или хуже, чем ожидалось.',v:'Видит, ответил ли кто-нибудь на то, что она написала первой.',m:'Чего она ждала, нигде не записано, поэтому удивиться или разочароваться ей не от чего.',f:'log.py'},
-amygdala:{n:'Миндалина',d:'amygdala',s:'none',h:'Мгновенная эмоциональная оценка: важно, опасно, приятно.',v:'Отдельного кода нет. Настроение живёт только словами в её дневнике.',m:'Нужна оценка, которая возникает сама и меняет решения.',f:''},
-hippocampus:{n:'Гиппокамп',d:'hippocampus',h:'Запоминает события и во сне переносит их в долгую память.',v:'Журнал чатов, дневник, её прошлые ответы и ночной разбор дня.',f:'answers.py diary.py journal.py memory_tools.py sleep_schemas.py sleep_tools.py'},
-cerebellum:{n:'Мозжечок',d:'cerebellum',s:'part',h:'Оттачивает навыки на ошибках.',v:'После долгого хода обновляет свои навыки, время от времени проверяет саму себя.',m:'Навыки хранятся текстом. Сама модель от опыта не меняется.',f:'audit.md audit.py review.py'},
-stem:{n:'Ствол мозга',d:'brainstem',h:'Дыхание, сердцебиение, бодрствование.',v:'Сердце, которое бьётся каждые 30 секунд, фоновые дела, запуск и сигнал тревоги, если модель не отвечает.',f:'alarm.py bootstrap.py heart.py jobs.py scope.py'},
-spinal:{n:'Спинной мозг',d:'spinal_cord',h:'Проводит сигналы между мозгом и телом.',v:'Связь с Telegram и приложением: сообщения приходят и уходят.',f:'api_chat/ app.py arrival.py attach.py inbound.py outbox.py platforms.py telegram_chat.py'}};
+prefrontal:{n:'Префронтальная кора',d:'prefrontal',h:'Держит в уме, кто я, чем занят, что задумано и чьего ответа ждать. Взвешивает просьбы и следит, чтобы дело не осталось на полпути.',f:'api.md awaited.py character.py chat.md doing.py ending.py identity.py onward.md onward.py persona.md plans.py schedule/ work.py'},
+cortex:{n:'Ассоциативная кора',d:'cortex',h:'Сводит вместе всё, что видно, слышно и помнится, и думает.',f:'context.py inside.py llm.py notes.py'},
+motor:{n:'Моторная кора',d:'motor_cortex',h:'Превращает решение в действие: взять инструмент, сделать жест.',f:'gestures.py stickers.py tool_call.py tool_schemas.py tools.py vpn/'},
+broca:{n:'Зона Брока',d:'broca',h:'Превращает мысль в связную речь и делит её на фразы.',f:'chips/ delivery.py files.py reply.py text_format.py visible.py'},
+temporal:{n:'Височная доля',d:'temporal',h:'Понимает разговор, узнаёт людей и помнит, что о них известно.',f:'elsewhere.py lines.py people/ talk.py'},
+occipital:{n:'Затылочная кора',d:'occipital',h:'Видит и понимает, что на картинке.',f:'heard.py photos.py seen.py'},
+cingulate:{n:'Поясная кора',d:'cingulate',h:'Побуждает к делу, когда никто не просил: занять себя, заговорить без повода.',f:'free_time/ initiative/'},
+basal:{n:'Базальные ядра',d:'basal_ganglia',h:'Выбирает, что сделать прямо сейчас, а что придержать: ответить, отозваться жестом или промолчать.',f:'bot_peer_budget.py look.md look.py typing_hold.py'},
+thalamus:{n:'Таламус',d:'thalamus',h:'Встречает каждый сигнал извне и решает, пропустить ли его дальше.',f:'call.py gate.py gate_parts.py turns.py'},
+hypothalamus:{n:'Гипоталамус',d:'hypothalamus',h:'Следит за временем суток, сном и усталостью, чувствует, сколько прошло времени.',f:'clock.py free_time.md night.py sleep.md tiredness.py waiting.py zone.py'},
+reward:{n:'Прилежащее ядро',d:'accumbens',h:'Сравнивает, чего ждали, с тем, что вышло: лучше или хуже.',f:'log.py'},
+amygdala:{n:'Миндалина',d:'amygdala',h:'Отзывается чувством само, без решения. Чувство окрашивает следующие слова и дела и постепенно проходит.',f:'feelings.py'},
+hippocampus:{n:'Гиппокамп',d:'hippocampus',h:'Запоминает события дня, а ночью переносит важное в долгую память.',f:'answers.py diary.py journal.py memory_tools.py sleep_schemas.py sleep_tools.py'},
+cerebellum:{n:'Мозжечок',d:'cerebellum',h:'Оттачивает навыки на ошибках.',f:'audit.md audit.py review.py'},
+stem:{n:'Ствол мозга',d:'brainstem',h:'Ритм, который не останавливается: сердцебиение, пробуждение, тревога, если что-то отказало.',f:'alarm.py bootstrap.py heart.py jobs.py scope.py'},
+spinal:{n:'Спинной мозг',d:'spinal_cord',h:'Проводит сигналы туда и обратно: что пришло извне и что уходит в ответ.',f:'api_chat/ app.py arrival.py attach.py inbound.py outbox.py platforms.py telegram_chat.py'}};
 const BODY=[['Сборка плагина','__init__.py shared.py'],['Хранилище','db.py'],['Настройки','config/'],['Права доступа','access/'],['Общие типы','core/'],['Экраны владельца','dashboard/ miniapp/']];
 const RUNS=[
-['Сообщение в группе',[['spinal','Сообщение приходит из Telegram.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['broca','Готовый ответ делится на сообщения и уходит в чат.'],['prefrontal','Оглядывается: осталось ли дело, ждёт ли она чьего-то ответа? Дело продолжает сама, а чего ждёт, запоминает.']]],
-['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила.'],['cingulate','Никто её не звал: это её собственное время.'],['prefrontal','Достаёт то, что собиралась сделать, и вспоминает, кто ей ещё не ответил.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['spinal','Если что-то написала, сообщение уходит в чат.'],['reward','Через два часа видно, ответил ли кто-нибудь.']]],
-['Ночь',[['hypothalamus','День сменился, в чатах стало тихо: пора спать.'],['hippocampus','Перечитывает прошедший день.'],['temporal','Если впечатление о ком-то изменилось, переписывает его портрет.'],['cerebellum','Может пересмотреть свои навыки: что устарело, чего не хватает.'],['hippocampus','Записывает день в дневник, своими словами.'],['prefrontal','Задумывает, чем займётся завтра.']]]];
+['Сообщение в группе',[['spinal','Сообщение приходит из Telegram.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['amygdala','Вместе с решением приходит чувство: тепло, обида, скука. Оно окрасит следующие.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['broca','Готовый ответ делится на сообщения и уходит в чат.'],['prefrontal','Оглядывается: осталось ли дело, ждёт ли она чьего-то ответа? Дело продолжает сама, а чего ждёт, запоминает.']]],
+['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила.'],['cingulate','Никто её не звал: это её собственное время.'],['prefrontal','Достаёт то, что собиралась сделать, и вспоминает, кто ей ещё не ответил.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['spinal','Если что-то написала, сообщение уходит в чат.'],['reward','Потом сравнивает, чего ждала, с тем, что вышло.']]],
+['Ночь',[['hypothalamus','День сменился, в чатах стало тихо: пора спать.'],['hippocampus','Перечитывает прошедший день.'],['amygdala','Вспоминает, что в нём задело.'],['temporal','Если впечатление о ком-то изменилось, переписывает его портрет.'],['cerebellum','Может пересмотреть свои навыки: что устарело, чего не хватает.'],['hippocampus','Записывает день в дневник, своими словами.'],['prefrontal','Задумывает, чем займётся завтра.']]]];
 const $=i=>document.getElementById(i),ids=Object.keys(R);
 const DEEP='cingulate basal thalamus hypothalamus reward amygdala hippocampus'.split(' ');
 const OUTER='prefrontal motor cortex broca temporal occipital cerebellum stem spinal'.split(' ');
-const COLOR={prefrontal:0xd98a92,motor:0xb9586f,cortex:0xe3a79c,broca:0xf0b9a0,temporal:0xb083a8,occipital:0x8f4a70,other:0xcdaaa2,cingulate:0xb04a6c,cerebellum:0xa9745f,stem:0xd9b3a4,spinal:0xd9b3a4,basal:0xc2477a,thalamus:0xe0a04e,hypothalamus:0xe9757a,reward:0xf2c572,amygdala:0xf4ecee,hippocampus:0x9a78d0};
-const SAY={part:'Работает частично',none:'Пусто',ok:'Работает'};
+const COLOR={prefrontal:0xd98a92,motor:0xb9586f,cortex:0xe3a79c,broca:0xf0b9a0,temporal:0xb083a8,occipital:0x8f4a70,other:0xcdaaa2,cingulate:0xb04a6c,cerebellum:0xa9745f,stem:0xd9b3a4,spinal:0xd9b3a4,basal:0xc2477a,thalamus:0xe0a04e,hypothalamus:0xe9757a,reward:0xf2c572,amygdala:0xf0603c,hippocampus:0x9a78d0};
 const files=f=>f.split(' ').filter(Boolean).map(x=>`<li><code>${x.replace('*','')}</code>${x.endsWith('*')?' остальное':''}</li>`).join('');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let run=-1,step=0,sel='prefrontal',inner=false,view=null;
 
 function card(){
-  const r=R[sel],s=r.s||'ok';
-  $('card').innerHTML=`<h2>${r.n}</h2><code>${r.d}/</code><br><span class="state ${s}">${SAY[s]}</span><h3>У человека</h3><p>${r.h}</p><h3>У Ванессы</h3><p>${r.v}</p>${r.m?`<h3>Чего не хватает</h3><p>${r.m}</p>`:''}${r.f?`<h3>Файлы</h3><ul>${files(r.f)}</ul>`:''}`;
+  const r=R[sel];
+  $('card').innerHTML=`<h2>${r.n}</h2><code>${r.d}/</code><p style="margin-top:12px">${r.h}</p><h3>Файлы</h3><ul>${files(r.f)}</ul>`;
 }
 function update(){
   card();

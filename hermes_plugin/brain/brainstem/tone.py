@@ -15,7 +15,7 @@ _TINT = 0.5
 
 @dataclass(frozen=True, slots=True)
 class Tone:
-    # 0: can hardly keep her eyes open, 1: rested.
+    # 0: about to fall asleep, 1: rested.
     alertness: float = 1.0
     # -1: very low, 1: very good.
     mood: float = 0.0

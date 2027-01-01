@@ -83,7 +83,7 @@ class TurnContext:
     ) -> tuple[str, ...]:
         """What she brings herself, and what the messages bring back to her."""
         return (
-            *self._inside.anywhere(messages, log, tone),
+            *self._inside.anywhere(messages, log, tone, turn=turn),
             *self._recall.blocks(messages, log, hers, tone, turn=turn),
         )
 

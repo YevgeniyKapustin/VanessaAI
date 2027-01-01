@@ -103,7 +103,7 @@ class Rhythm:
         return state.at
 
     def alertness(self, state: State, now: float) -> float:
-        """From 0, can hardly keep her eyes open, to 1, rested."""
+        """From 0, about to fall asleep, to 1, rested."""
         value = (_SLEEPY + self._clock(state) - state.pressure) / (_SLEEPY - _RESTED)
         # The clock holds a person up all evening and lets go just before sleep.
         value = math.sqrt(min(1.0, max(0.0, value)))

@@ -1,6 +1,8 @@
-"""How awake she is, and how long she has been up and how much she has done.
+"""How awake she is, and how much she has done today.
 
-Only the plain facts, against what is usual for her: what she makes of them is hers.
+She gets it as a person does, as a feeling and not as news: a word, and nothing at all
+while she is well. Told with its hours it came back as the answer itself, and she and
+another bot both told everybody that they had just woken (seen live, 2027-01-02).
 """
 
 from __future__ import annotations
@@ -24,10 +26,10 @@ _DAYS = 7
 _WAKING = 16 * 3600
 # A lazy day and a busy one move the pressure this far, or the clock runs away.
 _LAZY, _BUSY = 0.85, 1.2
-# The alertness above which each word is true.
-_WORDS = ((0.75, "rested"), (0.5, "fine"), (0.2, "tired: long talk is hard"))
-_SPENT = "so tired you can hardly keep your eyes open: every word is an effort"
-_HALF_ASLEEP = "still half asleep"
+# The alertness above which each word is true; rested is not felt.
+_WORDS = ((0.5, ""), (0.2, "tired"))
+_SPENT = "so tired that every word is an effort"
+_HALF_ASLEEP, _SLEEPY = "half asleep", "sleepy"
 
 
 class Tiredness:
@@ -47,9 +49,16 @@ class Tiredness:
         return value / 2 if halved else value
 
     def shown(self, now: float, mood: float = 0.0) -> str:
+        """Empty when there is nothing to feel."""
+        felt = (self._how(self.rhythm.state(now), now), _mood_word(mood))
+        words = ", ".join(filter(None, felt))
+        return f"<how_you_are>{words}</how_you_are>" if words else ""
+
+    def hours(self, now: float) -> str:
+        """When she woke or fell asleep: she knows it when somebody asks."""
         state = self.rhythm.state(now)
-        line = self._night(state, now) if state.asleep else self._day(state, now)
-        return f"<how_you_are>{line}{_mood_line(mood)}</how_you_are>"
+        at = datetime.fromtimestamp(state.asleep or state.woke, self._zone)
+        return f'you_{"fell_asleep" if state.asleep else "woke"}="{at:%H:%M}"'
 
     def worked(self) -> None:
         """A tool call of hers: work tires as talk does."""
@@ -57,18 +66,6 @@ class Tiredness:
             "INSERT INTO marks VALUES (?, 1) "
             "ON CONFLICT (name) DO UPDATE SET value = value + 1",
             _CALLS,
-        )
-
-    def _day(self, state: State, now: float) -> str:
-        return f"{self._awake(state.woke, now)} You are {self._how(state, now)}."
-
-    def _night(self, state: State, now: float) -> str:
-        since = f"{datetime.fromtimestamp(state.asleep, self._zone):%H:%M}"
-        if self.rhythm.up(state, now):
-            return f"You fell asleep at {since} and are up in the middle of the night."
-        return (
-            f"You fell asleep at {since} and have just been woken. "
-            f"You are {_HALF_ASLEEP}."
         )
 
     def rest(self, now: float) -> None:
@@ -82,15 +79,9 @@ class Tiredness:
         self._db.set_mark(_SLEPT, int(now))
         self._db.set_mark(_CALLS, 0)
 
-    def _awake(self, woke: float, now: float) -> str:
-        line = f"You woke {max(0, int((now - woke) // 3600))} h ago"
-        if self.slept_at() is None:
-            return f"{line}."
-        line = f"{line} and wrote or did {self._written()} things since."
-        usual = self._db.mark(_USUAL)
-        return f"{line} On a usual day it is about {usual}." if usual else line
-
     def _how(self, state: State, now: float) -> str:
+        if state.asleep:
+            return _SLEEPY if self.rhythm.up(state, now) else _HALF_ASLEEP
         if self.rhythm.just_woke(state, now):
             return _HALF_ASLEEP
         alertness = self.rhythm.alertness(state, now)
@@ -115,8 +106,8 @@ class Tiredness:
         return int(rows[0][0]) + (self._db.mark(_CALLS) or 0) // _CALLS_IN_ONE
 
 
-def _mood_line(mood: float) -> str:
+def _mood_word(mood: float) -> str:
     if abs(mood) < _MOODY:
         return ""
     very = "very " if abs(mood) >= _VERY else ""
-    return f" Your mood is {very}{'good' if mood > 0 else 'low'}."
+    return f"in a {very}{'good' if mood > 0 else 'low'} mood"

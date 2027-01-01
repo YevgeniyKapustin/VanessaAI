@@ -56,13 +56,16 @@ class Inside:
         messages: Sequence[Signal],
         log: Sequence[ContextMessage],
         tone: Tone,
+        *,
+        turn: bool,
     ) -> tuple[str, ...]:
-        """With her in every talk, an app's too."""
+        """With her in every talk, an app's too. Only a turn knows her hours."""
         message = messages[-1]
         now, chat_id = datetime.now(self.zone), message.chat_id
         persons = {item.sender_id for item in messages}
+        hours = f" {self.tiredness.hours(now.timestamp())}" if turn else ""
         return (
-            f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
+            f"<now{hours}>{now:%Y-%m-%d %H:%M, %A}</now>",
             self.day(now.timestamp(), tone),
             self.on_mind(),
             self.feelings.shown(chat_id, persons),

@@ -35,6 +35,7 @@ only the decision:
   you have something to do or look up first, that takes minutes;
 - `SAY <line>`: the same, and before the answer this line goes to the chat at
   once. Your old memories come only after it: whether you remember is not known yet.
+  `<how_you_are>` and `<you_feel>` are heard in how you say it, not told.
 
 Nobody sees what you add on lines of their own after it:
 - `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when the message stirs

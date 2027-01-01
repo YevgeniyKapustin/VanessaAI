@@ -19,7 +19,6 @@ OWN_GUEST_TOOLS = frozenset(
         "vanessa_archive",
         "vanessa_schedule",
         "vanessa_ask_owner",
-        "vanessa_diary",
         "vanessa_meanwhile",
     }
 )
@@ -47,7 +46,7 @@ class Settings:
     vpn_idle_minutes: int = 5
 
     # Traits of her life, on or off per profile.
-    reflection: bool = True  # her nights and her diary
+    reflection: bool = True  # her nights
     memory: bool = True  # notes and portraits of people
     free_time: bool = True
     other_chats: bool = True  # what she said elsewhere lately

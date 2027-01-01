@@ -9,7 +9,7 @@ job: her full agent turn, with every tool.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from ...db import Database
@@ -70,9 +70,14 @@ class Sleep:
         moment = datetime.now(UTC) + _SOON
         slept = self._tiredness.slept_at() or moment.timestamp() - _DAY
         parts = (*self._inside.of_day(slept), self._listing(since))
+        # The day that has just ended.
+        ended = date.fromisoformat(str(today)) - timedelta(days=1)
+        prompt = self._text.replace("{date}", str(ended)).replace(
+            "{day}", "\n".join(filter(None, parts))
+        )
         ensure_named_job(
             f"{_NAME}-{today}",
-            prompt=visible(self._text.replace("{day}", "\n".join(filter(None, parts)))),
+            prompt=visible(prompt),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",

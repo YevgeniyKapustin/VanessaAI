@@ -1,16 +1,16 @@
 (function () {
   "use strict";
-  // The mini app: the diary first, then what the bot is doing and what it
-  // remembers. Everything it shows is text the bot wrote, never markup.
+  // The mini app: what the bot is doing and what it remembers. Everything it
+  // shows is text the bot wrote, never markup.
   const tg = (window.Telegram && window.Telegram.WebApp) || {};
   const API = "/api/plugins/vanessa/app";
   const EVERY = 20000;
 
   const WORDS = {
     en: {
-      tabs: { diary: "Diary", now: "Now", memory: "Memory" }, today: "Today", yesterday: "Yesterday",
-      noDiary: "No pages in the diary yet.", loading: "Opening the diary…",
-      outside: "Open it from Telegram: the 📖 button in the private chat with the bot.",
+      tabs: { now: "Now", memory: "Memory" }, today: "Today", yesterday: "Yesterday",
+      loading: "Opening…",
+      outside: "Open it from Telegram: the 🧠 button in the private chat with the bot.",
       closed: "Only the bot's owner can read this. If that is you, close the page and open it again.",
       failed: "No connection to the server. What you see may be old.",
       chat: "Answers in the chat", free_time: "Free time", sleep: "Asleep, going over the day",
@@ -21,9 +21,9 @@
       min: "min", h: "h", d: "d",
     },
     ru: {
-      tabs: { diary: "Дневник", now: "Сейчас", memory: "Память" }, today: "Сегодня", yesterday: "Вчера",
-      noDiary: "В дневнике пока нет записей.", loading: "Открываю дневник…",
-      outside: "Открой из Telegram: кнопка 📖 в личке с ботом.",
+      tabs: { now: "Сейчас", memory: "Память" }, today: "Сегодня", yesterday: "Вчера",
+      loading: "Открываю…",
+      outside: "Открой из Telegram: кнопка 🧠 в личке с ботом.",
       closed: "Это может читать только владелец бота. Если это ты, закрой страницу и открой снова.",
       failed: "Нет связи с сервером. На экране могут быть старые данные.",
       chat: "Отвечает в чате", free_time: "Свободное время", sleep: "Спит и перебирает день",
@@ -43,7 +43,7 @@
   const T = WORDS[lang];
   document.documentElement.lang = lang;
 
-  const state = { tab: "diary", day: "", data: null, open: new Set(), problem: "" };
+  const state = { tab: "now", data: null, open: new Set(), problem: "" };
   const $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- building blocks
@@ -124,24 +124,6 @@
   }
 
   // ---------------------------------------------------------------- pages
-  function diary(d) {
-    const book = d.diary;
-    if (!book.days.length) return [el("p", { class: "empty", text: T.noDiary })];
-    const days = el("div", { class: "days" }, book.days.map(function (day) {
-      return el("button", { "aria-pressed": String(day === book.day), text: dayName(day), onclick: function () { state.day = day; load(); } });
-    }));
-    const entries = [];
-    book.text.split("\n").forEach(function (line) {
-      const stamped = line.match(/^\s*[-*]\s+(\d{1,2}:\d{2})\s+(.*)/);
-      if (stamped) entries.push({ at: stamped[1], lines: [stamped[2]] });
-      else if (/^#\s+\d{4}-\d\d-\d\d\s*$/.test(line) || (!line.trim() && !entries.length)) return;
-      else if (entries.length) entries[entries.length - 1].lines.push(line);
-      else entries.push({ at: "", lines: [line] });
-    });
-    return [days].concat(entries.map(function (entry) {
-      return el("article", { class: entry.at ? "entry" : "" }, entry.at && el("time", { text: entry.at }), prose(entry.lines));
-    }));
-  }
   function row(name, value) { return el("div", { class: "row" }, el("span", { text: name }), el("span", { text: value })); }
   function sleepDay(mark) { const s = String(mark || ""); return s.length === 8 ? dayName(s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6)) : ""; }
   function thought(item) {
@@ -171,7 +153,7 @@
     const out = part(T.mind, d.memory.mind).concat(part(T.user, d.memory.user));
     return out.length ? out : [el("p", { class: "empty", text: T.noMemory })];
   }
-  const PAGES = { diary: diary, now: now, memory: memory };
+  const PAGES = { now: now, memory: memory };
 
   // ---------------------------------------------------------------- drawing and loading
   function draw() {
@@ -180,16 +162,14 @@
     $("tabs").replaceChildren.apply($("tabs"), Object.keys(PAGES).map(function (name) {
       return el("button", { role: "tab", "aria-selected": String(name === state.tab), text: T.tabs[name], onclick: function () { state.tab = name; draw(); window.scrollTo(0, 0); } });
     }));
-    const strip = document.querySelector(".days"), left = strip ? strip.scrollLeft : 0;
     const body = state.data ? PAGES[state.tab](state.data) : [el("p", { class: "empty", text: state.problem || T.loading })];
     if (state.data && state.problem) body.unshift(el("p", { class: "stale", text: state.problem }));
     $("view").replaceChildren.apply($("view"), body);
-    if (document.querySelector(".days")) document.querySelector(".days").scrollLeft = left;
   }
   let asked = 0;
   function load() {
     const mine = ++asked;
-    fetch(API + (state.day ? "?day=" + state.day : ""), { headers: { Authorization: "Bearer " + tg.initData } })
+    fetch(API, { headers: { Authorization: "Bearer " + tg.initData } })
       .then(function (answer) {
         if (answer.status === 401 || answer.status === 403) return Promise.reject(new Error("closed"));
         return answer.ok ? answer.json() : Promise.reject(new Error("failed"));
@@ -198,7 +178,7 @@
         return error.message === "closed" ? { data: null, problem: T.closed } : { data: state.data, problem: T.failed };
       })
       .then(function (next) {
-        if (mine !== asked) return; // a newer day was chosen meanwhile
+        if (mine !== asked) return; // a newer answer is on its way
         const same = JSON.stringify([next.data, next.problem]) === JSON.stringify([state.data, state.problem]);
         Object.assign(state, next);
         if (same) drawStatus(); else draw();

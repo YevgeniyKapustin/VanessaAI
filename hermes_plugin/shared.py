@@ -14,7 +14,7 @@ from .brain.cortex.context import TurnContext
 from .brain.cortex.inside import Inside
 from .brain.cortex.llm import Writer
 from .brain.hippocampus.answers import Answers
-from .brain.hippocampus.diary import Diary
+from .brain.hippocampus.days import Days
 from .brain.hippocampus.journal import Journal
 from .brain.hippocampus.plans import Plans
 from .brain.hippocampus.recall import Recall
@@ -43,7 +43,6 @@ class Shared:
     inside: Inside
     outbox: Outbox
     answers: Answers
-    diary: Diary
     album: Album
     writer: Writer
     stickers: Stickers
@@ -56,10 +55,10 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
     from plugins.plugin_storage import plugin_data_dir, plugin_db
 
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
-    journal, archive, diary = Journal(db), Archive(db), Diary(zone)
+    journal, archive, days = Journal(db), Archive(db), Days(db)
     inside = Inside(
         zone=zone,
-        diary=diary,
+        days=days,
         feelings=Feelings(db, zone),
         outcomes=Outcomes(db, zone),
         tiredness=Tiredness(db),
@@ -79,13 +78,12 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         inside=inside,
         outbox=Outbox(journal),
         answers=Answers(db),
-        diary=diary,
         album=album,
         writer=writer,
         stickers=stickers,
         speech=Speech(llm, talk, inside, stickers),
         context=TurnContext(
-            journal, talk, Recall(db, journal, archive, zone), album, inside
+            journal, talk, Recall(db, journal, archive, zone, days), album, inside
         ),
         lease=build_lease(db),
     )

@@ -10,7 +10,7 @@ from ...spinal_cord.signal import Signal
 from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
-from ..hippocampus.diary import Diary
+from ..hippocampus.days import Days
 from ..hippocampus.plans import Plans
 from ..hippocampus.reminded import Reminded
 from ..hypothalamus.tiredness import Tiredness
@@ -20,7 +20,7 @@ from ..prefrontal.mind import Mind
 @dataclass(frozen=True, slots=True)
 class Inside:
     zone: tzinfo
-    diary: Diary
+    days: Days
     feelings: Feelings
     outcomes: Outcomes
     tiredness: Tiredness
@@ -35,12 +35,15 @@ class Inside:
         return (
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self.tiredness.shown(now.timestamp()),
-            self.diary.on_mind() if settings.reflection else "",
+            self.on_mind(),
             self.feelings.shown(chat_id),
             self.outcomes.shown(chat_id),
             self.plans.shown_ahead(now.timestamp()) if settings.free_time else "",
             self._besides(message) if settings.other_chats else "",
         )
+
+    def on_mind(self) -> str:
+        return self.days.on_mind() if settings.reflection else ""
 
     def _besides(self, message: Signal) -> str:
         return self.mind.besides(message.chat_id, message.sender_id)
@@ -65,13 +68,18 @@ class Inside:
         return answer, f"felt: {felt} / came out: {came} / reminds: {back}"
 
     def of_day(self, since: float) -> tuple[str, ...]:
-        """What came to her by itself since she last slept."""
-        return self.feelings.of_day(since), self.outcomes.of_day(since)
+        """What she woke up with, and what came to her since she last slept."""
+        return (
+            self.on_mind(),
+            self.feelings.of_day(since),
+            self.outcomes.of_day(since),
+        )
 
     def alone(self, now: float) -> str:
         """For her free time: how she is and what she has in mind to do."""
         blocks = (
             self.tiredness.shown(now),
+            self.on_mind(),
             self.feelings.shown(0),
             self.outcomes.shown(0),
             self.mind.take(now),

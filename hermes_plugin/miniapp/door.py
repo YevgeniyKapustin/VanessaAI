@@ -1,7 +1,7 @@
 """Who may open the screen: Telegram signs the visitor, only an owner passes.
 
 The page gets from Telegram a line about who opened it. It is signed with the
-token of the bot whose button was pressed, so it also says whose diary to show.
+token of the bot whose button was pressed, so it also says whose screen to show.
 The line opens this one route and nothing else of the dashboard.
 """
 

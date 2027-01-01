@@ -22,14 +22,12 @@ router = APIRouter()
 
 
 @router.get("/app")
-def get_app(
-    request: Request, day: str = Query("", pattern=r"^(\d{4}-\d\d-\d\d)?$")
-) -> dict[str, Any]:
+def get_app(request: Request) -> dict[str, Any]:
     """The only route open to Telegram's signature; it says whose data to show."""
     visitor = getattr(request.state, "token_principal", None)
     if visitor is None or visitor.provider != _DOOR:
         raise HTTPException(status_code=403, detail="open it from Telegram")
-    return app(visitor.principal, day)
+    return app(visitor.principal)
 
 
 @router.get("/thoughts")

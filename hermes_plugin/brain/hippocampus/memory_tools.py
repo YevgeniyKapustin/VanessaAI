@@ -1,4 +1,4 @@
-"""Her own tools that write to no chat: her memory and her diary."""
+"""Her own tools that write to no chat: her memory."""
 
 from __future__ import annotations
 
@@ -17,15 +17,11 @@ class MemoryTools:
         """``here``: the message the calling turn answers."""
         self._journal = shared.journal
         self._archive = shared.archive
-        self._diary = shared.diary
         self._here = here
 
     def register(self, ctx: Any, channels: Iterable[str]) -> None:
         """``channels``: where she has them."""
-        handlers = {
-            "vanessa_archive": self._on_archive,
-            "vanessa_diary": self._on_diary,
-        }
+        handlers = {"vanessa_archive": self._on_archive}
         for name, schema in everywhere().items():
             ctx.register_tool(
                 name=name,
@@ -35,9 +31,6 @@ class MemoryTools:
                 handler=in_talk(handlers[name], self._here),
                 default_platforms=tuple(channels),
             )
-
-    def _on_diary(self, _message: Signal, args: dict[str, Any]) -> Any:
-        return {"written": self._diary.write(str(args.get("text") or ""))}
 
     def _on_archive(self, message: Signal, args: dict[str, Any]) -> Any:
         action, text = args.get("action"), str(args.get("text") or "")

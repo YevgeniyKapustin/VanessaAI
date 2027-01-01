@@ -178,7 +178,6 @@
 .vn-file.vn-on { background: var(--vn-fill-2); color: var(--vn-fg); box-shadow: inset 2px 0 0 var(--vn-fg); }
 .vn-dir { padding: 0.75rem 0.5rem 0.25rem; }
 .vn-dir-sub { padding: 0.5rem 0.5rem 0; }
-.vn-more { padding-left: 0.5rem; }
 .vn-found { display: grid; gap: 1px; margin-top: 0.5rem; }
 .vn-file-found { display: grid; gap: 2px; align-items: start; }
 .vn-file-found span { white-space: normal; color: var(--vn-ink-3); font-size: 0.75rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

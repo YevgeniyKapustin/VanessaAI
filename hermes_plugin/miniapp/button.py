@@ -11,7 +11,7 @@ from .bots import page_url
 logger = logging.getLogger(__name__)
 
 # No word in it: the plugin does not know the owner's language.
-_LABEL = "📖"
+_LABEL = "🧠"
 
 
 async def show_button(bot: Any) -> None:

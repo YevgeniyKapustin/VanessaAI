@@ -1,12 +1,11 @@
-"""One small screen for the owner's phone: diary, what she is doing, memory."""
+"""One small screen for the owner's phone: what she is doing, memory."""
 
 from __future__ import annotations
 
 import time
-from pathlib import Path
 from typing import Any
 
-from .memory import memory_texts, notebook
+from .memory import memory_texts
 from .plans import plans
 from .sources import at_home, data_rows, state_rows
 from .thoughts import thoughts
@@ -33,7 +32,7 @@ FROM messages WHERE created_at >= ?
 """
 
 
-def app(home: str, day: str) -> dict[str, Any]:
+def app(home: str) -> dict[str, Any]:
     with at_home(home):
         ahead = plans()
         last = data_rows(_LAST)
@@ -48,7 +47,6 @@ def app(home: str, day: str) -> dict[str, Any]:
             "marks": ahead["marks"],
             "jobs": [job["name"] for job in ahead["jobs"]],
             "thoughts": thoughts(_THOUGHTS, None, "")["items"],
-            "diary": _diary(day),
             "memory": memory_texts(),
         }
 
@@ -59,17 +57,3 @@ def _name() -> str:
     entries = (load_config_readonly().get("plugins") or {}).get("entries") or {}
     own = (entries.get("vanessa") or {}).get("settings") or {}
     return str(own.get("name") or "Vanessa")
-
-
-def _diary(day: str) -> dict[str, Any]:
-    vault = notebook()
-    pages = _pages(vault / "Diary") if vault else {}
-    chosen = day if day in pages else next(iter(pages), "")
-    text = pages[chosen].read_text(encoding="utf-8", errors="replace") if chosen else ""
-    return {"days": list(pages), "day": chosen, "text": text}
-
-
-def _pages(folder: Path) -> dict[str, Path]:
-    """Her pages by their day, the newest first."""
-    found = sorted(folder.glob("????-??-??.md"), reverse=True)
-    return {path.stem: path for path in found}

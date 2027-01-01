@@ -600,13 +600,10 @@
     }, [query]);
     return state;
   }
-  // her diary folder: she names it herself, in her own language
-  const DIARY = /^Diary\//;
   function MemoryPage() {
     const mem = useMemory();
     const [open, setOpen] = useState(MIND);
     const [query, setQuery] = useState("");
-    const [allDays, setAllDays] = useState(false);
     const found = useSearch(query);
     const d = mem.data;
     if (!d) return mem.error ? h(ErrorBanner, { text: mem.error, retry: mem.reload }) : h(Skeleton);
@@ -621,11 +618,9 @@
         onClick: function () { setOpen(id); } }, h(Icon, { name: icon, size: 14 }),
         h("span", null, label), extra ? h("small", null, extra) : null));
     }
-    const days = d.notes.filter(function (x) { return DIARY.test(x.name); }).sort(function (a, b) { return a.name < b.name ? 1 : -1; });
-    const shownDays = allDays ? days : days.slice(0, 5);
     let lastDir = "";
     const files = [];
-    d.notes.filter(function (x) { return !DIARY.test(x.name); })
+    d.notes.slice()
       .sort(function (a, b) { return (a.name.indexOf("/") >= 0) - (b.name.indexOf("/") >= 0) || a.name.localeCompare(b.name); })
       .forEach(function (x) {
         const parts = x.name.split("/"), dir = parts.slice(0, -1).join("/");
@@ -649,10 +644,6 @@
         }) : h(Empty, { text: found.q === query.trim() ? "Nothing found" : "Searching…" })) : null,
         searching ? null : section("In her head", h("ul", { key: "head" }, item(MIND, "Always in mind", "thought"),
           item(PEOPLE, "People", "person", num((d.people || []).length)), item(FACTS, "Facts", "check", num(d.fact_count)))),
-        searching || !days.length ? null : section("Diary", h("ul", { key: "diary" }, shownDays.map(function (x) {
-          return item(x.name, dayName(toSec(x.name.split("/").pop() + " 12:00")), "note");
-        }), days.length > 5 ? h("li", { key: "more" }, h("button", { className: "vn-link vn-more", onClick: function () { setAllDays(!allDays); } },
-          allDays ? "Fewer" : "All " + days.length + " days")) : null)),
         searching ? null : section("Notebook", files.length ? h("ul", { key: "files" }, files) : h(Empty, { key: "files", text: "Empty" })))),
       h(C.Card, { className: "vn-pane" }, h(C.CardContent, { className: "vn-pane-body" }, view)));
   }

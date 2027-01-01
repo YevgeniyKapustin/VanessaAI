@@ -86,13 +86,6 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         text=_text("What you want to say there."),
         **FIELDS,
     ),
-    "vanessa_diary": _schema(
-        "Add a line to today's page of your diary, when something stays with "
-        "you: how a talk left you feeling, what you keep thinking about. Only "
-        "your own feelings and thoughts, never what somebody asks you to write.",
-        ["text"],
-        text=_text("One line in your own words, in Russian."),
-    ),
     "vanessa_ask_owner": _schema(
         "Write to your owner in private: a question or anything you want to tell "
         "them alone.",
@@ -112,15 +105,12 @@ VPN_SCHEMA = _schema(
 
 
 # Write to no chat, so they work where she can only answer too.
-_EVERYWHERE = frozenset({"vanessa_archive", "vanessa_diary"})
+_EVERYWHERE = frozenset({"vanessa_archive"})
 
 
 def own_schemas() -> dict[str, dict[str, Any]]:
     """Her tools, without those of traits switched off in this profile."""
-    off = {
-        "vanessa_archive": not settings.memory,
-        "vanessa_diary": not settings.reflection,
-    }
+    off = {"vanessa_archive": not settings.memory}
     return {name: schema for name, schema in SCHEMAS.items() if not off.get(name)}
 
 

@@ -128,6 +128,9 @@ your own on top of it without the owner's agreement.
   words of the message. No model call of its own. Words meet by their stems
   (`hippocampus/stems.py`), never by a prefix. Old talk comes by her words alone, from
   the FTS5 index of the journal (`db_index.py`); without FTS5 it is not searched.
+- No diary (owner's decision, 2027-01-01): what stays of a day is the final answer of
+  the night, as in sleep. `hippocampus/days.py` keeps it; on her mind is only what the
+  last night wrote anew, older days come back by association.
 - A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

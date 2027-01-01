@@ -19,6 +19,7 @@ from ..temporal.elsewhere import opening, recent_talks
 from ..temporal.lines import line
 from ..temporal.people import Archive
 from .cues import cues
+from .days import Days
 from .journal import Journal
 from .old_talk import Held, Place, places
 from .people_recall import known
@@ -36,6 +37,7 @@ class Recall:
     journal: Journal
     archive: Archive
     zone: tzinfo
+    days: Days
 
     def blocks(
         self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
@@ -56,14 +58,15 @@ class Recall:
     def _older(
         self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
     ) -> str:
-        """Old talk comes by her words alone."""
+        """Old days and old talk come by her words alone."""
         wanted = cues("", hers)
         if not wanted:
             return ""
+        days = _safely(self.days.reminded, wanted)
         held = self._held(messages, log)
         only = None if settings.other_chats else held.here
         found = places(self.db, wanted, held, only)
-        return _block([self._place(place, held.here) for place in found])
+        return _block([days, *(self._place(place, held.here) for place in found)])
 
     def _held(self, messages: Sequence[Signal], log: list[ContextMessage]) -> Held:
         here = messages[-1].chat_id
@@ -104,7 +107,7 @@ def _block(places_: list[str]) -> str:
     taken: list[str] = []
     room = _ROOM
     for place in places_:
-        if len(place) < room:
+        if place and len(place) < room:
             room -= len(place) + 1
             taken.append(place)
     if not taken:

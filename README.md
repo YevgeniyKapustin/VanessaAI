@@ -14,15 +14,15 @@ a bit mean when the question is dumb.
 In Telegram she reads every message of the group and decides herself whether to
 answer, react or stay quiet, the way a person in a chat does. She
 remembers people and what they told her. She plans free time of her own;
-at night she sleeps, writes her diary and rethinks the day. She may change her own character and code.
+at night she sleeps, rethinks the day and wakes up with what stayed of it. She may
+change her own character and code.
 
 The Hermes dashboard gets a Vanessa tab: what she did and why, what she
 plans, and what she keeps in mind.
 
-The owner can read her diary from a phone too. When the dashboard has a
-public https address (`dashboard.public_url`), a 📖 button appears in the
-private chat with the bot. It opens a mini app with the diary, what she is
-doing now and her memory. Only the owner can open it, and it only reads.
+The owner can look in from a phone too. When the dashboard has a public https
+address (`dashboard.public_url`), a 🧠 button appears in the private chat with
+the bot. It opens a mini app with what she is doing now and her memory. Only the owner can open it, and it only reads.
 
 <br clear="right"/>
 
@@ -42,7 +42,7 @@ same time, and she is one person in all of them.
 
 Nothing to set up: when the app talks to Hermes over its HTTP API
 (`api_server`), she answers there. The app keeps its own chat, live text and
-buttons. She brings her character, her memory of people, her diary and what
+buttons. She brings her character, her memory of people, what stayed of her days and what
 went on in her other chats. She answers every message there and cannot write
 first.
 

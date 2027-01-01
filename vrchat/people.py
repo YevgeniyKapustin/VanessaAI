@@ -19,8 +19,11 @@ _LETTERS, _LETTERS_OFF = np.array((235, 185, 10)), 45
 _BESIDE = (1, 2, 4, 8, 14)
 # Fewer yellow dots than this on the ground are no name.
 _LEAST = 12
-# The plate is measured beside its last letter, at the best of so many columns.
-_ENDS = range(2, 14)
+# A name has no gap wider than this, of the height of the picture: what is further is a
+# lamp or a letter of something else.
+_GAP = 1 / 20
+# The plate is measured where no letter is in the way, also so far past the last one.
+_PAST = 14
 # The height of the picture is so many degrees of her sight.
 _SIGHT = 60.0
 
@@ -41,11 +44,13 @@ def friend(picture: Image.Image) -> Person | None:
     rows, columns = np.nonzero(letters)
     if len(rows) < _LEAST:
         return None
-    row, column = int(np.median(rows)), int(np.median(columns))
-    near = np.abs(rows - row) < len(dots) / 20
-    last, edge = int(columns[near].max()), ground.shape[1] - 1
-    size = max(_run(ground[:, min(last + more, edge)], row) for more in _ENDS)
-    return Person(_angle(column, dots.shape[1], dots.shape[0]), size / len(dots))
+    row, gap = int(np.median(rows)), len(dots) * _GAP
+    first, last = _name(columns[np.abs(rows - row) < gap], gap)
+    size = max(_run(line, row) for line in ground[:, first : last + _PAST].T)
+    if not size:
+        return None
+    middle = (first + last) / 2
+    return Person(_angle(middle, dots.shape[1], dots.shape[0]), size / len(dots))
 
 
 def _like(dots: np.ndarray, colour: np.ndarray, off: int) -> np.ndarray:
@@ -61,6 +66,14 @@ def _beside(ground: np.ndarray) -> np.ndarray:
     return left & right
 
 
+def _name(columns: np.ndarray, gap: float) -> tuple[int, int]:
+    """Its first and its last column: of all groups the one with the most dots."""
+    ordered = np.sort(columns)
+    groups = np.split(ordered, np.flatnonzero(np.diff(ordered) > gap) + 1)
+    name = max(groups, key=len)
+    return int(name[0]), int(name[-1])
+
+
 def _run(line: np.ndarray, middle: int) -> int:
     """How long the ground goes on, up and down from the middle."""
     gaps = np.flatnonzero(~line)
@@ -70,6 +83,6 @@ def _run(line: np.ndarray, middle: int) -> int:
     return int(max(0, bottom - top - 1))
 
 
-def _angle(column: int, width: int, height: int) -> float:
+def _angle(column: float, width: int, height: int) -> float:
     far = height / 2 / math.tan(math.radians(_SIGHT / 2))
     return math.degrees(math.atan((column - width / 2) / far))

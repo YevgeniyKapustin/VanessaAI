@@ -88,6 +88,14 @@ CREATE TABLE IF NOT EXISTS awaited (
     since REAL NOT NULL,
     PRIMARY KEY (chat_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS feelings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    felt TEXT NOT NULL,
+    at REAL NOT NULL
+);
 """
 
 
@@ -98,6 +106,9 @@ _POST_COLUMNS = (
 )
 # Why she answered a heard message or kept quiet: the gate verdict.
 _MESSAGE_COLUMNS = (("replied", "INTEGER"), ("reason", "TEXT"))
+# What she expected of her own message, and the first answer to it.
+_EXPECTED = ("expected", "TEXT NOT NULL DEFAULT ''")
+_CAME = ("came", "TEXT NOT NULL DEFAULT ''")
 
 
 def _add_columns(
@@ -116,6 +127,8 @@ def _upgrade(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE notes ADD COLUMN chat_id INTEGER")
     _add_columns(connection, "messages", _MESSAGE_COLUMNS)
     _add_columns(connection, "posts", _POST_COLUMNS)
+    _add_columns(connection, "unsaid", (_EXPECTED,))
+    _add_columns(connection, "initiatives", (_EXPECTED, _CAME))
     # Posts made by a cron line: she reads the line as the wish.
     connection.execute(
         "UPDATE posts SET wish = 'cron line ' || cron WHERE wish = '' AND cron != ''"

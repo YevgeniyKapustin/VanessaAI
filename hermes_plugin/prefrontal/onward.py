@@ -22,19 +22,20 @@ import asyncio
 import logging
 import re
 from concurrent.futures import wait
-from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any
 
+from ..amygdala.feelings import Feelings, take_out
 from ..brainstem.scope import is_restarting
 from ..broca.reply import SILENT
 from ..cortex.context import TurnContext
 from ..hippocampus.answers import Answers
 from ..spinal_cord.platforms import TELEGRAM
-from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote
+from ..thalamus.turns import GO_ON, Turns, nobody_wrote
 from .awaited import Awaited, waited_for
-from .work import Job, Work
+from .ending import End, still_running
+from .work import Work
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +47,8 @@ _PROMPT = Path(__file__).with_name("onward.md")
 _CURRENT = re.compile(r"(?<=<)(/?)current_message\b")
 _ASK = (
     "\n\nNobody has replied to <your_answer> yet."
-    "\n\nYour two lines: WAITING FOR: <what> or nothing; "
-    "then GO ON — <what is left>, or DONE."
+    "\n\nYour three lines: WAITING FOR: <what> or nothing; "
+    "then GO ON — <what is left>, or DONE; then FELT: <what> or nothing."
 )
 _MESSAGE = (
     f"{GO_ON} Nobody wrote: you already answered <current_message> and stopped "
@@ -71,40 +72,6 @@ def _left(answer: str) -> str | None:
     return going[len("GO ON") :].strip(" .:—-") or "the rest of the work"
 
 
-def _still_running(session_id: str) -> str:
-    """Her helpers and background commands whose end starts her turn by itself."""
-    from hermes_cli.goals import count_active_delegations, gather_background_processes
-
-    helpers = count_active_delegations(session_id)
-    names = [f"helpers: {helpers}"] if helpers else []
-    commands = [
-        process["command"]
-        for process in gather_background_processes(owner_task_id=session_id)
-        if process.get("notify_on_complete")
-    ]
-    return "\n".join(names + commands) or "nothing"
-
-
-@dataclass(slots=True)
-class _End:
-    """How things stand as her turn ends."""
-
-    turn: Turn
-    job: Job
-    answer: str
-    alone: int
-    running: str
-
-    def shown(self) -> str:
-        steps = "\n".join(self.job.steps) or "none"
-        return (
-            f"<your_steps>\n{steps}\n</your_steps>\n"
-            f"<still_running>\n{self.running}\n</still_running>\n"
-            f"<turns_alone>{self.alone}</turns_alone>\n"
-            f"<your_answer>\n{self.answer}\n</your_answer>"
-        )
-
-
 class Onward:
     def __init__(
         self,
@@ -113,12 +80,14 @@ class Onward:
         context: TurnContext,
         answers: Answers,
         awaited: Awaited,
+        feelings: Feelings,
     ) -> None:
         self._ctx = ctx
         self._answers = answers
         self._turns = turns
         self._context = context
         self._awaited = awaited
+        self._feelings = feelings
         self._work = Work()
         # chat: her turns in a row that no person started
         self._alone: dict[int, int] = {}
@@ -148,7 +117,7 @@ class Onward:
         if answer in ("", SILENT) or not self._allowed():
             return
         whole = self._answers.whole(session_id, answer)
-        end = _End(turn, job, whole, alone, _still_running(session_id))
+        end = End(turn, job, whole, alone, still_running(session_id))
         # The look judges this answer alone, without what she waited for before it.
         self._awaited.settle(turn.message)
         job.looked_back = True
@@ -161,7 +130,7 @@ class Onward:
         self._alone[chat_id] = alone
         return alone
 
-    async def _look(self, end: _End) -> None:
+    async def _look(self, end: End) -> None:
         """Any failure ends the work here, as it was before."""
         turn = end.turn
         try:
@@ -179,7 +148,7 @@ class Onward:
             return
         logger.info("onward: goes on=%s chat=%s", sent, turn.message.chat_id)
 
-    async def _ask(self, end: _End) -> str | None:
+    async def _ask(self, end: End) -> str | None:
         message = end.turn.message
         context = _CURRENT.sub(r"\1answered_message", self._context.glance(message))
         content = f"{context}\n\n{end.shown()}{_ASK}"
@@ -190,8 +159,9 @@ class Onward:
         result = await self._ctx.llm.acomplete(
             messages, timeout=_TIMEOUT, purpose="onward"
         )
-        text = (result.text or "").strip()
+        text, felt = take_out((result.text or "").strip())
+        self._feelings.stir(message, felt)
         said = " / ".join(text.splitlines())[:240]
-        logger.info("look back %s: %s", message.message_id, said)
+        logger.info("look back %s: %s / felt: %s", message.message_id, said, felt)
         self._awaited.settle(message, waited_for(text))
         return _left(text)

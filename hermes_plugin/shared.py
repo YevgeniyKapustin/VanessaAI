@@ -6,13 +6,17 @@ from dataclasses import dataclass
 from datetime import tzinfo
 from typing import Any
 
+from .accumbens.log import InitiativeLog
+from .amygdala.feelings import Feelings
 from .config.settings import Settings
 from .cortex.context import TurnContext
+from .cortex.inside import Inside
 from .cortex.llm import Writer
 from .db import Database
 from .hippocampus.answers import Answers
 from .hippocampus.diary import Diary
 from .hippocampus.journal import Journal
+from .hypothalamus.tiredness import Tiredness
 from .hypothalamus.zone import chat_zone
 from .motor_cortex.vpn import Lease, build_lease
 from .occipital.photos import Album
@@ -31,8 +35,7 @@ class Shared:
     journal: Journal
     archive: Archive
     posts: Posts
-    plans: Plans
-    awaited: Awaited
+    inside: Inside
     outbox: Outbox
     answers: Answers
     diary: Diary
@@ -47,23 +50,29 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
 
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
     journal, archive, diary = Journal(db), Archive(db), Diary(zone)
-    plans, awaited = Plans(db, zone), Awaited(db, zone)
+    inside = Inside(
+        zone=zone,
+        diary=diary,
+        feelings=Feelings(db, zone),
+        tiredness=Tiredness(db),
+        plans=Plans(db, zone),
+        awaited=Awaited(db, zone),
+        said=InitiativeLog(db),
+    )
     writer = Writer(llm)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
-    talk = Talk(db, journal)
     return Shared(
         db=db,
         zone=zone,
         journal=journal,
         archive=archive,
         posts=Posts(db, zone),
-        plans=plans,
-        awaited=awaited,
+        inside=inside,
         outbox=Outbox(journal),
         answers=Answers(db),
         diary=diary,
         album=album,
         writer=writer,
-        context=TurnContext(journal, talk, archive, zone, album, diary, plans, awaited),
+        context=TurnContext(journal, Talk(db, journal), archive, album, inside),
         lease=build_lease(db),
     )

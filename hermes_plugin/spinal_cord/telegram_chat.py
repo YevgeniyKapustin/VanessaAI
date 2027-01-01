@@ -45,14 +45,17 @@ def register_telegram(
     ctx: Any, shared: Shared, turns: Turns, stickers: Stickers, *, telegram: bool
 ) -> Tools:
     """Without a bot no event comes here; the tools are still guarded by the hooks."""
-    look = Look(ctx.llm, shared.context, Alarm(shared.outbox.post, _owner()))
+    inside, alarm = shared.inside, Alarm(shared.outbox.post, _owner())
+    look = Look(ctx.llm, shared.context, inside.feelings, alarm)
     gate = Gate(shared.journal, shared.archive, look)
     tools = Tools(turns, shared.journal, shared.posts, shared.outbox, shared.lease)
     tools.register(ctx)
     Vanessa(shared, turns, gate, stickers).register(ctx, telegram=telegram)
     Waiting(turns, shared.journal).register(ctx)
     register_chips(ctx)
-    Onward(ctx, turns, shared.context, shared.answers, shared.awaited).register()
+    Onward(
+        ctx, turns, shared.context, shared.answers, inside.awaited, inside.feelings
+    ).register()
     return tools
 
 

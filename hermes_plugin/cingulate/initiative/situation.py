@@ -60,4 +60,9 @@ class Situation:
     @staticmethod
     def _own(item: Said, now: float) -> str:
         text = escape(" ".join(item.text.split())[:200], quote=False)
-        return f"{_ago(now - item.sent_at)}: «{text}» ({_FATE[item.landed]})"
+        fate = f"answered by {escape(item.came, quote=False)}" if item.came else ""
+        hope = escape(item.expected, quote=False)
+        known = (f"you expected: {hope}" if hope else "", fate or _FATE[item.landed])
+        return (
+            f"{_ago(now - item.sent_at)}: «{text}» ({'; '.join(filter(None, known))})"
+        )

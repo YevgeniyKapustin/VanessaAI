@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime, tzinfo
+from datetime import datetime
 from html import escape
 
 from ..access.policy import full_access
@@ -11,12 +11,9 @@ from ..access.proxy import is_proxy_question
 from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
-from ..hippocampus.diary import Diary
 from ..hippocampus.journal import Journal
 from ..occipital.photos import Album
-from ..prefrontal.awaited import Awaited
 from ..prefrontal.doing import besides
-from ..prefrontal.plans import Plans
 from ..spinal_cord.inbound import Inbound, addressed, answers_other
 from ..temporal.elsewhere import elsewhere
 from ..temporal.lines import clean as _clean
@@ -25,6 +22,7 @@ from ..temporal.lines import stamp
 from ..temporal.lines import who as _who
 from ..temporal.people import Archive, Person, origin
 from ..temporal.talk import Talk, shown
+from .inside import Inside
 from .notes import FOLLOW_UP, PROXY, SEVERAL
 
 # The sender and the person they reply to; others get the portrait only.
@@ -39,19 +37,14 @@ class TurnContext:
         journal: Journal,
         talk: Talk,
         archive: Archive,
-        zone: tzinfo,
         album: Album,
-        diary: Diary,
-        plans: Plans,
-        awaited: Awaited,
+        inside: Inside,
     ) -> None:
-        self._diary = diary
-        self._plans = plans
-        self._awaited = awaited
+        self._inside = inside
         self._journal = journal
         self._talk = talk
         self._archive = archive
-        self._zone = zone
+        self._zone = inside.zone
         self._album = album
 
     def build(self, messages: Sequence[Inbound], *, follow_up: bool = False) -> str:
@@ -75,12 +68,9 @@ class TurnContext:
         return "\n".join(filter(None, parts))
 
     def _mind(self, message: Inbound, log: list[ContextMessage]) -> tuple[str, ...]:
-        """The time, her mood, her plans and the people of this talk."""
-        now = datetime.now(self._zone)
+        """What she brings herself, and the people of this talk."""
         return (
-            f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
-            self._diary.on_mind() if settings.reflection else "",
-            self._plans.shown_ahead(now.timestamp()) if settings.free_time else "",
+            *self._inside.anywhere(message.chat_id),
             self._memory(message, log) if settings.memory else "",
         )
 
@@ -97,7 +87,7 @@ class TurnContext:
             *self._mind(message, log),
             self._groups(message),
             besides(message.chat_id, self._zone),
-            self._awaited.shown(message.chat_id),
+            *self._inside.here(message.chat_id),
             f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
             self._photos(message),
             self._elsewhere(message),

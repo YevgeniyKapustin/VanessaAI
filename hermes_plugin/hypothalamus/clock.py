@@ -17,11 +17,10 @@ from ..cingulate.free_time.chats import FREE_TIME, occupied, your_chats
 from ..cingulate.free_time.next_time import NextTime
 from ..cingulate.free_time.unsaid import Unsaid
 from ..cingulate.initiative.situation import Situation
+from ..cortex.inside import Inside
 from ..db import Database
 from ..hippocampus.journal import Journal
-from ..prefrontal.awaited import Awaited
 from ..prefrontal.doing import still_running
-from ..prefrontal.plans import Plans
 from ..spinal_cord.outbox import Outbox
 from ..temporal.elsewhere import elsewhere
 
@@ -39,8 +38,7 @@ class FreeTime:
         journal: Journal,
         outbox: Outbox,
         unsaid: Unsaid,
-        plans: Plans,
-        awaited: Awaited,
+        inside: Inside,
         next_time: NextTime,
         situation: Situation,
     ) -> None:
@@ -48,8 +46,7 @@ class FreeTime:
         self._journal = journal
         self._outbox = outbox
         self._unsaid = unsaid
-        self._plans = plans
-        self._awaited = awaited
+        self._inside = inside
         self._next_time = next_time
         self._situation = situation
         self._zone = situation.zone
@@ -62,9 +59,9 @@ class FreeTime:
         if occupied(self._outbox):
             return
         now, last = time.time(), self._db.mark(_STARTED)
-        if last is None or self._plans.due(now):
+        if last is None or self._inside.plans.due(now):
             self._start(now)
-        elif not self._plans.ahead(now):
+        elif not self._inside.plans.ahead(now):
             await self._next_time.pick(now, last)
 
     def _start(self, now: float) -> None:
@@ -82,18 +79,13 @@ class FreeTime:
         )
         ensure_named_job(
             f"{FREE_TIME}-{moment:%Y%m%d%H%M}",
-            prompt=visible(prompt.replace("{plans}", self._intentions(now))),
+            prompt=visible(prompt.replace("{plans}", self._inside.alone(now))),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",
         )
         self._db.set_mark(_STARTED, int(now))
         logger.info("free time: begins")
-
-    def _intentions(self, now: float) -> str:
-        """What she came for, and what she has already put off till later."""
-        blocks = (self._plans.take(now), self._plans.shown_ahead(now))
-        return "\n".join(filter(None, blocks))
 
     def _listing(self, now: float) -> str:
         lines = []
@@ -105,6 +97,6 @@ class FreeTime:
             ]
             lines += [
                 f"  - you wait there for: {line}"
-                for line in self._awaited.lines(chat_id)
+                for line in self._inside.awaited.lines(chat_id)
             ]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

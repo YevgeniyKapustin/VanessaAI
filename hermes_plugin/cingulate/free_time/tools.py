@@ -29,8 +29,12 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
             "properties": {
                 "chat_id": {"type": "integer", "description": "Id from <your_chats>."},
                 "text": {"type": "string", "description": "The whole message."},
+                "expect": {
+                    "type": "string",
+                    "description": "What you think will come of it. Only for you.",
+                },
             },
-            "required": ["chat_id", "text"],
+            "required": ["chat_id", "text", "expect"],
         },
     },
     "vanessa_free_time": {
@@ -84,7 +88,8 @@ class FreeTools:
             raise ValueError("nothing to send")
         if missing := lost(text):
             raise ValueError(f"nothing sent, cannot attach {', '.join(missing)}")
-        self._unsaid.put(chat_id, text.strip())
+        expected = " ".join(str(args.get("expect") or "").split())
+        self._unsaid.put(chat_id, text.strip(), expected)
         now = in_chat(chat_id, self._zone)
         return {"sent": True} | ({"right_now": now} if now else {})
 

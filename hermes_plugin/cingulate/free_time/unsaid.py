@@ -27,24 +27,30 @@ class Unsaid:
         self._outbox = outbox
         self._log = log
 
-    def put(self, chat_id: int, text: str) -> None:
+    def put(self, chat_id: int, text: str, expected: str) -> None:
         self._db.write(
-            "INSERT INTO unsaid (chat_id, text, created_at) VALUES (?, ?, ?)",
+            "INSERT INTO unsaid (chat_id, text, created_at, expected) "
+            "VALUES (?, ?, ?, ?)",
             chat_id,
             text,
             time.time(),
+            expected,
         )
 
     async def send(self) -> None:
-        rows = self._db.rows("SELECT id, chat_id, text FROM unsaid ORDER BY id")
-        for row_id, chat_id, text in rows:
+        rows = self._db.rows(
+            "SELECT id, chat_id, text, expected FROM unsaid ORDER BY id"
+        )
+        for row_id, chat_id, text, expected in rows:
             # Gone from the queue first: a failed send is not tried again forever.
             self._db.write("DELETE FROM unsaid WHERE id = ?", row_id)
             message_id = await self._post(int(chat_id), str(text))
             if message_id is None:
                 continue
             if message_id:
-                self._log.record(int(chat_id), "free_time", message_id)
+                self._log.record(
+                    int(chat_id), "free_time", message_id, expected=str(expected)
+                )
             logger.info("free time: said in chat=%s", chat_id)
 
     async def _post(self, chat_id: int, text: str) -> int | None:

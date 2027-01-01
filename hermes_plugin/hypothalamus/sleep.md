@@ -51,5 +51,6 @@ back to you then.
 
 Your final answer here is seen by nobody: it is for you only.
 
-Your chats, with how much was said in each since you last slept:
-{chats}
+Your day: what stirred in you, and your chats with how much was said in each since
+you last slept:
+{day}

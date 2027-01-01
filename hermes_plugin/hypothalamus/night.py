@@ -12,31 +12,41 @@ import logging
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 
+from ..amygdala.feelings import Feelings
 from ..broca.visible import visible
 from ..cingulate.free_time.chats import occupied, your_chats
 from ..db import Database
 from ..hippocampus.journal import Journal
 from ..spinal_cord.outbox import Outbox
+from .tiredness import UNTIL, Tiredness
 
 logger = logging.getLogger(__name__)
 
 _NAME = "vanessa-sleep"
 # The local day, as YYYYMMDD, of her last sleep.
 _NIGHT = "sleep_night"
-# The last message there was when she fell asleep, now and the time before.
-_UNTIL = "sleep_until"
+# The last message there was when she fell asleep the time before.
 SINCE = "sleep_since"
 _HEARD = "sleep_heard"
 _SOON = timedelta(minutes=1)
+_DAY = timedelta(days=1).total_seconds()
 
 
 class Sleep:
     def __init__(
-        self, db: Database, journal: Journal, outbox: Outbox, zone: tzinfo
+        self,
+        db: Database,
+        journal: Journal,
+        outbox: Outbox,
+        feelings: Feelings,
+        tiredness: Tiredness,
+        zone: tzinfo,
     ) -> None:
         self._db = db
         self._journal = journal
         self._outbox = outbox
+        self._feelings = feelings
+        self._tiredness = tiredness
         self._zone = zone
         self._text = Path(__file__).with_name("sleep.md").read_text(encoding="utf-8")
 
@@ -58,18 +68,21 @@ class Sleep:
     def _fall_asleep(self, today: int, last: int) -> None:
         from cron.plugin_api import ensure_named_job
 
-        since = self._db.mark(_UNTIL) or 0
+        since = self._db.mark(UNTIL) or 0
         moment = datetime.now(UTC) + _SOON
+        slept = self._tiredness.slept_at() or moment.timestamp() - _DAY
+        parts = (self._feelings.of_day(slept), self._listing(since))
         ensure_named_job(
             f"{_NAME}-{today}",
-            prompt=visible(self._text.replace("{chats}", self._listing(since))),
+            prompt=visible(self._text.replace("{day}", "\n".join(filter(None, parts)))),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",
         )
+        self._tiredness.rest(moment.timestamp())
         self._db.set_mark(_NIGHT, today)
         self._db.set_mark(SINCE, since)
-        self._db.set_mark(_UNTIL, last)
+        self._db.set_mark(UNTIL, last)
         logger.info("sleep: falls asleep")
 
     def _last_message(self) -> int:

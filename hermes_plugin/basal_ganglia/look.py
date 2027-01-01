@@ -17,10 +17,11 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from ..amygdala.feelings import Feelings, take_out
 from ..brainstem.alarm import Alarm
 from ..broca.reply import REACTIONS
 from ..cortex.context import TurnContext
-from ..prefrontal import identity
+from ..prefrontal.identity import identity
 from ..spinal_cord.inbound import Inbound, answers_other
 
 logger = logging.getLogger(__name__)
@@ -117,9 +118,12 @@ def _said(line: str) -> Glance:
 
 
 class Look:
-    def __init__(self, llm: Any, context: TurnContext, alarm: Alarm) -> None:
+    def __init__(
+        self, llm: Any, context: TurnContext, feelings: Feelings, alarm: Alarm
+    ) -> None:
         self._llm = llm
         self._context = context
+        self._feelings = feelings
         self._alarm = alarm
 
     async def glance(self, message: Inbound, work: str | None = None) -> Glance:
@@ -143,7 +147,8 @@ class Look:
             await self._alarm.failed(error)
             return _FAILED
         self._alarm.worked()
-        answer = (result.text or "").strip()
+        answer, felt = take_out((result.text or "").strip())
+        self._feelings.stir(message, felt)
         glance = _glance(answer, busy=bool(work))
-        logger.info("look %s: %s", message.message_id, answer[:160])
+        logger.info("look %s: %s / felt: %s", message.message_id, answer[:160], felt)
         return glance

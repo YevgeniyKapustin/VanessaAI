@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..basal_ganglia.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from ..config.settings import settings
 from ..core.session.channel_keys import dialogue_session_key
-from ..decision.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from ..inbound import Inbound
 
 

@@ -16,9 +16,9 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+from ..basal_ganglia.look import Look
 from ..config.owners import is_owner
 from ..core.session.channel_keys import dialogue_session_key
-from ..decision.look import Look
 from ..inbound import Inbound
 from ..journal import Journal
 from ..people import Archive

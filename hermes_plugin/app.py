@@ -6,6 +6,7 @@ import asyncio
 import logging
 from typing import Any
 
+from .basal_ganglia.typing_hold import held
 from .bootstrap import open_groups
 from .config.owners import is_owner
 from .delivery import Delivery
@@ -22,7 +23,6 @@ from .scope import adapter_for
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turn, Turns, going_on, is_background_result
-from .typing_hold import held
 from .work import Work, noted
 
 logger = logging.getLogger(__name__)

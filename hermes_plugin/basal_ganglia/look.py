@@ -17,16 +17,16 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from ..decision.alarm import Alarm
 from ..inbound import Inbound, answers_other
 from ..prompt import identity
 from ..prompt.context import TurnContext
 from ..reply import REACTIONS
-from .alarm import Alarm
 
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = 20.0
-_PROMPT = Path(__file__).parent.parent / "prompt" / "look.md"
+_PROMPT = Path(__file__).with_name("look.md")
 # Last in the message: with the request far above, the model answers the
 # message itself instead of deciding.
 _ASK = (

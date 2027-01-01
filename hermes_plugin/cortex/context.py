@@ -11,11 +11,11 @@ from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..hippocampus.diary import Diary
 from ..hippocampus.journal import Journal
-from ..inbound import Inbound, addressed, answers_other
 from ..occipital.photos import Album
 from ..prefrontal.doing import besides
 from ..prefrontal.policy import full_access
 from ..prefrontal.proxy import is_proxy_question
+from ..spinal_cord.inbound import Inbound, addressed, answers_other
 from ..temporal.elsewhere import elsewhere
 from ..temporal.lines import clean as _clean
 from ..temporal.lines import quote as _quote

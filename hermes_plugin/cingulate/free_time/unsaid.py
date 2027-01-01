@@ -14,7 +14,7 @@ from ...accumbens.log import InitiativeLog
 from ...broca.reply import parse
 from ...broca.text_format import polish
 from ...db import Database
-from ...outbox import Outbox
+from ...spinal_cord.outbox import Outbox
 
 logger = logging.getLogger(__name__)
 

@@ -16,8 +16,8 @@ from .hippocampus.journal import Journal
 from .hypothalamus.zone import chat_zone
 from .motor_cortex.vpn import Lease, build_lease
 from .occipital.photos import Album
-from .outbox import Outbox
 from .prefrontal.schedule import Posts
+from .spinal_cord.outbox import Outbox
 from .temporal.people import Archive
 from .temporal.talk import Talk
 

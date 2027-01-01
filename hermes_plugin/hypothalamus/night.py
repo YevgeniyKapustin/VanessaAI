@@ -16,7 +16,7 @@ from ..broca.visible import visible
 from ..cingulate.free_time.chats import occupied, your_chats
 from ..db import Database
 from ..hippocampus.journal import Journal
-from ..outbox import Outbox
+from ..spinal_cord.outbox import Outbox
 
 logger = logging.getLogger(__name__)
 

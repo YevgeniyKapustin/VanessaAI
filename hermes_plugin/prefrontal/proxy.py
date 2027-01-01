@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..config.settings import settings
-from ..inbound import Inbound
+from ..spinal_cord.inbound import Inbound
 
 
 def _names_owner(text: str) -> bool:

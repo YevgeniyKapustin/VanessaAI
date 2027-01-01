@@ -13,7 +13,7 @@ from typing import Any
 from ..cerebellum.review import in_review
 from ..core.messages import ContextMessage
 from ..hippocampus.journal import Journal
-from ..platforms import TELEGRAM
+from ..spinal_cord.platforms import TELEGRAM
 from ..thalamus.turns import Turns
 
 _QUOTE = 200

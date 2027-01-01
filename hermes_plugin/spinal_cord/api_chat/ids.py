@@ -5,7 +5,7 @@ Everything she remembers is kept by number, the way Telegram has it.
 
 from __future__ import annotations
 
-from ..db import Database
+from ...db import Database
 
 # Above every Telegram id, and still a whole number in the browser.
 FIRST_IN_APP = 8_000_000_000_000_000

@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..hippocampus.journal import Journal
-from ..inbound import BotIdentity, Inbound, from_event
+from ..spinal_cord.inbound import BotIdentity, Inbound, from_event
 from .seen import see_animated
 
 

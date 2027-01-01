@@ -15,10 +15,10 @@ from typing import Any
 
 from ..hippocampus.answers import Answers
 from ..hippocampus.journal import Journal
-from ..inbound import Inbound
 from ..motor_cortex.gestures import Gestures
 from ..occipital.photos import Album
 from ..prefrontal.policy import full_access
+from ..spinal_cord.inbound import Inbound
 from ..thalamus.turns import Turn
 from . import chips
 from .files import for_guest, without_paths

@@ -10,12 +10,12 @@ from contextvars import Context
 from pathlib import Path
 from typing import Any
 
-from ..arrival import hold_early
 from ..hippocampus.journal import Journal
-from ..inbound import bot_label
 from ..miniapp import show_button
-from ..outbox import Outbox
-from ..platforms import API, TELEGRAM
+from ..spinal_cord.arrival import hold_early
+from ..spinal_cord.inbound import bot_label
+from ..spinal_cord.outbox import Outbox
+from ..spinal_cord.platforms import API, TELEGRAM
 from .bootstrap import open_groups
 from .scope import gateway_loop
 

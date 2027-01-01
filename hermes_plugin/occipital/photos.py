@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ..db import Database
-from ..inbound import Inbound
+from ..spinal_cord.inbound import Inbound
 
 logger = logging.getLogger(__name__)
 

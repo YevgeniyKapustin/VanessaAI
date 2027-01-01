@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from ..config.settings import settings
+from ...config.settings import settings
 from ..inbound import Inbound
 from .ids import Ids
 

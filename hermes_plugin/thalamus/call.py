@@ -13,7 +13,7 @@ from fnmatch import fnmatchcase
 
 from ..config.settings import settings
 from ..hippocampus.journal import Journal
-from ..inbound import Inbound, addressed
+from ..spinal_cord.inbound import Inbound, addressed
 
 _WORD = re.compile(r"\w+")
 # How many messages after her last words she still looks at.

@@ -11,7 +11,7 @@ import asyncio
 import logging
 from typing import Any
 
-from .brainstem.scope import is_listed
+from ..brainstem.scope import is_listed
 
 logger = logging.getLogger(__name__)
 

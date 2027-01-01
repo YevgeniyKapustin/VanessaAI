@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from ..inbound import Inbound
 from ..motor_cortex.tool_call import ToolError, in_talk
 from ..motor_cortex.tool_schemas import everywhere
-from ..platforms import API, TELEGRAM
 from ..shared import Shared
+from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.platforms import API, TELEGRAM
 from ..temporal.people import PERSONAL, origin
 
 

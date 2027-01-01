@@ -6,7 +6,7 @@ from typing import Any
 
 from ..motor_cortex.stickers import Stickers
 from ..motor_cortex.tool_schemas import everywhere, manual
-from ..platforms import API, SUBAGENT, TELEGRAM
+from ..spinal_cord.platforms import API, SUBAGENT, TELEGRAM
 from ..thalamus.turns import Turns
 from . import identity
 from .identity import apply_identity, with_rules, without_intro

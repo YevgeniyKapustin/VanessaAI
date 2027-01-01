@@ -19,9 +19,9 @@ from ..cingulate.free_time.unsaid import Unsaid
 from ..cingulate.initiative.situation import Situation
 from ..db import Database
 from ..hippocampus.journal import Journal
-from ..outbox import Outbox
 from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans
+from ..spinal_cord.outbox import Outbox
 from ..temporal.elsewhere import elsewhere
 
 logger = logging.getLogger(__name__)

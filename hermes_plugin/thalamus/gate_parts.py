@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from ..basal_ganglia.bot_peer_budget import BotPeerBudget, BotPeerLimits
 from ..config.settings import settings
 from ..core.session.channel_keys import dialogue_session_key
-from ..inbound import Inbound
+from ..spinal_cord.inbound import Inbound
 
 
 @dataclass(frozen=True, slots=True)

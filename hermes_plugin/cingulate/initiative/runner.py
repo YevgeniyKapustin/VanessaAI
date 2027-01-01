@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable, Iterable, Sequence
 
 from ...accumbens.log import InitiativeLog
 from ...hippocampus.journal import Journal
-from ...outbox import Outbox
+from ...spinal_cord.outbox import Outbox
 from .offer import Later, Offer, retry_later
 
 logger = logging.getLogger(__name__)

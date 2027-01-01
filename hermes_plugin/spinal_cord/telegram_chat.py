@@ -6,21 +6,21 @@ import logging
 import sys
 from typing import Any
 
+from ..basal_ganglia.look import Look
+from ..brainstem.alarm import Alarm
+from ..brainstem.bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
+from ..broca.chips import register as register_chips
+from ..cerebellum.audit import seed_audit
+from ..config.settings import settings
+from ..hypothalamus.waiting import Waiting
+from ..miniapp import register_door
+from ..motor_cortex.stickers import Stickers
+from ..motor_cortex.tools import Tools
+from ..prefrontal.onward import Onward
+from ..shared import Shared
+from ..thalamus.gate import Gate
+from ..thalamus.turns import Turns
 from .app import Vanessa
-from .basal_ganglia.look import Look
-from .brainstem.alarm import Alarm
-from .brainstem.bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
-from .broca.chips import register as register_chips
-from .cerebellum.audit import seed_audit
-from .config.settings import settings
-from .hypothalamus.waiting import Waiting
-from .miniapp import register_door
-from .motor_cortex.stickers import Stickers
-from .motor_cortex.tools import Tools
-from .prefrontal.onward import Onward
-from .shared import Shared
-from .thalamus.gate import Gate
-from .thalamus.turns import Turns
 
 logger = logging.getLogger(__name__)
 

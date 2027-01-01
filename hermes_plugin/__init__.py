@@ -8,17 +8,17 @@ from typing import Any
 def register(ctx: Any) -> None:
     from plugins.plugin_storage import plugin_data_dir
 
-    from .api_chat import ApiChat, Ids
     from .brainstem.bootstrap import give_back_forms, read_rules, set_up_hermes
     from .brainstem.jobs import build_heart
     from .config.settings import configure
     from .hippocampus.memory_tools import MemoryTools
     from .motor_cortex.stickers import Stickers
     from .motor_cortex.tool_schemas import manual
-    from .platforms import has_telegram
     from .prefrontal.character import Character
     from .shared import build_shared
-    from .telegram_chat import prepare_telegram, register_telegram
+    from .spinal_cord.api_chat import ApiChat, Ids
+    from .spinal_cord.platforms import has_telegram
+    from .spinal_cord.telegram_chat import prepare_telegram, register_telegram
     from .thalamus.turns import Turns
 
     settings, telegram = configure(ctx.get_config), has_telegram()

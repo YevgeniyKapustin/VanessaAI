@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ..hippocampus.journal import Journal
 from .attach import split, upload
-from .hippocampus.journal import Journal
 
 logger = logging.getLogger(__name__)
 

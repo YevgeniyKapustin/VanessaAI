@@ -8,7 +8,7 @@ from typing import Any
 
 from ..broca.reply import Reply
 from ..hippocampus.journal import Journal
-from ..inbound import Inbound
+from ..spinal_cord.inbound import Inbound
 from ..thalamus.turns import Turn
 from .stickers import Stickers
 

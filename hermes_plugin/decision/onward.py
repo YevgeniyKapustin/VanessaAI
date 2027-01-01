@@ -32,7 +32,7 @@ from ..platforms import TELEGRAM
 from ..prompt.context import TurnContext
 from ..reply import SILENT
 from ..scope import is_restarting
-from ..turns import GO_ON, Turn, Turns, nobody_wrote
+from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote
 from ..work import Job, Work
 
 logger = logging.getLogger(__name__)

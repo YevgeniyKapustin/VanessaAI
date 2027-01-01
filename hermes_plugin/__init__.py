@@ -18,8 +18,8 @@ def register(ctx: Any) -> None:
     from .platforms import has_telegram
     from .shared import build_shared
     from .telegram_chat import prepare_telegram, register_telegram
+    from .thalamus.turns import Turns
     from .tool_schemas import manual
-    from .turns import Turns
 
     settings, telegram = configure(ctx.get_config), has_telegram()
     set_up_hermes(telegram=telegram)

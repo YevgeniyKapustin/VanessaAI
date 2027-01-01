@@ -10,7 +10,7 @@ from .humor.stickers import Stickers
 from .inbound import Inbound
 from .journal import Journal
 from .reply import Reply
-from .turns import Turn
+from .thalamus.turns import Turn
 
 logger = logging.getLogger(__name__)
 

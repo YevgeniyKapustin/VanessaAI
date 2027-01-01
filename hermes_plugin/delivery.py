@@ -23,7 +23,7 @@ from .photos import Album
 from .policy import full_access
 from .reply import SILENT, parse
 from .text_format import polish
-from .turns import Turn
+from .thalamus.turns import Turn
 
 logger = logging.getLogger(__name__)
 

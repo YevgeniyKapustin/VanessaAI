@@ -16,7 +16,7 @@ from typing import Any
 from .config.owners import is_owner
 from .config.settings import DEFAULT_GUEST_TOOLS, OWN_GUEST_TOOLS, settings
 from .proxy import is_proxy_question
-from .turns import Turns
+from .thalamus.turns import Turns
 
 logger = logging.getLogger(__name__)
 

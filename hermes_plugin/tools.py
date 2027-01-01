@@ -18,9 +18,9 @@ from .proxy import is_proxy_question
 from .schedule import Posts
 from .schedule.posts import ScheduleError
 from .text_format import polish
+from .thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk
 from .tool_schemas import VPN_SCHEMA, everywhere, own_schemas
-from .turns import Turn, Turns
 from .vpn import Lease
 from .vpn.tool import on_vpn
 

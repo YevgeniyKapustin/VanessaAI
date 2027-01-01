@@ -14,12 +14,12 @@ from .config.settings import settings
 from .decision.alarm import Alarm
 from .decision.look import Look
 from .decision.onward import Onward
-from .gate import Gate
 from .humor.stickers import Stickers
 from .miniapp import register_door
 from .shared import Shared
+from .thalamus.gate import Gate
+from .thalamus.turns import Turns
 from .tools import Tools
-from .turns import Turns
 from .waiting import Waiting
 
 logger = logging.getLogger(__name__)

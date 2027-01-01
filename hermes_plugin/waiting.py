@@ -14,7 +14,7 @@ from .core.messages import ContextMessage
 from .journal import Journal
 from .platforms import TELEGRAM
 from .review import in_review
-from .turns import Turns
+from .thalamus.turns import Turns
 
 _QUOTE = 200
 

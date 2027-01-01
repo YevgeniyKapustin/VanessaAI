@@ -17,8 +17,8 @@ from typing import Any
 from gateway import session_context
 from gateway.session_context import get_session_env
 
-from .inbound import Inbound
-from .platforms import TELEGRAM
+from ..inbound import Inbound
+from ..platforms import TELEGRAM
 
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048

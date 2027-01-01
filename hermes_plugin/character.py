@@ -9,8 +9,8 @@ from .platforms import API, SUBAGENT, TELEGRAM
 from .policy import full_access, hide_tools
 from .prompt import identity
 from .prompt.identity import apply_identity, with_rules, without_intro
+from .thalamus.turns import Turns
 from .tool_schemas import everywhere, manual
-from .turns import Turns
 
 type _Request = dict[str, Any]
 

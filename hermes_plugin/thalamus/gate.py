@@ -16,14 +16,14 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from .config.owners import is_owner
-from .core.session.channel_keys import dialogue_session_key
-from .decision.call import is_passed_by
-from .decision.look import Look
+from ..config.owners import is_owner
+from ..core.session.channel_keys import dialogue_session_key
+from ..decision.look import Look
+from ..inbound import Inbound
+from ..journal import Journal
+from ..people import Archive
+from .call import is_passed_by
 from .gate_parts import build_parts
-from .inbound import Inbound
-from .journal import Journal
-from .people import Archive
 
 logger = logging.getLogger(__name__)
 

@@ -9,10 +9,11 @@ moment. What she does about it is hers.
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from datetime import tzinfo
 
 from ...db import Database
-from ..hippocampus.intentions import Intentions
+from ..hippocampus.intentions import Held, Intentions
 from .mind_keep import Keeping
 from .mind_shown import item, other
 from .thought import Thought
@@ -44,22 +45,39 @@ class Mind:
         return f"<you_also_mean_to>\n{lines}\n</you_also_mean_to>"
 
     def lines(self, chat_id: int) -> list[str]:
-        """For her free time."""
+        """For her turn by herself."""
         now = time.time()
         held = self._memory.before_eyes(chat_id, now)
         return [item(one, self._zone, now) for one in held]
 
+    def doing(self, chat_id: int) -> Held | None:
+        held = self._memory.of(chat_id, time.time())
+        return next((one for one in held if one.kind == "doing"), None)
+
+    def everything(self, now: float) -> list[Held]:
+        return self._memory.everything(now)
+
+    def ripe(self, now: float) -> list[Held]:
+        """She meant to do it by now and has not thought of it since."""
+        return self._memory.ripe(now)
+
     def due(self, now: float) -> bool:
-        """She meant to do something by now and has not thought of it since."""
-        return bool(self._memory.ripe(now))
+        return bool(self.ripe(now))
+
+    def came_up(self, numbers: Iterable[int]) -> None:
+        for number in numbers:
+            self._memory.came_up(number)
 
     def take(self, now: float) -> str:
-        """For a free time that begins: what its moment brings up, and only once."""
-        found = self._memory.ripe(now)
-        for held in found:
-            self._memory.came_up(held.number)
+        """For a turn by herself: what its moment brings up, and only once."""
+        found = self.ripe(now)
+        self.came_up(held.number for held in found)
         lines = "\n".join(
-            f"- in {held.chat_id}: {item(held, self._zone, now)}" for held in found
+            f"- {_where(held)}: {item(held, self._zone, now)}" for held in found
         )
-        opening = "You meant to do it in your chats by now."
+        opening = "You meant to do it by now."
         return f"<its_time>\n{opening}\n{lines}\n</its_time>" if lines else ""
+
+
+def _where(held: Held) -> str:
+    return f"in {held.chat_id}" if held.chat_id else "for yourself"

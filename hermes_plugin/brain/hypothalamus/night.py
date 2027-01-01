@@ -1,32 +1,35 @@
-"""When she sleeps: once a night, the way a person's day ends.
+"""When she sleeps: sleepy by her rhythm, and at a quiet moment.
 
-The night begins when the day has changed in her time zone. She falls asleep
-at the first quiet moment after that: not while somebody is still talking, and
-not in the middle of her own free time. Sleep runs as a one-time Hermes cron
-job: her full agent turn, with every tool.
+Not while somebody is still talking, and not in the middle of what she does. With
+``reflection`` each sleep goes over the day once, as a one-time Hermes cron job:
+her full agent turn, with every tool.
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import UTC, date, datetime, timedelta
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from ...config.settings import settings
 from ...db import Database
 from ...spinal_cord.outbox import Outbox
 from ..broca.visible import visible
-from ..cingulate.free_time.chats import occupied, your_chats
+from ..cingulate.chats import SLEEP, occupied, your_chats
 from ..cortex.inside import Inside
 from ..hippocampus.journal import Journal
+from .rhythm import State
 from .tiredness import UNTIL
 
 logger = logging.getLogger(__name__)
 
-_NAME = "vanessa-sleep"
-# The local day, as YYYYMMDD, of her last sleep.
+# The local day, as YYYYMMDD, of the last day she went over.
 _NIGHT = "sleep_night"
 # The last message there was when she fell asleep the time before.
 SINCE = "sleep_since"
+# Since when she slept the last time she went over the day.
+_DONE = "sleep_done"
 _HEARD = "sleep_heard"
 _SOON = timedelta(minutes=1)
 _DAY = timedelta(days=1).total_seconds()
@@ -49,44 +52,54 @@ class Sleep:
         self._text = Path(__file__).with_name("sleep.md").read_text(encoding="utf-8")
 
     async def tick(self) -> None:
-        today = int(f"{datetime.now(self._zone):%Y%m%d}")
+        now, rhythm = time.time(), self._tiredness.rhythm
         last = self._last_message()
-        night = self._db.mark(_NIGHT)
-        if night is None:
-            # A new install: her first night is the next one.
-            self._db.set_mark(_NIGHT, today)
-        elif (
-            night != today
-            and last == self._db.mark(_HEARD)
-            and not occupied(self._outbox)
-        ):
-            self._fall_asleep(today, last)
+        quiet = last == self._db.mark(_HEARD) and not occupied(self._outbox)
         self._db.set_mark(_HEARD, last)
+        if not rhythm.kept():
+            # A new install: her first day to go over is this one.
+            self._db.set_mark(_DONE, int(rhythm.beat(now).asleep))
+            return
+        state = rhythm.beat(now)
+        if quiet:
+            self._settle(state, now, last)
 
-    def _fall_asleep(self, today: int, last: int) -> None:
+    def _settle(self, state: State, now: float, last: int) -> None:
+        """A quiet moment: she may fall asleep, and each sleep is gone over once."""
+        if not state.asleep and self._tiredness.rhythm.sleepy(state):
+            state = self._tiredness.rhythm.fall_asleep(now)
+        if state.asleep and self._db.mark(_DONE) != int(state.asleep):
+            self._sleep(state.asleep, state.woke, last)
+
+    def _sleep(self, asleep: float, woke: float, last: int) -> None:
+        since = self._db.mark(UNTIL) or 0
+        # The day she lived through, though she may fall asleep past midnight.
+        lived = datetime.fromtimestamp(woke, self._zone).date()
+        if settings.reflection:
+            self._go_over(asleep, since, str(lived))
+        self._tiredness.rest(asleep)
+        self._db.set_mark(_DONE, int(asleep))
+        self._db.set_mark(_NIGHT, int(f"{lived:%Y%m%d}"))
+        self._db.set_mark(SINCE, since)
+        self._db.set_mark(UNTIL, last)
+        logger.info("sleep: falls asleep")
+
+    def _go_over(self, asleep: float, since: int, day: str) -> None:
         from cron.plugin_api import ensure_named_job
 
-        since = self._db.mark(UNTIL) or 0
         moment = datetime.now(UTC) + _SOON
-        slept = self._tiredness.slept_at() or moment.timestamp() - _DAY
+        slept = self._tiredness.slept_at() or asleep - _DAY
         parts = (*self._inside.of_day(slept), self._listing(since))
-        # The day that has just ended.
-        ended = date.fromisoformat(str(today)) - timedelta(days=1)
-        prompt = self._text.replace("{date}", str(ended)).replace(
+        prompt = self._text.replace("{date}", day).replace(
             "{day}", "\n".join(filter(None, parts))
         )
         ensure_named_job(
-            f"{_NAME}-{today}",
+            f"{SLEEP}-{moment:%Y%m%d%H%M}",
             prompt=visible(prompt),
             schedule=moment.isoformat(timespec="seconds"),
             repeat=1,
             deliver="local",
         )
-        self._tiredness.rest(moment.timestamp())
-        self._db.set_mark(_NIGHT, today)
-        self._db.set_mark(SINCE, since)
-        self._db.set_mark(UNTIL, last)
-        logger.info("sleep: falls asleep")
 
     def _last_message(self) -> int:
         return int(self._db.rows("SELECT MAX(id) FROM messages")[0][0] or 0)

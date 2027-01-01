@@ -6,10 +6,10 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from .ahead import ahead
 from .app import app
 from .growth import growth
 from .memory import memory, note
-from .plans import plans
 from .silence import silence
 from .stats import stats
 from .thoughts import sources, thoughts
@@ -46,9 +46,9 @@ def get_silence(
     return silence(days, recent)
 
 
-@router.get("/plans")
+@router.get("/ahead")
 def get_plans() -> dict[str, Any]:
-    return plans()
+    return ahead()
 
 
 @router.get("/growth")

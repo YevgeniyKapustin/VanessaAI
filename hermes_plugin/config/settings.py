@@ -48,7 +48,7 @@ class Settings:
     # Traits of her life, on or off per profile.
     reflection: bool = True  # her nights
     memory: bool = True  # notes and portraits of people
-    free_time: bool = True
+    activity: bool = True  # her thoughts and what she does by herself
     other_chats: bool = True  # what she said elsewhere lately
     stickers: bool = True  # her own pack, with her face
 
@@ -66,7 +66,7 @@ _TEXT_KEYS = (
     "vpn_profile",
 )
 _ALLOWED = "TELEGRAM_ALLOWED_USERS"
-_TRAITS = ("reflection", "memory", "free_time", "other_chats", "stickers")
+_TRAITS = ("reflection", "memory", "activity", "other_chats", "stickers")
 
 settings = Settings()
 
@@ -117,4 +117,6 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
         setattr(settings, key, str(get_config(key, "") or "").strip())
     for key in _TRAITS:
         setattr(settings, key, _flag(get_config(key, None)))
+    # The old name: a profile that turned it off stays off.
+    settings.activity = settings.activity and _flag(get_config("free_time", None))
     return settings

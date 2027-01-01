@@ -1,6 +1,6 @@
-"""What she wrote in free time, on its way to the chat.
+"""What she wrote by herself, on its way to the chat.
 
-Free time runs in a Hermes cron worker, a process of its own with no way to the
+Such a turn runs in a Hermes cron worker, a process of its own with no way to the
 chats. Her words wait here, and the gateway sends them on its next tick.
 """
 
@@ -10,11 +10,11 @@ import asyncio
 import logging
 import time
 
-from ....db import Database
-from ....spinal_cord.outbox import Outbox
-from ...accumbens.log import InitiativeLog
-from ...broca.reply import parse
-from ...broca.text_format import polish
+from ...db import Database
+from ...spinal_cord.outbox import Outbox
+from ..accumbens.log import InitiativeLog
+from .reply import parse
+from .text_format import polish
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +49,9 @@ class Unsaid:
                 continue
             if message_id:
                 self._log.record(
-                    int(chat_id), "free_time", message_id, expected=str(expected)
+                    int(chat_id), "own", message_id, expected=str(expected)
                 )
-            logger.info("free time: said in chat=%s", chat_id)
+            logger.info("own: said in chat=%s", chat_id)
 
     async def _post(self, chat_id: int, text: str) -> int | None:
         """Paragraphs go as separate messages, the way her replies in a talk do."""

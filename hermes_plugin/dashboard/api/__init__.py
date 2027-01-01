@@ -1,1 +1,1 @@
-"""Read-only views of what Vanessa thinks, decides, plans and changes."""
+"""Read-only views of what Vanessa thinks, decides, means to do and changes."""

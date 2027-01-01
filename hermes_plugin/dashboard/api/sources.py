@@ -54,7 +54,7 @@ def state_rows(sql: str, *params: Any) -> list[dict[str, Any]]:
 
 
 def data_rows(sql: str, *params: Any) -> list[dict[str, Any]]:
-    """Rows from the plugin's own database: journal, notes, plans."""
+    """Rows from the plugin's own database: journal, notes, thoughts."""
     return _rows(data_dir() / "data.db", sql, params)
 
 

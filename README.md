@@ -13,12 +13,12 @@ a bit mean when the question is dumb.
 
 In Telegram she reads every message of the group and decides herself whether to
 answer, react or stay quiet, the way a person in a chat does. She
-remembers people and what they told her. She plans free time of her own;
-at night she sleeps, rethinks the day and wakes up with what stayed of it. She may
+remembers people and what they told her. While she is awake thoughts come to
+her by themselves, and some she follows; at night she sleeps, rethinks the day and wakes up with what stayed of it. She may
 change her own character and code.
 
 The Hermes dashboard gets a Vanessa tab: what she did and why, what she
-plans, and what she keeps in mind.
+thought of today, and what she keeps in mind.
 
 The owner can look in from a phone too. When the dashboard has a public https
 address (`dashboard.public_url`), a 🧠 button appears in the private chat with

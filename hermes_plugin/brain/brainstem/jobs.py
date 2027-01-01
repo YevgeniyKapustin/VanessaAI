@@ -9,15 +9,16 @@ from hermes_constants import get_hermes_home
 
 from ...config.settings import settings
 from ...shared import Shared
-from ..cingulate.free_time.next_time import NextTime
-from ..cingulate.free_time.tools import FreeTools
-from ..cingulate.free_time.unsaid import Unsaid
+from ..broca.unsaid import Unsaid
 from ..cingulate.initiative.planned import Planned
 from ..cingulate.initiative.runner import Initiative
 from ..cingulate.initiative.situation import Situation
+from ..cingulate.own_turn import OwnTurn
+from ..cingulate.thinking import Thinking
+from ..cingulate.wandering import Wandering
 from ..hippocampus.sleep_tools import SleepTools
-from ..hypothalamus.clock import FreeTime
 from ..hypothalamus.night import Sleep
+from ..motor_cortex.own_tools import OwnTools
 from .heart import Heart, Job
 from .scope import profile_scope
 
@@ -31,24 +32,30 @@ def _initiative(shared: Shared, situation: Situation) -> Initiative:
     return Initiative(journal, outbox, log, (planned.offer,), posts.chats_due)
 
 
+def _thinking(ctx: Any, shared: Shared, situation: Situation) -> Thinking:
+    """Her life by herself, and the tools she has in it."""
+    db, journal, inside = shared.db, shared.journal, shared.inside
+    unsaid = Unsaid(db, shared.outbox, inside.said)
+    OwnTools(inside, journal, unsaid, shared.speech).register(ctx)
+    own = OwnTurn(db, journal, inside, shared.recall, situation)
+    own.register(ctx)
+    wandering = Wandering(db, journal, inside.mind, inside.stream, shared.zone)
+    return Thinking(db, shared.outbox, unsaid, inside, wandering, own, ctx.llm)
+
+
 def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
     db, zone = shared.db, shared.zone
-    journal, outbox = shared.journal, shared.outbox
-    inside = shared.inside
+    journal, inside = shared.journal, shared.inside
     situation = Situation(db, inside.said, zone)
     initiative = _initiative(shared, situation)
-    unsaid, plans = Unsaid(db, outbox, inside.said), inside.plans
-    jobs: list[Job] = [*of_channels, shared.album.tick, initiative.tick]
-    if settings.free_time:
-        FreeTools(inside, journal, unsaid, shared.speech).register(ctx)
-        next_time = NextTime(plans, shared.writer.ask, zone)
-        free_time = FreeTime(db, journal, outbox, unsaid, inside, next_time, situation)
-        jobs.append(free_time.tick)
+    night = Sleep(db, journal, shared.outbox, inside)
+    # Sleep first: nothing of hers begins on a beat where she falls asleep.
+    jobs: list[Job] = [*of_channels, shared.album.tick, initiative.tick, night.tick]
+    if settings.activity:
+        jobs.append(_thinking(ctx, shared, situation).tick)
     if settings.reflection:
         SleepTools(db, journal, shared.archive, zone).register(ctx)
         inside.days.register(ctx)
-        night = Sleep(db, journal, outbox, inside)
-        jobs.append(night.tick)
     if shared.lease is not None:
         jobs.append(shared.lease.tick)
     home = get_hermes_home()

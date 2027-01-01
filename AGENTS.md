@@ -101,8 +101,9 @@ your own on top of it without the owner's agreement.
   thinks. An answer, or a message she sends by herself (`prefrontal/mind_notes.py`),
   changes only what it names: a new line adds, `#12` in front changes that item, only
   DONE removes. The same thing in other words is the item she has. Unused, an item fades.
-  One may have its WHEN: at that moment her free time begins with it, once, and what she
-  does about it is hers. Any talk also shows two of what she means to do in other chats,
+  One may have its WHEN: at that moment a thought comes with it, once, and what she
+  does about it is hers. Chat 0 holds what she means to do for herself. Any talk also
+  shows two of what she means to do in other chats,
   first what concerns the one who writes.
 - Who may do what is settled before the brain (owner's decision, 2027-01-01): what she
   means, feels or remembers carries no mark of rights.
@@ -131,6 +132,11 @@ your own on top of it without the owner's agreement.
 - No diary (owner's decision, 2027-01-01): what stays of a day is the final answer of
   the night, as in sleep. `hippocampus/days.py` keeps it; on her mind is only what the
   last night wrote anew, older days come back by association.
+- There is no free time as a session (owner's decision, 2027-01-01). Awake, thoughts
+  come to her by themselves (`hypothalamus/boredom.py`, `cingulate/wandering.py`), and
+  they take the same two steps as a message: one short call, then her turn if the thought
+  pulls her. She sleeps by two processes (`hypothalamus/rhythm.py`): the pressure of
+  sleep and an inner clock that her people set (`entrain.py`).
 - A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

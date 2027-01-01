@@ -23,7 +23,6 @@ provides_tools:
   - vanessa_vpn
   - vanessa_say
   - vanessa_mind
-  - vanessa_free_time
   - vanessa_day
   - vanessa_people
 config_schema:
@@ -91,10 +90,10 @@ config_schema:
     type: bool
     default: true
     description: Her notes and portraits of people, vanessa_archive and the memory in every turn.
-  free_time:
+  activity:
     type: bool
     default: true
-    description: Free time of her own when the chats go quiet.
+    description: Her own thoughts while she is awake, and what she does by herself after them.
   other_chats:
     type: bool
     default: true

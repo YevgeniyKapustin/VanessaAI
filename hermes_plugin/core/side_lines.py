@@ -9,7 +9,7 @@ from functools import cache
 _NOTHING = re.compile(r"(?:(?:nothing|none)\b.*|ничего|нет)?", re.IGNORECASE)
 _EDGES = " \t\r\n.*_`<>•—-"
 # Several may stand on one line: each ends where the next begins.
-_WORDS = ("FELT", "CAME OUT", "REMINDS")
+_WORDS = ("FELT", "CAME OUT", "REMINDS", "THOUGHT", "PULLS")
 _LENGTH = 120
 
 

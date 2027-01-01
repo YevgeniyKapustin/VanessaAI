@@ -10,13 +10,13 @@ from .brain.accumbens.log import InitiativeLog
 from .brain.accumbens.outcomes import Outcomes
 from .brain.amygdala.feelings import Feelings
 from .brain.broca.speech import Speech
+from .brain.cingulate.stream import Stream
 from .brain.cortex.context import TurnContext
 from .brain.cortex.inside import Inside
 from .brain.cortex.llm import Writer
 from .brain.hippocampus.answers import Answers
 from .brain.hippocampus.days import Days
 from .brain.hippocampus.journal import Journal
-from .brain.hippocampus.plans import Plans
 from .brain.hippocampus.recall import Recall
 from .brain.hippocampus.reminded import Reminded
 from .brain.hypothalamus.tiredness import Tiredness
@@ -48,6 +48,7 @@ class Shared:
     stickers: Stickers
     speech: Speech
     context: TurnContext
+    recall: Recall
     lease: Lease | None
 
 
@@ -61,14 +62,15 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         days=days,
         feelings=Feelings(db, zone),
         outcomes=Outcomes(db, zone),
-        tiredness=Tiredness(db),
-        plans=Plans(db, zone),
+        tiredness=Tiredness(db, zone),
+        stream=Stream(db, zone),
         mind=Mind(db, zone),
         said=InitiativeLog(db),
         reminded=Reminded(),
     )
     writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
+    recall = Recall(db, journal, archive, zone, days)
     return Shared(
         db=db,
         zone=zone,
@@ -82,8 +84,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         writer=writer,
         stickers=stickers,
         speech=Speech(llm, talk, inside, stickers),
-        context=TurnContext(
-            journal, talk, Recall(db, journal, archive, zone, days), album, inside
-        ),
+        context=TurnContext(journal, talk, recall, album, inside),
+        recall=recall,
         lease=build_lease(db),
     )

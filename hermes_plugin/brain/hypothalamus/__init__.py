@@ -1,1 +1,1 @@
-"""Her rhythm: the hour, sleep, free time and the feel that somebody waits."""
+"""Her rhythm: the hour, sleep, boredom and the feel that somebody waits."""

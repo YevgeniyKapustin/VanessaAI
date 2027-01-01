@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from ....db import Database
-from ....spinal_cord.outbox import Outbox
-from ....spinal_cord.reach import only_answers
-from ....spinal_cord.signal import is_group
-from ...hippocampus.journal import Journal
+from ...db import Database
+from ...spinal_cord.outbox import Outbox
+from ...spinal_cord.reach import only_answers
+from ...spinal_cord.signal import is_group
+from ..hippocampus.journal import Journal
 
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.
-FREE_TIME = "vanessa-free-time"
-_SLEEP = "vanessa-sleep"
+OWN = "vanessa-own"
+SLEEP = "vanessa-sleep"
 # Where she only answers, every question may open a new chat.
 _ANSWERED = 20
 
@@ -59,8 +59,8 @@ def _unanswered(db: Database, chat_id: int) -> str:
 
 
 def occupied(outbox: Outbox) -> bool:
-    """She answers somebody, or her free time or sleep is on or about to begin."""
-    return outbox.answering() or away(FREE_TIME, _SLEEP)
+    """She answers somebody, or does something by herself, or goes over her day."""
+    return outbox.answering() or away(OWN, SLEEP)
 
 
 def away(*kinds: str) -> bool:

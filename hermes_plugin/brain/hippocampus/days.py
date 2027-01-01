@@ -45,11 +45,13 @@ class Days:
         """The night's final answer. A turn that failed changes nothing."""
         night = _NIGHT.search(str(user_message or "")) if platform == "cron" else None
         answer = str(assistant_response or "").strip()
-        if night is None or _failed(answer):
+        if night is None or failed(answer):
             return
         nothing = answer.strip("`\"'.").lower() in _NOTHING
         self._db.write(
-            "INSERT OR REPLACE INTO days VALUES (?, ?, ?)",
+            # A second sleep of one date adds to it, the newest first.
+            "INSERT INTO days VALUES (?, ?, ?) ON CONFLICT(day) DO UPDATE SET "
+            "what = trim(excluded.what || char(10) || what, char(10)), at = excluded.at",
             night[1],
             "" if nothing else answer,
             time.time(),
@@ -80,7 +82,7 @@ class Days:
         )
 
 
-def _failed(answer: str) -> bool:
+def failed(answer: str) -> bool:
     """Hermes puts its own notice in the place of an answer that never came."""
     from agent.turn_explainers import is_turn_explainer_reply
 

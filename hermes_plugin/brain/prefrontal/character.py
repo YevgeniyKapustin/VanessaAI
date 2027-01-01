@@ -51,5 +51,5 @@ class Character:
         return with_rules(request, self._work_rules)
 
     def alone(self, request: _Request) -> _Request:
-        """Nobody is there: her free time, her sleep, a task."""
+        """Nobody is there: a thought of her own, her sleep, a task."""
         return apply_identity(request, identity())

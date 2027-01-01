@@ -51,11 +51,11 @@ def _apart(db: Database, ranked: list[tuple], held: Held) -> list[Place]:
     for row_id, chat_id, _ in ranked:
         if row_id in taken:
             continue
-        around = _around(db, chat_id, row_id)
-        taken.update(item_id for item_id, _ in around)
+        near = surrounding(db, chat_id, row_id)
+        taken.update(item_id for item_id, _ in near)
         talk = [
             item
-            for _, item in around
+            for _, item in near
             if not held.holds(chat_id, item.id, item.created_at)
         ]
         found.append((chat_id, talk))
@@ -90,7 +90,7 @@ def _new(row: tuple, held: Held) -> bool:
     return not held.holds(chat_id, message_id, moment)
 
 
-def _around(db: Database, chat_id: int, row_id: int) -> list[tuple]:
+def surrounding(db: Database, chat_id: int, row_id: int) -> list[tuple]:
     """The message and one before and after it, with their row ids."""
     side = (
         f"SELECT * FROM (SELECT id, {COLUMNS} FROM messages "  # noqa: S608 - constants only

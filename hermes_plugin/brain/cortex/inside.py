@@ -1,4 +1,4 @@
-"""What she brings into a talk herself: her day, mood, feelings, plans and hopes."""
+"""What she brings into a talk herself: her day, mood, feelings, thoughts and hopes."""
 
 from __future__ import annotations
 
@@ -10,11 +10,14 @@ from ...spinal_cord.signal import Signal
 from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
+from ..cingulate.stream import Stream
 from ..hippocampus.days import Days
-from ..hippocampus.plans import Plans
 from ..hippocampus.reminded import Reminded
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
+
+# Of her own thoughts: a glimpse in a talk, more when she is by herself.
+_IN_A_TALK, _BY_HERSELF = 2, 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +27,7 @@ class Inside:
     feelings: Feelings
     outcomes: Outcomes
     tiredness: Tiredness
-    plans: Plans
+    stream: Stream
     mind: Mind
     said: InitiativeLog
     reminded: Reminded
@@ -38,7 +41,7 @@ class Inside:
             self.on_mind(),
             self.feelings.shown(chat_id),
             self.outcomes.shown(chat_id),
-            self.plans.shown_ahead(now.timestamp()) if settings.free_time else "",
+            self._thought(),
             self._besides(message) if settings.other_chats else "",
         )
 
@@ -47,6 +50,11 @@ class Inside:
 
     def _besides(self, message: Signal) -> str:
         return self.mind.besides(message.chat_id, message.sender_id)
+
+    def _thought(self) -> str:
+        """What she has been up to; it may touch any of her chats."""
+        shown = settings.activity and settings.other_chats
+        return self.stream.shown(_IN_A_TALK) if shown else ""
 
     def here(self, chat_id: int) -> tuple[str, ...]:
         """Of this chat alone: what she had in mind and what she hoped for."""
@@ -76,14 +84,14 @@ class Inside:
         )
 
     def alone(self, now: float) -> str:
-        """For her free time: how she is and what she has in mind to do."""
+        """For her turn by herself: how she is and what she has in mind to do."""
         blocks = (
             self.tiredness.shown(now),
             self.on_mind(),
             self.feelings.shown(0),
             self.outcomes.shown(0),
+            self.mind.shown(0),
             self.mind.take(now),
-            self.plans.take(now),
-            self.plans.shown_ahead(now),
+            self.stream.shown(_BY_HERSELF),
         )
         return "\n".join(filter(None, blocks))

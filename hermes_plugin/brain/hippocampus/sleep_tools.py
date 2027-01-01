@@ -7,9 +7,9 @@ from datetime import tzinfo
 from typing import Any
 
 from ...db import Database
-from ..cingulate.free_time.chats import your_chats
-from ..cingulate.free_time.tools import as_tool
+from ..cingulate.chats import your_chats
 from ..hypothalamus.night import SINCE
+from ..motor_cortex.own_tools import as_tool
 from ..prefrontal.doing import in_chat
 from ..temporal.people import PERSONAL, Archive, Person
 from .journal import Journal

@@ -1,4 +1,4 @@
-"""What she means to do: her plans, posts, wakings and Hermes jobs."""
+"""Her thoughts of today and what is ahead: posts, what she said, Hermes jobs."""
 
 from __future__ import annotations
 
@@ -7,7 +7,11 @@ from typing import Any
 
 from .sources import data_rows, home
 
-_MARKS = ("free_time_next", "free_time_started", "sleep_night")
+_MARKS = ("sleep_night",)
+_TODAY = """
+SELECT at, what, pull FROM thoughts
+WHERE date(at, 'unixepoch', 'localtime') = date('now', 'localtime') ORDER BY id DESC
+"""
 _PROMPT = 240
 # As in the initiative log: two hours to answer or react before it is unnoticed.
 _NOTICE = 2 * 3600
@@ -31,9 +35,9 @@ ORDER BY i.id DESC LIMIT 30
 """
 
 
-def plans() -> dict[str, Any]:
+def ahead() -> dict[str, Any]:
     return {
-        "plans": data_rows("SELECT at, about FROM plans ORDER BY at"),
+        "today": data_rows(_TODAY),
         "posts": data_rows(
             "SELECT text, wish, cron, task, next_run FROM posts "
             "WHERE done_at IS NULL ORDER BY next_run"

@@ -80,6 +80,10 @@ class Intentions:
         found = self._alive(where, number, now)
         return found[0] if found else None
 
+    def everything(self, now: float) -> list[Held]:
+        """All that lives, of every chat."""
+        return self._alive(f"? AND {_ALIVE} ORDER BY id", 1, now)
+
     def before_eyes(self, chat_id: int, now: float) -> list[Held]:
         """What she is at, and of the rest only as much as a mind holds."""
         doing = [held for held in self.of(chat_id, now) if held.kind == "doing"]

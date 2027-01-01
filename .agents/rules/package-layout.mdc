@@ -24,9 +24,9 @@ the brain but the way in and out of it.
 | `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py`, `inside.py` |
 | `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
 | `occipital/` | Pictures and stickers she sees | `photos.py`, `seen.py` |
-| `hippocampus/` | Journal, what stays of a day, past answers, what she means to do, traces that fade, the night's sorting | `journal.py`, `days.py`, `intentions.py`, `plans.py`, `traces.py`, `sleep_tools.py` |
-| `hypothalamus/` | Time of day, sleep, tiredness, when free time begins | `night.py`, `clock.py`, `tiredness.py` |
-| `cingulate/` | What she does unasked | `free_time/`, `initiative/` |
+| `hippocampus/` | Journal, what stays of a day, past answers, what she means to do, traces that fade, the night's sorting | `journal.py`, `days.py`, `intentions.py`, `traces.py`, `sleep_tools.py` |
+| `hypothalamus/` | Time of day, sleep and waking, the inner clock, tiredness, when a thought comes | `rhythm.py`, `night.py`, `boredom.py` |
+| `cingulate/` | What she does unasked: her own thoughts and what she does after them, speaking first | `wandering.py`, `thinking.py`, `own_turn.py`, `initiative/` |
 | `accumbens/` | What she expected and what came: better or worse | `log.py`, `outcomes.py` |
 | `amygdala/` | What stirs in her by itself and fades | `feelings.py`, `stir.py` |
 | `motor_cortex/` | Tools, reactions, stickers, the work VPN | `tools.py`, `gestures.py`, `abilities.py`, `vpn/` |

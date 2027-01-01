@@ -3,7 +3,7 @@
 Hermes keeps the talk there, hands every message to her and streams her answer
 as she writes it. So there is no gate, no quick look and no clean-up of what
 she says: the turn gets what is on her mind besides this talk, and her journal
-keeps what was said, for her other chats, her nights and her free time.
+keeps what was said, for her other chats, her nights and her thoughts.
 """
 
 from __future__ import annotations

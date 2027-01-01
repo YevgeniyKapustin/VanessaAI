@@ -42,6 +42,8 @@ def _day(at: float, zone: tzinfo) -> date:
 
 
 def _place(found: Elsewhere) -> str:
+    if not found.held.chat_id:
+        return "for yourself"
     if is_group(found.held.chat_id):
         return f"in the group «{plain(found.title or 'untitled')}»"
     return f"in private with {plain(found.person or '?')}"

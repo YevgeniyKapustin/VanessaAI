@@ -13,10 +13,10 @@
       outside: "Open it from Telegram: the 🧠 button in the private chat with the bot.",
       closed: "Only the bot's owner can read this. If that is you, close the page and open it again.",
       failed: "No connection to the server. What you see may be old.",
-      chat: "Answers in the chat", free_time: "Free time", sleep: "Asleep, going over the day",
+      chat: "Answers in the chat", own: "On its own", sleep: "Asleep, going over the day",
       job: "Busy with a job", idle: "Online", lastSaid: "last message", none: "nothing said yet",
       doing: "Right now", said: "Last message", life: "Its day", heard: "Read in 24 hours", spoke: "Written in 24 hours",
-      lastFree: "Last free time", lastSleep: "Last sleep", plans: "Plans", noPlans: "No plans.", thoughts: "Latest thoughts",
+      lastSleep: "Last sleep", ownToday: "Its own thoughts today", followed: "followed", noToday: "None yet.", ahead: "Ahead", noAhead: "Nothing ahead.", thoughts: "Latest thoughts",
       mind: "About itself and the world", user: "About you", noMemory: "Nothing remembered yet.", ago: "ago", now: "just now",
       min: "min", h: "h", d: "d",
     },
@@ -26,10 +26,10 @@
       outside: "Открой из Telegram: кнопка 🧠 в личке с ботом.",
       closed: "Это может читать только владелец бота. Если это ты, закрой страницу и открой снова.",
       failed: "Нет связи с сервером. На экране могут быть старые данные.",
-      chat: "Отвечает в чате", free_time: "Свободное время", sleep: "Спит и перебирает день",
+      chat: "Отвечает в чате", own: "Занята своим", sleep: "Спит и перебирает день",
       job: "Выполняет задание", idle: "На связи", lastSaid: "последнее сообщение", none: "сообщений ещё не было",
       doing: "Прямо сейчас", said: "Последнее сообщение", life: "День", heard: "Прочитано за сутки", spoke: "Написано за сутки",
-      lastFree: "Было свободное время", lastSleep: "Последний сон", plans: "Планы", noPlans: "Планов нет.", thoughts: "Последние мысли",
+      lastSleep: "Последний сон", ownToday: "Свои мысли за сегодня", followed: "сделано", noToday: "Пока не было.", ahead: "Впереди", noAhead: "Впереди ничего.", thoughts: "Последние мысли",
       mind: "О себе и мире", user: "О тебе", noMemory: "Пока ничего не запомнено.", ago: "назад", now: "только что",
       min: "мин", h: "ч", d: "дн",
     },
@@ -105,7 +105,7 @@
     if (work.source === "telegram") return T.chat;
     const its = function (name) { return jobs.some(function (job) { return String(job).startsWith(name); }); };
     if (work.source === "cron" && its("vanessa-sleep")) return T.sleep;
-    if (work.source === "cron" && its("vanessa-free-time")) return T.free_time;
+    if (work.source === "cron" && its("vanessa-own")) return T.own;
     return T.job;
   }
   function busyLine(work, jobs) {
@@ -137,11 +137,12 @@
     if (d.last) out.push(el("h2", { text: T.said }), el("p", { class: "said", text: d.last.text }), el("p", { class: "meta", text: [d.last.chat, ago(d.last.at)].filter(Boolean).join(" · ") }));
     out.push(el("h2", { text: T.life }), el("div", { class: "rows" },
       row(T.heard, String(d.day.heard || 0)), row(T.spoke, String(d.day.said || 0)),
-      d.marks.free_time_started && row(T.lastFree, ago(d.marks.free_time_started)),
       sleepDay(d.marks.sleep_night) && row(T.lastSleep, sleepDay(d.marks.sleep_night))));
-    const ahead = d.plans.map(function (p) { return row(clock(p.at), p.about); })
-      .concat(d.posts.map(function (p) { return row(p.next_run ? clock(p.next_run) : "", p.text || p.wish); }));
-    out.push(el("h2", { text: T.plans }), ahead.length ? el("div", { class: "rows" }, ahead) : el("p", { class: "meta", text: T.noPlans }));
+    const followed = d.today.filter(function (t) { return t.pull; }).length;
+    const own = d.today.map(function (t) { return row(clock(t.at), t.pull ? t.what + " → " + t.pull : t.what); });
+    out.push(el("h2", { text: T.ownToday + ": " + d.today.length + ", " + T.followed + " " + followed }), own.length ? el("div", { class: "rows" }, own) : el("p", { class: "meta", text: T.noToday }));
+    const ahead = d.posts.map(function (p) { return row(p.next_run ? clock(p.next_run) : "", p.text || p.wish); });
+    out.push(el("h2", { text: T.ahead }), ahead.length ? el("div", { class: "rows" }, ahead) : el("p", { class: "meta", text: T.noAhead }));
     if (d.thoughts.length) out.push(el("h2", { text: T.thoughts }), el("div", { class: "rows" }, d.thoughts.map(thought)));
     return out;
   }

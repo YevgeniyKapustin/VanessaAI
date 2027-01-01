@@ -91,13 +91,13 @@
   const SOURCE = { telegram: "chat", cron: "on her own", api_server: "API", subagent: "helper", oneshot: "one-off", tui: "terminal" };
   const sourceName = function (s) { return SOURCE[s] || s; };
   const KIND = { moment: "moment", event: "event", fact: "fact", glossary: "word", quote: "quote", recommendation: "advice" };
-  const INITIATIVE = { free_time: "free time" };
+  const INITIATIVE = { own: "on her own" };
   const cleanTitle = function (t) { return String(t || "").replace(/\s·\s.*$/, ""); };
   const failText = function (e) { return String((e && e.message) || e); };
 
   // Four blocks of numbers load independently: one failing never blanks the page.
   function useBlocks() {
-    const paths = { silence: "/silence?days=" + DAYS, plans: "/plans", growth: "/growth", stats: "/stats?days=" + DAYS };
+    const paths = { silence: "/silence?days=" + DAYS, ahead: "/ahead", growth: "/growth", stats: "/stats?days=" + DAYS };
     const [state, setState] = useState({});
     const load = useCallback(function () {
       Object.keys(paths).forEach(function (k) {
@@ -144,7 +144,7 @@
     return out;
   }
   // What a run of hers was, in words: her cron jobs have technical names.
-  const JOBS = [[/^vanessa-free-time/, "Free time"], [/^vanessa-task-/, "Her own task"], [/^vanessa-sleep|night/i, "Night"]];
+  const JOBS = [[/^vanessa-own/, "After a thought"], [/^vanessa-task-/, "Her own task"], [/^vanessa-sleep|night/i, "Night"]];
   function runTitle(g) {
     if (g.source === "telegram") return "Conversation";
     const t = cleanTitle(g.title), hit = JOBS.find(function (j) { return j[0].test(t); });
@@ -176,14 +176,14 @@
 
   // ---------------------------------------------------------------- now
   function Now(props) {
-    const live = (props.stats && props.stats.now) || [], m = (props.plans && props.plans.marks) || {};
+    const live = (props.stats && props.stats.now) || [], today = (props.ahead && props.ahead.today) || [];
     const busy = live[0];
     return h(Panel, { cls: "vn-now" + (busy ? " vn-live" : ""), bodyCls: "vn-now-body" },
       h("span", { className: "vn-dot" }),
       h("strong", null, busy ? "Busy: " + sourceName(busy.source) : "Quiet"),
       h("span", { className: "vn-now-meta" }, busy
         ? (busy.doing || cleanTitle(busy.title) || "")
-        : (m.free_time_next ? "Free time " + whenLabel(m.free_time_next) : "")));
+        : (today.length + " thoughts today, " + today.filter(function (t) { return t.pull; }).length + " followed")));
   }
 
   // ---------------------------------------------------------------- numbers: tiles and chart
@@ -257,10 +257,8 @@
 
   // ---------------------------------------------------------------- ahead
   function Ahead(props) {
-    const d = props.plans, m = d.marks || {};
+    const d = props.ahead;
     const items = []
-      .concat(m.free_time_next ? [{ at: m.free_time_next, kind: "Free time", text: "" }] : [])
-      .concat(d.plans.map(function (p) { return { at: p.at, kind: "Plan", text: p.about }; }))
       .concat(d.posts.map(function (p) { return { at: p.next_run, kind: p.task ? "Task" : "Post", text: p.wish || p.text }; }))
       .concat(d.jobs.filter(function (j) { return !CHECK_RE.test(j.name); }).map(function (j) { return { at: toSec(j.next), kind: runTitle({ title: j.name }), text: "" }; }))
       .sort(function (a, b) { return (a.at || 9e12) - (b.at || 9e12); });
@@ -307,7 +305,7 @@
     return by;
   }
   function buildEvents(blocks, thoughts, filter) {
-    const out = [], gr = blocks.growth, s = blocks.silence, p = blocks.plans;
+    const out = [], gr = blocks.growth, s = blocks.silence, p = blocks.ahead;
     const groups = groupThoughts(thoughts.items), rel = releases(gr, groups);
     groups.forEach(function (g) {
       if (CHECK_RE.test(cleanTitle(g.title))) return;
@@ -659,7 +657,7 @@
     const [page, setPage] = useState("now");
     const blocks = useBlocks(), thoughts = useThoughts("", true);
     const b = {}, errors = [];
-    ["silence", "plans", "growth", "stats"].forEach(function (k) {
+    ["silence", "ahead", "growth", "stats"].forEach(function (k) {
       const s = blocks.state[k] || {};
       if (s.data) b[k] = s.data;
       if (s.error) errors.push(s.error);
@@ -670,12 +668,12 @@
       page === "memory" ? null : errors.length ? h(ErrorBanner, { text: errors[0], retry: blocks.reload }) : null,
       page === "memory" ? null : h("div", { className: "vn-layout" },
         h("div", { className: "vn-left" },
-          h(Now, { stats: b.stats, plans: b.plans }),
+          h(Now, { stats: b.stats, ahead: b.ahead }),
           h(Tabs, { label: "Section", value: view, onPick: setView, items: VIEWS, cls: "vn-views" }),
           h(Feed, { blocks: b, thoughts: thoughts })),
         h("div", { className: "vn-right" },
           b.silence || b.stats ? h(Pulse, { silence: b.silence, stats: b.stats }) : h(Skeleton),
-          b.plans ? h(Ahead, { plans: b.plans }) : null,
+          b.ahead ? h(Ahead, { ahead: b.ahead }) : null,
           b.growth ? h(Knows, { growth: b.growth }) : null)));
   }
 

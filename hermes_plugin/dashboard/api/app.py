@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from .ahead import ahead
 from .memory import memory_texts
-from .plans import plans
 from .sources import at_home, data_rows, state_rows
 from .thoughts import thoughts
 
@@ -34,7 +34,7 @@ FROM messages WHERE created_at >= ?
 
 def app(home: str) -> dict[str, Any]:
     with at_home(home):
-        ahead = plans()
+        coming = ahead()
         last = data_rows(_LAST)
         counts = data_rows(_COUNTS, time.time() - _DAY)
         return {
@@ -42,10 +42,10 @@ def app(home: str) -> dict[str, Any]:
             "busy": state_rows(_BUSY, time.time()),
             "last": last[0] if last else None,
             "day": counts[0] if counts else {},
-            "plans": ahead["plans"],
-            "posts": ahead["posts"],
-            "marks": ahead["marks"],
-            "jobs": [job["name"] for job in ahead["jobs"]],
+            "today": coming["today"],
+            "posts": coming["posts"],
+            "marks": coming["marks"],
+            "jobs": [job["name"] for job in coming["jobs"]],
             "thoughts": thoughts(_THOUGHTS, None, "")["items"],
             "memory": memory_texts(),
         }

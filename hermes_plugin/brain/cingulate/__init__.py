@@ -1,1 +1,1 @@
-"""What moves her when nobody calls: her free time and speaking first."""
+"""What moves her when nobody calls: her own thoughts and speaking first."""

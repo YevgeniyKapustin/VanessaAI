@@ -1,7 +1,7 @@
 """What she is at right now in her other turns.
 
-Every chat is a session of its own, and her free time runs in a process of its
-own. Without this note one side takes the work of another for somebody else's, or
+Every chat is a session of its own, and what she does by herself runs in a process
+of its own. Without this note one side takes the work of another for somebody else's, or
 begins the same work a second time. Hermes keeps every running turn in its session
 store, so all sides can look there.
 """
@@ -41,7 +41,7 @@ _CHATS = "SELECT id FROM sessions WHERE source NOT IN ('cron', 'subagent')"
 
 
 def besides(chat_id: int, zone: tzinfo) -> str:
-    """For a chat: her turns in other chats, her free time, sleep or task."""
+    """For a chat: her turns in other chats, by herself, her sleep or a task."""
     lines = [
         f"- {place} since {_note(since, calls, zone)}"
         for source, chat, kind, name, since, calls in _rows(_RUNNING, time.time())
@@ -59,7 +59,7 @@ def besides(chat_id: int, zone: tzinfo) -> str:
 
 def _place(source: str, kind: str | None, name: str | None) -> str:
     if source == "cron":
-        return "on your own (your free time, your sleep or a task)"
+        return "on your own (after a thought, your sleep or a task)"
     # Of an app's chat Hermes keeps neither the kind nor the name.
     if not kind or not settings.other_chats:
         return ""
@@ -69,7 +69,7 @@ def _place(source: str, kind: str | None, name: str | None) -> str:
 
 
 def in_chat(chat_id: int, zone: tzinfo) -> str:
-    """For her free time: her turn that goes on in this chat."""
+    """For a turn by herself: her turn that goes on in this chat."""
     lines = [
         _note(since, calls, zone)
         for source, chat, _, _, since, calls in _rows(_RUNNING, time.time())

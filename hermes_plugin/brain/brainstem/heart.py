@@ -1,4 +1,4 @@
-"""What runs between the messages: posts, photos, her free time and sleep."""
+"""What runs between the messages: posts, photos, her thoughts and sleep."""
 
 from __future__ import annotations
 

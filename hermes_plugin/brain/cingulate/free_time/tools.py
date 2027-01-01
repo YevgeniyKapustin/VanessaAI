@@ -40,8 +40,8 @@ _SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "vanessa_mind": {
         "description": (
-            "Change what you have in mind about one of your chats, when it is done "
-            "or you think otherwise. Nobody sees it."
+            "Add to what you have in mind about one of your chats, change it or mark "
+            "it done. Nobody sees it."
         ),
         "parameters": {
             "type": "object",

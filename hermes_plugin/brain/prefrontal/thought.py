@@ -9,138 +9,58 @@ wherever it stands, and a text with no thought in it is all for the chat.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 
-from ...core.code_fences import FENCED_CODE, map_outside_fences
-from ...core.side_lines import value
+from ...core.code_fences import map_outside_fences
+from .thought_shape import Line, Thought
+from .thought_values import Part, items, numbers, plain
+from .thought_words import LINE, POINT, kind, number, once, opened
+
+__all__ = ["Line", "Thought", "read"]
 
 _FENCE = "```"
-_LENGTH = 300
-_POINT = "point"
-# She writes to people in Russian, and the model sometimes translates the words.
-_WORDS = {
-    "DOING": "doing",
-    "ДЕЛО": "doing",
-    "LEFT": "left",
-    "ОСТАЛОСЬ": "left",
-    "MEAN TO": "ahead",
-    "ЗАДУМАЛА": "ahead",
-    "WHEN": "when",
-    "КОГДА": "when",
-    "WAITING FOR": "waiting",
-    "ЖДУ": "waiting",
-    "SAY": _POINT,
-    "ГОВОРЮ": _POINT,
-}
-_ANY = "|".join(_WORDS)
-_GLUES = len(set(_WORDS.values())) - 1
-# The word may be bold or stand in a list.
-_LABEL = (
-    r"^[ \t]*(?:[-•>#]+[ \t]*|\d+[.)][ \t]*)?(?P<mark>\*\*|__|`)?"
-    rf"(?P<word>{_ANY})(?(mark)(?:(?P=mark)[ \t]*:|:[ \t]*(?P=mark))|[ \t]*:)[ \t]*"
-)
-_STRICT = re.compile(_LABEL, re.MULTILINE)
-_LINE = re.compile(rf"{_LABEL}(?P<rest>.*)$", re.MULTILINE)
-# "Left: …" in the middle of a talk is talk; at the very beginning it is the shape.
-_LOOSE = re.compile(_LABEL, re.MULTILINE | re.IGNORECASE)
-# Several on one line: each gets its own. The number of a list stays with its word.
-_GLUED = re.compile(
-    rf"(?<=\S)(?<!^\d[.)])(?<!^[-•>#])[ \t(]+(?=(?:\*\*|__|`)?(?:{_ANY})(?:\*\*|__|`)?[ \t]*:)",
-    re.MULTILINE,
-)
-_WORD = re.compile(rf"\b({_ANY})(?:\*\*|__|`)?[ \t]*:")
-
-
-@dataclass(frozen=True, slots=True)
-class Thought:
-    """None: that line was not written; empty: there is nothing."""
-
-    doing: str | None = None
-    # Of what she does, the part she goes on with right after her words.
-    left: str = ""
-    ahead: str | None = None
-    # Its moment, if it has one.
-    when: str = ""
-    waiting: str | None = None
-    # What she wants to say; empty when nothing.
-    point: str = ""
-
-    @property
-    def bare(self) -> bool:
-        """No line of the thought in it."""
-        return self.doing is None and self.ahead is None and self.waiting is None
-
-    def written(self, point: str) -> str:
-        """The whole answer for her history, in the shape she is asked to keep."""
-        left = f". LEFT: {self.left}" if self.left else ""
-        when = f". WHEN: {self.when}" if self.when else ""
-        return (
-            f"DOING: {self.doing or 'nothing'}{left}\n"
-            f"MEAN TO: {self.ahead or 'nothing'}{when}\n"
-            f"WAITING FOR: {self.waiting or 'nothing'}\n"
-            f"SAY:\n{point}"
-        )
 
 
 def read(raw: str) -> Thought:
-    text, label = _opened(raw.strip())
-    marks = [mark for mark in label.finditer(text) if not _in_code(text, mark)]
+    text, marks = opened(raw.strip())
     if not marks:
         return Thought(point=text)
-    said = next((mark for mark in marks if _kind(mark) == _POINT), None)
+    # "Done: here is the link" is talk.
+    if {kind(mark) for mark in marks} == {"done"}:
+        return Thought(point=raw.strip())
+    said = next((mark for mark in marks if kind(mark) == POINT), None)
     if said is not None:
         held = [mark for mark in marks if mark.start() < said.start()]
-        return Thought(
-            **_held(text[: said.start()], held), point=_point(text[said.end() :])
-        )
+        return _thought(text[: said.start()], held, text[said.end() :])
     # No SAY: the thought ends with its last line, what comes after is the point.
-    held = _once(marks)
+    held = once(text, marks)
     end = text.find("\n", held[-1].end())
     end = len(text) if end < 0 else end
-    return Thought(**_held(text[:end], held), point=_point(text[end:]))
+    return _thought(text[:end], held, text[end:])
 
 
-def _opened(text: str) -> tuple[str, re.Pattern[str]]:
-    """The text, each word on its own line, and how to look for the words in it."""
-    bare = re.sub(r"^```\w*\s*\n", "", text)
-    if _LOOSE.match(bare):
-        return _GLUED.sub("\n", bare, count=_GLUES), _LOOSE
-    # Something stands before the thought. One such word alone may be talk.
-    found = set(_WORD.findall(FENCED_CODE.sub("", text)))
-    glues = _GLUES + 1 if len(found) > 1 else 0
-    return (_GLUED.sub("\n", text, count=glues) if glues else text), _STRICT
-
-
-def _in_code(text: str, mark: re.Match[str]) -> bool:
-    return any(
-        code.start() < mark.start() < code.end() for code in FENCED_CODE.finditer(text)
-    )
-
-
-def _kind(mark: re.Match[str]) -> str:
-    return _WORDS[mark["word"].upper()]
-
-
-def _once(marks: list[re.Match[str]]) -> list[re.Match[str]]:
-    """Up to the first word that comes again: from there it is another thought."""
-    kinds = [_kind(mark) for mark in marks]
-    fresh = [kind not in kinds[:index] for index, kind in enumerate(kinds)]
-    return marks[: fresh.index(False)] if False in fresh else marks
-
-
-def _held(text: str, marks: list[re.Match[str]]) -> dict[str, str]:
+def _thought(text: str, marks: list[re.Match[str]], said: str) -> Thought:
     """A value goes on till the next word. Empty when she began with SAY."""
     ends = [mark.start() for mark in marks[1:]] + [len(text)]
-    return {
-        _kind(mark): value(text[mark.end() : end], _LENGTH)
+    parts = [
+        Part(kind(mark), number(mark), text[mark.end() : end])
         for mark, end in zip(marks, ends, strict=False)
-    }
+    ]
+    last = {part.kind: part.text for part in parts}
+    return Thought(
+        doing=plain(last["doing"]) if "doing" in last else None,
+        left=plain(last.get("left", "")),
+        ahead=items(parts, "ahead"),
+        waiting=items(parts, "waiting"),
+        done=numbers(last.get("done", "")),
+        point=_point(said),
+        labelled=bool(parts),
+    )
 
 
 def _point(text: str) -> str:
     """Without what she wrote of the thought once more in the middle of it."""
-    plain = map_outside_fences(_even_fences(text.strip()), _without_thought).strip()
-    return "" if plain.strip(" .`<>").casefold() == "nothing" else plain
+    clean = map_outside_fences(_even_fences(text.strip()), _without_thought).strip()
+    return "" if clean.strip(" .`<>").casefold() == "nothing" else clean
 
 
 def _even_fences(text: str) -> str:
@@ -153,8 +73,8 @@ def _even_fences(text: str) -> str:
 
 
 def _without_thought(text: str) -> str:
-    return _LINE.sub(_only_point, text)
+    return LINE.sub(_only_point, text)
 
 
 def _only_point(line: re.Match[str]) -> str:
-    return line["rest"] if _kind(line) == _POINT else ""
+    return line["rest"] if kind(line) == POINT else ""

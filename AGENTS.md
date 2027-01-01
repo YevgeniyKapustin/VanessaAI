@@ -81,8 +81,8 @@ your own on top of it without the owner's agreement.
 - A turn has two steps, as in a person (owner's decision, 2027-01-01). First
   what comes by itself: the quick look in a group, `amygdala/stir.py` in private, one
   short call with no tools. Then her turn, and its answer is the work of the
-  prefrontal cortex: DOING, MEAN TO, WAITING FOR, then SAY. Feelings, outcomes and the
-  choice to speak are not its business, it only gets them ready.
+  prefrontal cortex: DOING, MEAN TO, WAITING FOR, DONE, then SAY. Feelings, outcomes and
+  the choice to speak are not its business, it only gets them ready.
 - Thinking and speech are two steps, as in a person (owner's decision, 2027-01-01). Her
   cortex writes under SAY what she wants to say, and `broca/speech.py` finds the words in
   a short call of its own: it sees the talk, her feelings and the point, never the work.
@@ -95,12 +95,15 @@ your own on top of it without the owner's agreement.
 - The thought never goes to the chat, also when no words came. Every text of hers
   passes `prefrontal/thought.py` `read` before anything else; `on_reply` must never
   return an empty string, or Hermes sends the text as the model wrote it.
-- `prefrontal/mind.py` holds the three lines of each chat while she thinks, between the
-  talks they lie in `hippocampus/intentions.py`. She writes them anew with every answer
-  and with every message she sends by herself (`prefrontal/mind_notes.py`); a line she
-  left out stays as it was. MEAN TO may have its WHEN: at that moment her free time
-  begins with it, once, and what she does about it is hers. Any talk also shows two of
-  what she means to do in other chats, first what concerns the one who writes.
+- Every intention is an item of its own, as in a person: it stays till it is done or
+  given up, and only what changed changes. `hippocampus/intentions.py` keeps them (DOING,
+  one per chat, MEAN TO and WAITING FOR), `prefrontal/mind.py` holds them while she
+  thinks. An answer, or a message she sends by herself (`prefrontal/mind_notes.py`),
+  changes only what it names: a new line adds, `#12` in front changes that item, only
+  DONE removes. The same thing in other words is the item she has. Unused, an item fades.
+  One may have its WHEN: at that moment her free time begins with it, once, and what she
+  does about it is hers. Any talk also shows two of what she means to do in other chats,
+  first what concerns the one who writes.
 - Who may do what is settled before the brain (owner's decision, 2027-01-01): what she
   means, feels or remembers carries no mark of rights.
 - Her past answers come back

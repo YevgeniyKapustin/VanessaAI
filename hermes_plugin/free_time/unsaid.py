@@ -10,8 +10,8 @@ import asyncio
 import logging
 import time
 
+from ..accumbens.log import InitiativeLog
 from ..db import Database
-from ..initiative.log import InitiativeLog
 from ..outbox import Outbox
 from ..reply import parse
 from ..text_format import polish

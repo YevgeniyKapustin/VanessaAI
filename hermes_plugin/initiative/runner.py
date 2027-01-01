@@ -10,9 +10,9 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 
+from ..accumbens.log import InitiativeLog
 from ..hippocampus.journal import Journal
 from ..outbox import Outbox
-from .log import InitiativeLog
 from .offer import Later, Offer, retry_later
 
 logger = logging.getLogger(__name__)

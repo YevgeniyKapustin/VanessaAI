@@ -10,10 +10,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from ..cerebellum.review import in_review
 from ..core.messages import ContextMessage
 from ..hippocampus.journal import Journal
 from ..platforms import TELEGRAM
-from ..review import in_review
 from ..thalamus.turns import Turns
 
 _QUOTE = 200

@@ -11,6 +11,7 @@ from .bootstrap import open_groups
 from .broca.delivery import Delivery
 from .broca.files import for_guest
 from .broca.reply import SILENT, parse
+from .cerebellum.review import in_review
 from .config.owners import is_owner
 from .inbound import Inbound
 from .motor_cortex.gestures import Gestures
@@ -19,7 +20,6 @@ from .occipital.heard import heard
 from .platforms import TELEGRAM
 from .prefrontal.policy import called_names, check_tool, full_access
 from .prefrontal.work import Work, noted
-from .review import in_review
 from .scope import adapter_for
 from .shared import Shared
 from .thalamus.gate import Gate

@@ -14,9 +14,9 @@ from typing import Any
 
 from gateway.session_context import get_session_env
 
+from ..cerebellum.review import in_review
 from ..inbound import Inbound
 from ..platforms import API
-from ..review import in_review
 from ..shared import Shared
 from .ids import Ids
 from .message import read

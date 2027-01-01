@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from .db import Database
-from .prefrontal.schedule import Posts
+from ..db import Database
+from ..prefrontal.schedule import Posts
 
 _MARK = "audit_seeded"
 _WISH = (
@@ -22,7 +22,8 @@ def seed_audit(
     if not owner_id or db.mark(_MARK):
         return
     text = (
-        (Path(__file__).parent / "prompt" / "audit.md")
+        Path(__file__)
+        .with_name("audit.md")
         .read_text(encoding="utf-8")
         .replace("{logs}", str(home / "logs"))
         .replace("{db}", str(data / "data.db"))

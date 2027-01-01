@@ -34,7 +34,7 @@ the brain but the way in and out of it.
 | `cerebellum/` | Getting better: review of skills, self-audit | `review.py`, `audit.py` |
 
 Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`
-(composition root), `db.py`, `config/`, `core/` (shared DTOs),
+(composition root), `db.py`, `migrations/` (numbered steps of the database), `config/`, `core/` (shared DTOs),
 `access/` (who may use which tool: a lock on the door, not self-control),
 `dashboard/`, `miniapp/`.
 

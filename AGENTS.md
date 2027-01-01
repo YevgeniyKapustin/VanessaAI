@@ -23,7 +23,7 @@ your own on top of it without the owner's agreement.
   does in a person (`docs/brain/index.html` shows it). A prompt lies beside the
   module that reads it. The regions lie in `hermes_plugin/brain/`, and paths like
   `prefrontal/mind.py` start there. `spinal_cord/` stays beside it: it is the way in
-  and out. What is no part of a mind stays outside too: `db.py`, `config/`, `core/`,
+  and out. What is no part of a mind stays outside too: `db.py`, `migrations/`, `config/`, `core/`,
   `access/` (who may use which tool), `dashboard/`, `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
   in common, `spinal_cord/telegram/chat.py` puts together the chats with a bot,
@@ -145,6 +145,13 @@ your own on top of it without the owner's agreement.
 
 The version is 5.<number of commits>. Nobody writes it by hand: `self_deploy.sh`
 counts it and puts it into the installed copy, in the repository it stays `5.0`.
+
+A change of the database is a new file in `hermes_plugin/migrations/`
+(`v006_what.py`, next number, `upgrade(connection)`); a released one is never
+edited. It runs once at the start (`PRAGMA user_version`), so no `executescript`
+or commit inside. To roll the plugin back: stop the gateway, remove
+`data.db-wal` and `data.db-shm`, put `data.db.v<N>` back as `data.db`; what was
+written since is lost.
 
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector
 store, no embedding model: they use too much RAM.

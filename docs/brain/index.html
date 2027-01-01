@@ -5,32 +5,43 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мозг Ванессы</title>
 <meta name="claude:search" content="Интерактивная 3D-модель мозга Ванессы по снимкам МРТ. Мозг крутят, отдел нажимают и читают, что он делает. Три сценария показывают путь сигнала по шагам: сообщение в группе, свободное время, ночь. Анатомическая модель на чёрном фоне.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Tektur:wght@600;800&display=swap">
 <style>
-:root{color-scheme:dark;--line:#4a3841;--dim:#c5b0b9;--cyan:#19cdf2}
+/* неоновый снимок в тёмной клинике: голубой значит «выбрано», маджента значит «сигнал» */
+:root{color-scheme:dark;--ground:#070612;--panel:#0f0d24;--text:#eceaff;--dim:#aeabdb;--line:#463f82;--cyan:#22e6ff;--magenta:#ff3bd4;
+--body:"Exo 2",system-ui,sans-serif;--display:Tektur,"Exo 2",system-ui,sans-serif;}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#120d10;color:#f6eef1;font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+button,#card{--cut:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+body{margin:0;min-height:100vh;color:var(--text);font:16px/1.5 var(--body);overflow-x:clip;background:var(--ground);
+background-image:radial-gradient(70% 55% at 30% 45%,#1d1352 0,transparent 70%),radial-gradient(45% 40% at 100% 0,#3a0b3c 0,transparent 70%),linear-gradient(#8b7cff0e 1px,transparent 1px),linear-gradient(90deg,#8b7cff0e 1px,transparent 1px);
+background-size:100% 100%,100% 100%,44px 44px,44px 44px}
 .band{padding:clamp(20px,3vw,36px) max(16px,3vw)}.band>*{max-width:1280px;margin-inline:auto}
-h1{font:600 clamp(28px,4.4vw,46px)/1.05 Unbounded,system-ui,sans-serif;margin:0 auto 8px}
-h2{font:600 clamp(18px,1.75vw,22px)/1.2 Unbounded,system-ui,sans-serif;margin:0 0 10px;hyphens:auto}
+h1{font:800 clamp(28px,4.6vw,50px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0 auto 8px;text-shadow:-2px 0 #ff3bd4b0,2px 0 #22e6ffb0}
+h2{font:600 clamp(20px,1.9vw,24px)/1.2 var(--display);color:var(--cyan);margin:0 0 12px;hyphens:auto;text-wrap:balance}
 p{margin-block:0}
-button{font:500 16px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;background:none;border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:8px 16px;cursor:pointer}
-button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#120d10}button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-block:18px 6px}.bar span{flex:1}
+button{--c:10px;--fill:var(--panel);--edge:var(--line);position:relative;isolation:isolate;font:500 16px/1.2 var(--body);color:var(--text);background:var(--edge);border:0;clip-path:var(--cut);min-height:44px;padding:9px 18px;cursor:pointer}
+button::before{content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--fill);clip-path:var(--cut);box-shadow:inset var(--stripe,0px) 0 0 var(--h,transparent)}
+button:hover{--edge:var(--cyan)}
+button[aria-pressed=true]{--fill:var(--cyan);--edge:var(--cyan);color:var(--ground);font-weight:600}
+button:disabled{--edge:var(--line);opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}button:focus-visible{clip-path:none;outline-color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-block:18px 10px}.bar span{flex:1}
 .top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
-#view{position:relative;height:clamp(320px,41vw,520px);touch-action:pan-y;cursor:grab}#view:active{cursor:grabbing}
+#view{position:relative;height:clamp(320px,41vw,520px);touch-action:pan-y;cursor:grab;background:radial-gradient(closest-side,#3a2a9c55,transparent)}#view:active{cursor:grabbing}
 #view canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-#view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#view line{stroke:#c5b0b9;stroke-width:1}#view line.on{stroke:var(--cyan);stroke-width:2}
-#view button{position:absolute;min-height:32px;padding:4px 8px;border:0;font-size:15px;white-space:nowrap;transform:translateY(-50%);text-shadow:0 0 6px #120d10}
-#view button[aria-pressed=true]{text-shadow:none}#view button:hover:not([aria-pressed=true]){color:var(--cyan)}
+#view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#view line{stroke:#8e89cc;stroke-width:1}#view line.on{stroke:var(--cyan);stroke-width:2}
+#view button{--c:7px;--fill:#0a0819e8;--edge:#342f63;position:absolute;min-height:32px;padding:4px 11px;font-size:15px;white-space:nowrap;transform:translateY(-50%)}
+#view button:hover{--edge:var(--cyan)}#view button[aria-pressed=true]{--fill:var(--cyan);--edge:var(--cyan)}
 #fail{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim)}
-#step{display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-top:2px solid var(--cyan);padding-top:12px;min-height:88px}#step.on{display:grid}#step b{display:block}
-#card{background:#241a1f;border-radius:12px;padding:22px 22px 26px}
-.chips{display:none;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none;padding:8px 12px}.nogl .chips{display:flex}.nogl #fail{display:grid}
+#step{display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-top:2px solid var(--magenta);box-shadow:0 -8px 18px -10px var(--magenta);padding-top:12px;min-height:88px}#step.on{display:grid}#step b{display:block;font:600 16px/1.4 var(--display);color:#ff8ae4}
+#card{--c:22px;position:relative;isolation:isolate;background:linear-gradient(150deg,var(--cyan),var(--line) 35%,var(--line) 70%,var(--magenta));clip-path:var(--cut);padding:24px 24px 28px}
+#card::before{content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--panel);clip-path:var(--cut)}
+.chips{display:none;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.chips button{--stripe:4px;flex:none;padding:8px 14px}.nogl .chips{display:flex}.nogl #fail{display:grid}
 details{font-size:14px;color:var(--dim);text-align:right}summary{list-style:none;width:max-content;margin-left:auto;cursor:pointer;opacity:.5;padding:10px 0 10px 24px}summary::-webkit-details-marker{display:none}details[open] summary,summary:hover{opacity:1}details a{color:inherit}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.chips{display:flex}.bar span{flex-basis:100%}#step{grid-template-columns:1fr 1fr}#step p{grid-column:1/-1;grid-row:1}}
+@media(prefers-reduced-motion:no-preference){#card h2{animation:glitch .35s steps(2,end)}}
+@keyframes glitch{0%{transform:translateX(-5px);text-shadow:5px 0 var(--magenta),-5px 0 #6a5cff;clip-path:inset(0 0 55% 0)}35%{transform:translateX(4px);text-shadow:-4px 0 var(--magenta),4px 0 #6a5cff;clip-path:inset(45% 0 0 0)}70%{transform:translateX(-2px);text-shadow:2px 0 var(--magenta);clip-path:inset(0)}100%{transform:none;text-shadow:none}}
 </style>
 </head>
 <body>
@@ -52,10 +63,10 @@ details{font-size:14px;color:var(--dim);text-align:right}summary{list-style:none
 <script>
 {
 const R={
-prefrontal:{n:'Префронтальная кора',h:'Держит в уме, кто я, чем занят, что задумано и чьего ответа ждать. Взвешивает просьбы и следит, чтобы дело не осталось на полпути.'},
+prefrontal:{n:'Префронтальная кора',h:'Держит в уме, кто я, чем занят, что задумано и чьего ответа ждать. Взвешивает просьбы и следит, чтобы дело не осталось на полпути. Решает, что сказать.'},
 cortex:{n:'Ассоциативная кора',h:'Сводит вместе всё, что видно, слышно и помнится, и думает.'},
 motor:{n:'Моторная кора',h:'Превращает решение в действие: взять инструмент, сделать жест.'},
-broca:{n:'Зона Брока',h:'Превращает мысль в связную речь и делит её на фразы.'},
+broca:{n:'Зона Брока',h:'Находит слова для того, что решено сказать, и делит речь на фразы.'},
 temporal:{n:'Височная доля',h:'Понимает разговор, узнаёт людей и помнит, что о них известно.'},
 occipital:{n:'Затылочная кора',h:'Видит и понимает, что на картинке.'},
 cingulate:{n:'Поясная кора',h:'Побуждает к делу, когда никто не просил: занять себя, заговорить без повода.'},
@@ -69,19 +80,21 @@ cerebellum:{n:'Мозжечок',h:'Оттачивает навыки на ош�
 stem:{n:'Ствол мозга',h:'Ритм, который не останавливается: сердцебиение, пробуждение, тревога, если что-то отказало.'},
 spinal:{n:'Спинной мозг',h:'Проводит сигналы туда и обратно: что пришло извне и что уходит в ответ.'}};
 const RUNS=[
-['Сообщение в группе',[['spinal','Сообщение приходит извне и становится сигналом: кто, что сказал, наедине или при людях. Откуда оно, дальше уже неважно.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['amygdala','Что-то в ней отзывается раньше мысли: тепло, обида, скука.'],['reward','Если это ответ на её слова, вышло лучше или хуже, чем она ждала.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['prefrontal','Собирает мысль: чем занята, что задумала, чьего ответа ждёт. Чувство может показать, а может придержать.'],['broca','Мысль остаётся внутри, в чат уходит только речь.'],['prefrontal','Если дело не закончено, берётся за него дальше сама.']]],
-['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила, или подошёл срок того, что задумала.'],['cingulate','Никто её не звал: это её собственное время.'],['hippocampus','Возвращает задуманное: что собиралась сделать и кто ей ещё не ответил.'],['prefrontal','Держит это в уме и взвешивает, за что взяться.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['spinal','Если что-то написала, сообщение уходит в чат.'],['prefrontal','Выполненное обещание уходит из головы.'],['reward','Потом сравнивает, чего ждала, с тем, что вышло.']]],
+['Сообщение в группе',[['spinal','Сообщение приходит извне и становится сигналом: кто, что сказал, наедине или при людях. Откуда оно, дальше уже неважно.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['amygdala','Что-то в ней отзывается раньше мысли: тепло, обида, скука.'],['reward','Если это ответ на её слова, вышло лучше или хуже, чем она ждала.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['prefrontal','Собирает мысль: чем занята, что задумала, чьего ответа ждёт. Решает, что сказать. Чувство может показать, а может придержать.'],['broca','Находит для этого слова. Мысль остаётся внутри, в чат уходит только речь.'],['prefrontal','Если дело не закончено, берётся за него дальше сама.']]],
+['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила, или подошёл срок того, что задумала.'],['cingulate','Никто её не звал: это её собственное время.'],['hippocampus','Возвращает задуманное: что собиралась сделать и кто ей ещё не ответил.'],['prefrontal','Держит это в уме и взвешивает, за что взяться.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['broca','Если решила кому-то написать, находит для этого слова.'],['spinal','Сообщение уходит в чат.'],['prefrontal','Выполненное обещание уходит из головы.'],['reward','Потом сравнивает, чего ждала, с тем, что вышло.']]],
 ['Ночь',[['hypothalamus','День сменился, в чатах стало тихо: пора спать.'],['hippocampus','Перечитывает прошедший день.'],['amygdala','Вспоминает, что в нём задело.'],['temporal','Если впечатление о ком-то изменилось, переписывает его портрет.'],['cerebellum','Может пересмотреть свои навыки: что устарело, чего не хватает.'],['hippocampus','Записывает день в дневник, своими словами.'],['prefrontal','Задумывает, чем займётся завтра.']]]];
 const $=i=>document.getElementById(i),ids=Object.keys(R);
 const DEEP='cingulate basal thalamus hypothalamus reward amygdala hippocampus'.split(' ');
 const OUTER='prefrontal motor cortex broca temporal occipital cerebellum stem spinal'.split(' ');
-const COLOR={prefrontal:0xd98a92,motor:0xb9586f,cortex:0xe3a79c,broca:0xf0b9a0,temporal:0xb083a8,occipital:0x8f4a70,other:0xcdaaa2,cingulate:0xb04a6c,cerebellum:0xa9745f,stem:0xd9b3a4,spinal:0xd9b3a4,basal:0xc2477a,thalamus:0xe0a04e,hypothalamus:0xe9757a,reward:0xf2c572,amygdala:0xf0603c,hippocampus:0x9a78d0};
+const COLOR={prefrontal:0x4f6dff,motor:0x9b4dff,cortex:0x6a5a9e,broca:0xff4fae,temporal:0x14a98c,occipital:0xe8742c,other:0x49447a,cingulate:0xc22d6e,cerebellum:0x2b6fa8,stem:0x8d97c4,spinal:0x8d97c4,basal:0xd143e0,thalamus:0xffb31f,hypothalamus:0xff7a7a,reward:0xc8f032,amygdala:0xff3b2f,hippocampus:0x7d6bff};
+const hue=i=>'#'+COLOR[i].toString(16).padStart(6,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let run=-1,step=0,sel='prefrontal',inner=false,view=null;
 
 function card(){
   const r=R[sel];
-  $('card').innerHTML=`<h2>${r.n}</h2><p>${r.h}</p>`;
+  if($('card').dataset.r===sel)return;
+  $('card').dataset.r=sel;$('card').innerHTML=`<h2>${r.n}</h2><p>${r.h}</p>`;
 }
 function update(){
   card();
@@ -99,17 +112,28 @@ function build(){
   const T=THREE,host=$('view'),gl=new T.WebGLRenderer({antialias:true,alpha:true});
   gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.outputEncoding=T.sRGBEncoding;host.prepend(gl.domElement);
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,10,2000),head=new T.Group(),mats={};
-  scene.add(head,new T.HemisphereLight(0xfff1ea,0x3a1626,.7));
-  const key=new T.DirectionalLight(0xffffff,1.25),rim=new T.DirectionalLight(0x19cdf2,1.1),low=new T.DirectionalLight(0xff9fb5,.25);
+  const sweep={value:-999};
+  scene.add(head,new T.HemisphereLight(0xcfd4ff,0x1c0a33,.6));
+  const key=new T.DirectionalLight(0xe8ecff,.85),rim=new T.DirectionalLight(0xff3bd4,1.3),low=new T.DirectionalLight(0x22e6ff,.55);
   key.position.set(-120,190,220);rim.position.set(170,110,-220);low.position.set(60,-160,120);scene.add(key,rim,low);
   const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),B=BRAIN,mid=[0,-15,-8];
   const to=(x,y,z)=>new T.Vector3(-(y-mid[1]),z-mid[2],-(x-mid[0]));
   const lin=h=>new T.Color(h).convertSRGBToLinear();
   function mat(id){
     if(mats[id])return mats[id];
-    const m=new T.MeshStandardMaterial({color:lin(COLOR[id]),roughness:.48,metalness:.02,vertexColors:true,side:T.DoubleSide});
-    m.userData={id,base:lin(COLOR[id]),glass:{value:0},a:1,c:m.color.clone()};
-    m.onBeforeCompile=s=>{s.uniforms.glass=m.userData.glass;s.fragmentShader='uniform float glass;\n'+s.fragmentShader.replace('#include <dithering_fragment>','float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.2);gl_FragColor.a*=mix(1.,.25+2.6*fr,glass);')};
+    const m=new T.MeshStandardMaterial({color:lin(COLOR[id]),roughness:.42,metalness:.1,vertexColors:true,side:T.DoubleSide});
+    const u=m.userData={id,base:lin(COLOR[id]),glass:{value:0},hot:{value:0},tint:{value:new T.Color(COLOR[id])},a:1};
+    m.onBeforeCompile=s=>{
+      Object.assign(s.uniforms,{glass:u.glass,hot:u.hot,tint:u.tint,sweep});
+      s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+      s.fragmentShader='uniform float glass,hot,sweep;uniform vec3 tint;varying vec3 vP;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`
+        float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.4);
+        float slice=smoothstep(.72,1.,abs(fract(vP.y/4.5)-.5)*2.);
+        float band=exp(-pow((vP.y-sweep)/4.,2.));
+        vec3 glow=mix(tint,vec3(.34,.46,1.),glass*.8);
+        gl_FragColor.rgb=gl_FragColor.rgb*(.5-.1*slice+.25*hot)+glow*(1.45*rim+.34*slice+.1*hot)+vec3(.13,.9,1.)*band*.6;
+        gl_FragColor.a*=mix(1.,.12+3.2*rim+1.1*slice+3.*band,glass);`);
+    };
     return mats[id]=m;
   }
   const meshes=B.meshes.map(m=>{
@@ -124,38 +148,59 @@ function build(){
   });
   const at={};for(const k in B.anchors)at[k]=to(...B.anchors[k]);
   const path=new T.Group();head.add(path);
-  const cy=new T.MeshBasicMaterial({color:lin(0x19cdf2),depthTest:false,transparent:true}),ink=new T.MeshBasicMaterial({color:lin(0x120d10),depthTest:false,transparent:true});
-  let yaw=.06,pitch=.1,goal=null,t0=0,from=null,W=1,H=1,busy=false;
+  const flat=(h,o)=>new T.MeshBasicMaterial({color:lin(h),depthTest:false,transparent:true,...o});
+  const sig=flat(0xff3bd4),halo=flat(0xff3bd4,{opacity:.22,blending:T.AdditiveBlending,depthWrite:false}),ink=flat(0x070612),white=flat(0xffffff);
+  const dot=document.createElement('canvas');dot.width=dot.height=64;
+  const d2=dot.getContext('2d'),gr=d2.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,90,220,.75)');gr.addColorStop(1,'rgba(255,40,200,0)');d2.fillStyle=gr;d2.fillRect(0,0,64,64);
+  const spot=new T.SpriteMaterial({map:new T.CanvasTexture(dot),depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending});
+  let yaw=.06,pitch=.1,goal=null,t0=0,from=null,W=1,H=1,busy=false,pulse=null;
+  const ball=(r,m,at,order)=>{const o=new T.Mesh(new T.SphereGeometry(r,16,12),m);o.position.copy(at);o.renderOrder=order;path.add(o);return o};
+  const shine=(size,at)=>{const o=new T.Sprite(spot);o.scale.setScalar(size);o.position.copy(at);o.renderOrder=6;path.add(o);return o};
   function trail(){
-    path.children.slice().forEach(o=>{path.remove(o);o.geometry.dispose()});
+    path.children.slice().forEach(o=>{path.remove(o);if(!o.isSprite)o.geometry.dispose()});pulse=null;
     if(run<0)return;
     const p=RUNS[run][1].slice(0,step+1).map(x=>at[x[0]]);
+    let last=null;
     for(let i=1;i<p.length;i++){
       const a=p[i-1],b=p[i],m=a.clone().add(b).multiplyScalar(.5),l=a.distanceTo(b);m.z+=l*.28;m.y+=l*.1;
-      const o=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a,m,b),30,i===p.length-1?1.15:.6,8),cy);o.renderOrder=5;path.add(o);
+      const curve=new T.QuadraticBezierCurve3(a,m,b),now=i===p.length-1;
+      const tubes=[[now?1.1:.55,sig],[now?3.2:1.7,halo]].map(([r,mm])=>{const o=new T.Mesh(new T.TubeGeometry(curve,30,r,8),mm);o.renderOrder=5;path.add(o);return o});
+      if(now)last={curve,tubes};
     }
-    p.forEach((a,i)=>{const big=i===p.length-1;[[big?4:2.6,cy,6],[big?2.1:1.2,ink,7]].forEach(([r,m,n])=>{const o=new T.Mesh(new T.SphereGeometry(r,16,12),m);o.position.copy(a);o.renderOrder=n;path.add(o)})});
+    p.forEach((a,i)=>{const big=i===p.length-1;ball(big?4:2.4,sig,a,6);ball(big?2.1:1.1,ink,a,7)});
+    const end=shine(24,p[p.length-1]);
+    if(last&&!calm)pulse={...last,end,head:ball(2.3,white,p[p.length-2],9),glow:shine(20,p[p.length-2])};
+  }
+  function run_pulse(now){
+    const t=(now-t0)/850,{curve,tubes,head:h,glow,end}=pulse,k=t%1,at=curve.getPoint(Math.min(1,k));
+    h.position.copy(at);glow.position.copy(at);
+    tubes.forEach(o=>o.geometry.setDrawRange(0,t<1?Math.ceil(k*30)*48:Infinity));
+    end.scale.setScalar(t<1?0:24+26*Math.max(0,1-k*3));
+    if(t>=2){h.visible=glow.visible=false;end.scale.setScalar(24);pulse=null}
   }
   function want(m){
     const id=m.userData.id,on=id===sel,cort=!['cerebellum','stem','spinal','basal','thalamus','hypothalamus','reward','amygdala','hippocampus'].includes(id);
     const ghost=inner&&!on&&(cort||id==='cerebellum');
-    return{a:ghost?.2:1,g:ghost?1:0,c:on?lin(0x19cdf2):m.userData.base};
+    return{a:ghost?.2:1,g:ghost?1:0,h:on?1:0,c:on?lin(0x22e6ff):m.userData.base};
   }
   function sync(){
-    trail();from=Object.values(mats).map(m=>({m,a:m.userData.a,g:m.userData.glass.value,c:m.color.clone(),w:want(m)}));
+    trail();from=Object.values(mats).map(m=>({m,a:m.userData.a,g:m.userData.glass.value,h:m.userData.hot.value,c:m.color.clone(),w:want(m)}));
     t0=performance.now();tick();
   }
   function tick(){if(!busy){busy=true;requestAnimationFrame(frame)}}
   function frame(now){
     busy=false;
     const k=calm?1:Math.min(1,Math.max(0,(now-t0)/420)),e=k*k*(3-2*k);
-    if(from){from.forEach(({m,a,g,c,w})=>{
-      m.userData.a=a+(w.a-a)*e;m.userData.glass.value=g+(w.g-g)*e;m.color.copy(c).lerp(w.c,e);
+    const t=(now-t0)/1100,sweeping=!calm&&t<1;sweep.value=sweeping?-100+210*Math.max(0,t):-999;
+    if(pulse)run_pulse(Math.max(now,t0));
+    if(from){from.forEach(({m,a,g,h,c,w})=>{
+      m.userData.a=a+(w.a-a)*e;m.userData.glass.value=g+(w.g-g)*e;m.userData.hot.value=h+(w.h-h)*e;m.color.copy(c).lerp(w.c,e);m.userData.tint.value.copy(m.color).convertLinearToSRGB();
       const clear=m.userData.a<.995;m.opacity=m.userData.a;m.transparent=clear;m.depthWrite=!clear;
     });if(k===1)from=null}
     if(goal){const d=calm?1:.16;yaw+=(goal[0]-yaw)*d;pitch+=(goal[1]-pitch)*d;if(Math.abs(goal[0]-yaw)+Math.abs(goal[1]-pitch)<.002)goal=null}
     head.rotation.set(pitch,yaw,0);gl.render(scene,cam);tags();
-    if(from||goal)tick();
+    if(from||goal||pulse||sweeping)tick();
   }
   function tags(){
     const small=W<600,set=small?[sel]:inner?[...DEEP,'cerebellum','stem','spinal',...(DEEP.includes(sel)||!OUTER.slice(0,6).includes(sel)?[]:[sel])]:OUTER;
@@ -166,7 +211,7 @@ function build(){
       s.sort((a,b)=>a.y-b.y);const gap=38,ys=s.map(p=>Math.min(Math.max(p.y,20),H-20));
       for(let i=1;i<ys.length;i++)ys[i]=Math.max(ys[i],ys[i-1]+gap);
       for(let i=ys.length-1;i>=0;i--)ys[i]=Math.min(ys[i],i===ys.length-1?H-20:ys[i+1]-gap);
-      s.forEach((p,i)=>{const on=p.id===sel,y=small?18:ys[i];html+=`<button data-r="${p.id}" aria-pressed="${on}" style="top:${y}px;${side?'right':'left'}:0">${R[p.id].n}</button>`;p.ly=y;p.side=side;p.on=on});
+      s.forEach((p,i)=>{const on=p.id===sel,y=small?18:ys[i];html+=`<button data-r="${p.id}" aria-pressed="${on}" style="top:${y}px;${side?'right':'left'}:0;--h:${hue(p.id)};--stripe:${side?-4:4}px">${R[p.id].n}</button>`;p.ly=y;p.side=side;p.on=on});
     });
     const key=pts.map(p=>p.id+p.side).join()+sel+small;
     if($('tags').dataset.k!==key){const f=document.activeElement?.closest?.('#tags')&&document.activeElement.dataset.r;$('tags').innerHTML=html;$('tags').dataset.k=key;if(f)$('tags').querySelector(`[data-r=${f}]`)?.focus()}
@@ -194,7 +239,7 @@ function build(){
   return{sync,angles:()=>[yaw,pitch],at:id=>{const v=at[id].clone().applyEuler(head.rotation).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}};
 }
 $('runs').innerHTML=RUNS.map(r=>`<button>${r[0]}</button>`).join('');
-$('chips').innerHTML=ids.map(i=>`<button data-r="${i}">${R[i].n}</button>`).join('');
+$('chips').innerHTML=ids.map(i=>`<button data-r="${i}" style="--h:${hue(i)}">${R[i].n}</button>`).join('');
 document.querySelectorAll('#runs button').forEach((b,i)=>b.onclick=()=>run===i?play(-1,0):play(i,0));
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>pick(b.dataset.r));
 $('prev').onclick=()=>play(run,step-1);$('next').onclick=()=>play(run,step+1);

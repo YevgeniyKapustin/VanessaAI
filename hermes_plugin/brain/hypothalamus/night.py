@@ -1,6 +1,6 @@
 """When she sleeps: sleepy by her rhythm, and at a quiet moment.
 
-Not while somebody is still talking, and not in the middle of what she does. With
+Not in the middle of a talk of hers, and not in the middle of what she does. With
 ``reflection`` each sleep goes over the day once, as a one-time Hermes cron job:
 her full agent turn, with every tool.
 """
@@ -31,7 +31,8 @@ _NIGHT = "sleep_night"
 SINCE = "sleep_since"
 # Since when she slept the last time she went over the day.
 _DONE = "sleep_done"
-_HEARD = "sleep_heard"
+# So long after her last word a talk still keeps her up.
+_IN_TALK = 900
 _SOON = timedelta(minutes=1)
 _DAY = timedelta(days=1).total_seconds()
 
@@ -54,16 +55,13 @@ class Sleep:
 
     async def tick(self) -> None:
         now, rhythm = time.time(), self._tiredness.rhythm
-        last = self._last_message()
-        quiet = last == self._db.mark(_HEARD) and not occupied(self._outbox)
-        self._db.set_mark(_HEARD, last)
         if not rhythm.kept():
             # A new install: her first day to go over is this one.
             self._db.set_mark(_DONE, int(rhythm.beat(now).asleep))
             return
         state = rhythm.beat(now)
-        if quiet:
-            self._settle(state, now, last)
+        if self._quiet(now):
+            self._settle(state, now, self._last_message())
 
     def _settle(self, state: State, now: float, last: int) -> None:
         """A quiet moment: she may fall asleep, and each sleep is gone over once."""
@@ -102,6 +100,11 @@ class Sleep:
             repeat=1,
             deliver="local",
         )
+
+    def _quiet(self, now: float) -> bool:
+        sql = "SELECT MAX(created_at) FROM messages WHERE role = 'assistant'"
+        spoke = self._db.rows(sql)[0][0] or 0
+        return now - spoke > _IN_TALK and not occupied(self._outbox)
 
     def _last_message(self) -> int:
         return int(self._db.rows("SELECT MAX(id) FROM messages")[0][0] or 0)

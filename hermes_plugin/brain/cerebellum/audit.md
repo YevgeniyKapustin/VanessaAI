@@ -7,7 +7,7 @@ Where to look (read only, change nothing there):
   with `vanessa`, `plugin_llm` or `Traceback` since your last audit;
 - your own data, SQLite `{db}`: table `initiatives` (what you wrote on your own;
   an empty `came` means no answer yet), `posts` (what you mean to write or do and
-  when you will think of it), `open_threads`, `ignored`;
+  when you will think of it);
 - your talks: `session_search` for the last days. Look for places where people
   were unhappy with you, corrected you, repeated a question you missed, where you
   spoke when nobody needed it, stayed silent when somebody did, or promised and

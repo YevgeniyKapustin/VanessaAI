@@ -23,6 +23,7 @@ _LAZY, _BUSY = 0.85, 1.2
 # The alertness above which each word is true.
 _WORDS = ((0.75, "rested"), (0.5, "fine"), (0.2, "tired"))
 _SPENT = "so tired you can hardly keep your eyes open"
+_HALF_ASLEEP = "still half asleep"
 
 
 class Tiredness:
@@ -38,8 +39,8 @@ class Tiredness:
         state = self.rhythm.state(now)
         if state.asleep:
             since = f"{datetime.fromtimestamp(state.asleep, self._zone):%H:%M}"
-            line = f"You are asleep since {since} and this message woke you."
-            return f"<your_day>{line}</your_day>"
+            line = f"You fell asleep at {since} and have just been woken."
+            return f"<your_day>{line} You are {_HALF_ASLEEP}.</your_day>"
         how = self._how(state, now)
         return f"<your_day>{self._awake(state.woke, now)} You are {how}.</your_day>"
 
@@ -63,7 +64,7 @@ class Tiredness:
 
     def _how(self, state: State, now: float) -> str:
         if self.rhythm.just_woke(state, now):
-            return "still half asleep"
+            return _HALF_ASLEEP
         alertness = self.rhythm.alertness(state, now)
         return next((word for above, word in _WORDS if alertness > above), _SPENT)
 

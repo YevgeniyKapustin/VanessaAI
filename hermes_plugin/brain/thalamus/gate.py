@@ -58,7 +58,7 @@ class Gate:
             self._journal.edit(message)
             return Verdict(reply=False, reason="edit")
         self._journal.add_user(message)
-        if not message.private and not message.sender_is_bot:
+        if self._is_met(message):
             self._archive.meet(message.sender_id, message.sender_name)
         verdict = await self._decide(message, work)
         self._journal.judged(message, replied=verdict.reply, reason=verdict.reason)
@@ -70,6 +70,13 @@ class Gate:
             message.message_id,
         )
         return verdict
+
+    @staticmethod
+    def _is_met(message: Signal) -> bool:
+        """A stranger in private is turned away at the door, she never meets them."""
+        if message.sender_is_bot:
+            return False
+        return not message.private or is_owner(message.sender_id)
 
     def answered(self, message: Signal) -> None:
         """She spoke in answer to it: only real answers count for the fuse."""

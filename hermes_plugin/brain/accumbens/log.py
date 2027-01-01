@@ -1,5 +1,6 @@
 """What she said on her own, what she expected of it and what came.
 
+What somebody asked her to write at a set time (`planned`) is not of her own.
 Nothing here forbids anything: she reads it and decides for herself.
 """
 
@@ -14,6 +15,8 @@ from ...db import Database
 
 # What she expected is before her eyes for a day.
 _HOPES = timedelta(days=1).total_seconds()
+# The answer to it is felt against it for so long, or till her own next word.
+_FELT = timedelta(hours=1).total_seconds()
 _LENGTH = 200
 
 
@@ -54,13 +57,14 @@ class InitiativeLog:
 
     def hoped(self, chat_id: int, zone: tzinfo) -> str:
         """For a talk in this chat: an answer is read against what she expected."""
+        self._settle(chat_id, 1)
         rows = self._db.rows(
-            "SELECT sent_at, expected FROM initiatives WHERE chat_id = ? "
-            "AND sent_at > ? ORDER BY id DESC LIMIT 1",
+            "SELECT sent_at, expected, took FROM initiatives WHERE chat_id = ? "
+            "AND kind != 'planned' AND sent_at > ? ORDER BY id DESC LIMIT 1",
             chat_id,
             time.time() - _HOPES,
         )
-        if not rows or not rows[0][1]:
+        if not rows or not rows[0][1] or self._is_over(chat_id, *rows[0][::2]):
             return ""
         at = f"{datetime.fromtimestamp(rows[0][0], zone):%d.%m %H:%M}"
         expected = escape(rows[0][1], quote=False)
@@ -68,6 +72,19 @@ class InitiativeLog:
             f"<you_expected>You wrote here first at {at} and expected: {expected}"
             "</you_expected>"
         )
+
+    def _is_over(self, chat_id: int, sent_at: float, took: float | None) -> bool:
+        """The answer has come and she has taken it in."""
+        if took is None:
+            return False
+        came = sent_at + took
+        spoke = self._db.rows(
+            "SELECT 1 FROM messages WHERE chat_id = ? AND role = 'assistant' "
+            "AND created_at > ? LIMIT 1",
+            chat_id,
+            came,
+        )
+        return bool(spoke) or time.time() - came > _FELT
 
     def recent(self, chat_id: int, limit: int) -> list[Said]:
         """Her last messages of her own, oldest first."""
@@ -77,7 +94,8 @@ class InitiativeLog:
             "FROM initiatives AS i "
             "LEFT JOIN messages AS m ON m.chat_id = i.chat_id "
             "AND m.message_id = i.message_id AND m.role = 'assistant' "
-            "WHERE i.chat_id = ? ORDER BY i.id DESC LIMIT ?",
+            "WHERE i.chat_id = ? AND i.kind != 'planned' "
+            "ORDER BY i.id DESC LIMIT ?",
             chat_id,
             limit,
         )
@@ -87,7 +105,8 @@ class InitiativeLog:
         """Keeps the answers that have come, whenever they did."""
         pending = self._db.rows(
             "SELECT id, message_id, user_id, sent_at FROM (SELECT * FROM initiatives "
-            "WHERE chat_id = ? ORDER BY id DESC LIMIT ?) WHERE came = ''",
+            "WHERE chat_id = ? AND kind != 'planned' ORDER BY id DESC LIMIT ?) "
+            "WHERE came = ''",
             chat_id,
             limit,
         )

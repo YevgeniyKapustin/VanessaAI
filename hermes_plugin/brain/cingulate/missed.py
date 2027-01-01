@@ -22,7 +22,15 @@ _MOST = 3.0
 
 
 def missed(db: Database, now: float) -> tuple[float, str, str] | None:
-    """How strongly, the name and the portrait."""
+    """One of them: how strongly, the name and the portrait."""
+    found = away(db, now)
+    if not found:
+        return None
+    return random.choices(found, [one[0] for one in found])[0]  # noqa: S311
+
+
+def away(db: Database, now: float) -> list[tuple[float, str, str]]:
+    """Everybody whose silence may bring them to her mind."""
     people = db.rows(
         "SELECT user_id, name, portrait, warmth, warmed FROM people p "
         "WHERE portrait != '' OR EXISTS "
@@ -33,9 +41,7 @@ def missed(db: Database, now: float) -> tuple[float, str, str] | None:
         weight = _weight(db, user_id, attitude.held(warmth, warmed), now)
         if weight:
             found.append((weight, name, portrait))
-    if not found:
-        return None
-    return random.choices(found, [one[0] for one in found])[0]  # noqa: S311
+    return found
 
 
 def _weight(db: Database, user_id: int, warmth: float, now: float) -> float:

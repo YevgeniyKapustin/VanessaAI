@@ -27,7 +27,7 @@ def bots() -> Iterator[Bot]:
     for _, home in profiles_to_serve(multiplex=True):
         secrets = build_profile_secret_scope(home)
         token = secrets.get("TELEGRAM_BOT_TOKEN")
-        own = _settings(home).get("owner_ids")
+        own = settings_of(home).get("owner_ids")
         owners = ids(own) or ids(secrets.get("TELEGRAM_ALLOWED_USERS", ""))
         if token and owners:
             yield Bot(home, owners, token)
@@ -44,7 +44,8 @@ def page_url() -> str | None:
     return f"{site}/dashboard-plugins/{_PLUGIN}/web/app.html"
 
 
-def _settings(home: Path) -> dict[str, Any]:
+def settings_of(home: Path) -> dict[str, Any]:
+    """The plugin's own entry in the config of this bot."""
     entries = (_config(home).get("plugins") or {}).get("entries") or {}
     entry = entries.get(_PLUGIN) or {}
     return entry.get("settings") or entry.get("config") or {}

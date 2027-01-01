@@ -11,4 +11,3 @@ def in_review() -> bool:
     from tools.skill_provenance import is_background_review
 
     return is_background_review()
-

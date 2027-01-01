@@ -9,6 +9,7 @@
   --accent: var(--tg-theme-link-color, light-dark(#1f7acb, #6ab3f3));
   --line: color-mix(in srgb, var(--ink) 12%, transparent);
   --busy: #2ea96b;
+  --low: #d9544d;
 }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 [hidden] { display: none !important; }
@@ -56,3 +57,67 @@ time { font-variant-numeric: tabular-nums; }
 .empty { padding: 34px 0; color: var(--dim); text-align: center; }
 .stale { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: var(--soft); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { #status.busy::before { animation: none; } }
+
+/* The brain. Its picture is a scan in a dark room whatever the theme of the chat:
+   the regions shine by themselves. */
+.how { font-size: 17px; font-weight: 550; margin-bottom: 8px; }
+.meter { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 5px 0; font-size: 15px; }
+.meter small { grid-column: 2; color: var(--dim); font-size: 13px; }
+.bar { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.bar i, .bar s, .bar u { position: absolute; top: 0; bottom: 0; }
+.bar i { border-radius: 4px; background: var(--busy); min-width: 2px; }
+.bar.bad i { background: var(--low); }
+.bar s { width: 2px; top: -3px; bottom: -3px; margin-left: -1px; background: var(--dim); }
+.bar u { width: 2px; top: -5px; bottom: -5px; margin-left: -1px; background: var(--ink); }
+
+#scan { position: relative; height: clamp(300px, 88vw, 420px); margin: 14px 0; border-radius: 16px; overflow: hidden; touch-action: pan-y; cursor: grab; color: #eceaff; background: radial-gradient(70% 60% at 50% 45%, #241a66, transparent 75%), #070612; }
+#scan:active { cursor: grabbing; }
+#scan canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+#scan svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#scan line { stroke: #8e89cc; stroke-width: 1; }
+#scan line.on { stroke: #22e6ff; stroke-width: 2; }
+#scan .tags button { position: absolute; transform: translateY(-50%); margin: 12px; min-height: 32px; padding: 4px 12px; border-radius: 8px; font-size: 15px; white-space: nowrap; background: #0a0819e8; box-shadow: inset var(--stripe) 0 var(--h), 0 0 0 1px #342f63; }
+#scan .tags [aria-pressed="true"] { background: #22e6ff; color: #070612; font-weight: 600; box-shadow: none; }
+#scan .sides { position: absolute; left: 12px; bottom: 12px; display: flex; border-radius: 10px; background: #0a0819d0; }
+#scan .sides button { min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 15px; color: #aeabdb; }
+#scan .sides [aria-pressed="true"] { background: #2b2463; color: #fff; }
+#scan.failed { height: auto; padding: 22px; cursor: default; }
+
+.modes { display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
+.modes button { min-height: 44px; font-weight: 550; color: var(--dim); border-bottom: 2px solid transparent; }
+.modes [aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--soft); font-size: 15px; }
+.chips button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--h); }
+.chips [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.hint { color: var(--dim); margin-bottom: 14px; }
+.brain h3 { margin: 24px 0 8px; }
+.brain section > .hint:first-child { margin-top: 14px; }
+.told { white-space: pre-wrap; text-align: left; }
+button.long { display: -webkit-box; width: 100%; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+button.long[aria-expanded="true"] { display: block; }
+.who, .moment, .verdict { font-weight: 600; }
+.moment { color: var(--accent); font-size: 15px; }
+.emoji { font-size: 22px; line-height: 1.3; }
+.about { color: var(--dim); font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.part { font-size: 16px; margin: 3px 0; white-space: pre-wrap; }
+.part b { font-weight: 600; color: var(--dim); }
+.rows .said { margin-top: 6px; }
+.dots { display: flex; gap: 4px; margin: 4px 0 6px; --tone: var(--dim); }
+.dots.good { --tone: var(--busy); }
+.dots.bad { --tone: var(--low); }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--line); }
+.dots .was { border-color: var(--tone); }
+.dots .on { border-color: var(--tone); background: var(--tone); }
+.counts { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; list-style: none; }
+.counts b { font-variant-numeric: tabular-nums; }
+
+.signal { display: block; width: 100%; text-align: left; }
+.signal span { display: block; }
+.signal .told { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.walk { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; color: var(--dim); font-size: 15px; }
+.walk button { min-height: 44px; min-width: 6em; padding: 0 16px; border-radius: 12px; background: var(--soft); color: var(--ink); font-weight: 550; }
+.walk button:disabled { opacity: 0.4; cursor: default; }
+.link { margin-top: 20px; min-height: 44px; color: var(--accent); }

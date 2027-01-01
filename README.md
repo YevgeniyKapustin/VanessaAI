@@ -23,7 +23,8 @@ thought of today, and what she keeps in mind.
 
 The owner can look in from a phone too. When the dashboard has a public https
 address (`dashboard.public_url`), a 🧠 button appears in the private chat with
-the bot. It opens a mini app with what she is doing now and her memory. Only the owner can open it, and it only reads.
+the bot. It opens a mini app with her brain in 3D, what is in each region now and the way
+of her last messages through it, what she is doing and her memory. Only the owner can open it, and it only reads.
 
 <br clear="right"/>
 

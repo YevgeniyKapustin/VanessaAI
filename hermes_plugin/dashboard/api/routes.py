@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from .ahead import ahead
 from .app import app
+from .brain import brain
 from .growth import growth
 from .memory import memory, note
 from .silence import silence
@@ -23,11 +24,23 @@ router = APIRouter()
 
 @router.get("/app")
 def get_app(request: Request) -> dict[str, Any]:
-    """The only route open to Telegram's signature; it says whose data to show."""
+    return app(_home(request))
+
+
+@router.get("/app/brain")
+def get_brain(request: Request) -> dict[str, Any]:
+    found = brain(_home(request))
+    if found is None:
+        raise HTTPException(status_code=503, detail="the plugin is not loaded here")
+    return found
+
+
+def _home(request: Request) -> str:
+    """These two routes are open to Telegram's signature; it says whose data to show."""
     visitor = getattr(request.state, "token_principal", None)
     if visitor is None or visitor.provider != _DOOR:
         raise HTTPException(status_code=403, detail="open it from Telegram")
-    return app(visitor.principal)
+    return visitor.principal
 
 
 @router.get("/thoughts")

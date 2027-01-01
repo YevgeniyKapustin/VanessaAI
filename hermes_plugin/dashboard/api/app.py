@@ -44,6 +44,7 @@ def app(home: str) -> dict[str, Any]:
             "day": counts[0] if counts else {},
             "today": coming["today"],
             "posts": coming["posts"],
+            "meant": coming["meant"],
             "marks": coming["marks"],
             "jobs": [job["name"] for job in coming["jobs"]],
             "thoughts": thoughts(_THOUGHTS, None, "")["items"],

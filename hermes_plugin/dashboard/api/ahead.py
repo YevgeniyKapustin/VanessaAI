@@ -12,6 +12,10 @@ _TODAY = """
 SELECT at, what, pull FROM thoughts
 WHERE date(at, 'unixepoch', 'localtime') = date('now', 'localtime') ORDER BY id DESC
 """
+_MEANT = """
+SELECT what AS text, moment AS next_run FROM intentions
+WHERE kind = 'mean' AND moment > strftime('%s', 'now') ORDER BY moment
+"""
 _PROMPT = 240
 # As in the initiative log: any reply or reaction to it, or word from the one she
 # wrote to, whenever it comes.
@@ -44,6 +48,7 @@ def ahead() -> dict[str, Any]:
             "SELECT text, wish, cron, task, next_run FROM posts "
             "WHERE done_at IS NULL ORDER BY next_run"
         ),
+        "meant": data_rows(_MEANT),
         "initiatives": data_rows(_INITIATIVES),
         "unsaid": data_rows(
             "SELECT text, created_at FROM unsaid ORDER BY id DESC LIMIT 30"

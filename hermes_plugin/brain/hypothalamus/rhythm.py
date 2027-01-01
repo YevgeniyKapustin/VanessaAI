@@ -27,6 +27,8 @@ _INERTIA = 1800
 _STEP = 300
 # With no beat this long nobody saw her: she fell asleep by herself when sleepy.
 _UNWATCHED = 3600
+# No day and no night of hers is longer.
+_FAR = 48 * 3600
 # After her last word at night she is up for so long.
 _UP = 900
 # A live feeling of level 5 moves sleepiness this far; under level 3 none does.
@@ -85,6 +87,20 @@ class Rhythm:
         """Woken in her sleep and not yet back to it: she has just said something."""
         since = max(state.asleep, now - _UP)
         return bool(state.asleep and self._words(since, now))
+
+    def threshold(self, state: State) -> float:
+        """The pressure at which she gets sleepy or, asleep, wakes up."""
+        return (_RESTED if state.asleep else _SLEEPY) + self._clock(state)
+
+    def turns(self, now: float) -> float:
+        """When she falls asleep or wakes next, if nobody and nothing keeps her up."""
+        state = self.state(now)
+        asleep, last = bool(state.asleep), now + _FAR
+        while state.at < last and bool(state.asleep) == asleep:
+            if not asleep and self.sleepy(state):
+                break
+            self._pass(state, _STEP, 1.0, ())
+        return state.at
 
     def alertness(self, state: State, now: float) -> float:
         """From 0, can hardly keep her eyes open, to 1, rested."""

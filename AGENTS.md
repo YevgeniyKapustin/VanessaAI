@@ -207,6 +207,11 @@ your own on top of it without the owner's agreement.
   only the last block of an answer sent in parts. `hippocampus/answers.py` keeps the whole
   text and puts it back into every request; whatever reads her past answers
   must take them from there or from the journal.
+- The mini app shows each bot its own brain: `miniapp/scan/` reads it from the databases,
+  read only and with no model call, `/app/brain` gives it out. A new region or a new kind
+  of trace gets its block there and its words in `dashboard/web/app-words.js`. The page
+  and `docs/brain/index.html` draw with the same `dashboard/web/brain3d.js` and `mesh.js`.
+  One page is different bots: its words say neither he nor she.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a
   chat with `adapter_for` (`spinal_cord/telegram/adapter.py`).
 

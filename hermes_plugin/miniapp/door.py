@@ -2,7 +2,7 @@
 
 The page gets from Telegram a line about who opened it. It is signed with the
 token of the bot whose button was pressed, so it also says whose screen to show.
-The line opens this one route and nothing else of the dashboard.
+The line opens these two routes and nothing else of the dashboard.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl
 from .bots import bots
 
 DOOR = "vanessa-telegram"
-_ROUTE = "/api/plugins/vanessa/app"
+_ROUTES = ("/api/plugins/vanessa/app", "/api/plugins/vanessa/app/brain")
 # The page keeps the line it was opened with; after this it must be reopened.
 _FRESH = 24 * 3600
 
@@ -26,7 +26,8 @@ def register_door(ctx: Any) -> None:
     from hermes_cli.dashboard_auth.token_auth import register_token_route
 
     ctx.register_dashboard_auth_provider(_provider())
-    register_token_route(_ROUTE)
+    for route in _ROUTES:
+        register_token_route(route)
 
 
 def signed_fields(line: str, token: str) -> dict[str, str] | None:

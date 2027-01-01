@@ -15,11 +15,15 @@ _TAU = 2 * 3600.0
 _GROWS, _MOST = 4 * 3600.0, 3.0
 
 
+def level(idle: float) -> float:
+    """How bored she is, 1 to 3, ``idle`` seconds after she last did something."""
+    return min(_MOST, 1 + idle / _GROWS)
+
+
 def comes(since: float, idle: float, alertness: float, beat: float) -> bool:
     """``since``: seconds after her last thought, turn or word; ``idle``: after she
     last did or said something; ``beat``: the seconds this chance is for."""
-    boredom = min(_MOST, 1 + idle / _GROWS)
-    hazard = 2 * since * boredom**2 / _TAU**2
+    hazard = 2 * since * level(idle) ** 2 / _TAU**2
     return random.random() < alertness * (1 - math.exp(-hazard * beat))  # noqa: S311
 
 

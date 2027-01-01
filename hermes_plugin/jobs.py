@@ -7,12 +7,13 @@ from typing import Any
 from hermes_constants import get_hermes_home
 
 from .config.settings import settings
-from .free_time.clock import FreeTime
 from .free_time.next_time import NextTime
 from .free_time.tools import FreeTools
 from .free_time.unsaid import Unsaid
 from .heart import Heart, Job
 from .hippocampus.sleep_tools import SleepTools
+from .hypothalamus.clock import FreeTime
+from .hypothalamus.night import Sleep
 from .initiative.log import InitiativeLog
 from .initiative.planned import Planned
 from .initiative.runner import Initiative
@@ -20,7 +21,6 @@ from .initiative.situation import Situation
 from .prefrontal.plans import Plans
 from .scope import profile_scope
 from .shared import Shared
-from .sleep.night import Sleep
 
 
 def _initiative(shared: Shared, log: InitiativeLog, situation: Situation) -> Initiative:

@@ -38,9 +38,7 @@ class Sleep:
         self._journal = journal
         self._outbox = outbox
         self._zone = zone
-        self._text = (Path(__file__).parent.parent / "prompt" / "sleep.md").read_text(
-            encoding="utf-8"
-        )
+        self._text = Path(__file__).with_name("sleep.md").read_text(encoding="utf-8")
 
     async def tick(self) -> None:
         today = int(f"{datetime.now(self._zone):%Y%m%d}")

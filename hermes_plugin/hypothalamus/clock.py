@@ -13,6 +13,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..db import Database
+from ..free_time.chats import FREE_TIME, occupied, your_chats
+from ..free_time.next_time import NextTime
+from ..free_time.unsaid import Unsaid
 from ..hippocampus.journal import Journal
 from ..initiative.situation import Situation
 from ..outbox import Outbox
@@ -20,9 +23,6 @@ from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans
 from ..temporal.elsewhere import elsewhere
 from ..visible import visible
-from .chats import FREE_TIME, occupied, your_chats
-from .next_time import NextTime
-from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +51,8 @@ class FreeTime:
         self._situation = situation
         self._zone = situation.zone
         self._text = (
-            Path(__file__).parent.parent / "prompt" / "free_time.md"
-        ).read_text(encoding="utf-8")
+            Path(__file__).with_name("free_time.md").read_text(encoding="utf-8")
+        )
 
     async def tick(self) -> None:
         await self._unsaid.send()

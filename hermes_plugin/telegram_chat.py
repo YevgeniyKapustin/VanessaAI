@@ -14,13 +14,13 @@ from .chips import register as register_chips
 from .config.settings import settings
 from .decision.alarm import Alarm
 from .humor.stickers import Stickers
+from .hypothalamus.waiting import Waiting
 from .miniapp import register_door
 from .prefrontal.onward import Onward
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turns
 from .tools import Tools
-from .waiting import Waiting
 
 logger = logging.getLogger(__name__)
 

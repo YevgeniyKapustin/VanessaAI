@@ -13,13 +13,13 @@ from .db import Database
 from .hippocampus.answers import Answers
 from .hippocampus.diary import Diary
 from .hippocampus.journal import Journal
+from .hypothalamus.zone import chat_zone
 from .occipital.photos import Album
 from .outbox import Outbox
 from .prefrontal.schedule import Posts
 from .temporal.people import Archive
 from .temporal.talk import Talk
 from .vpn import Lease, build_lease
-from .zone import chat_zone
 
 
 @dataclass(frozen=True, slots=True)

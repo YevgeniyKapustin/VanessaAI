@@ -9,6 +9,7 @@ import re
 import time
 
 from ...db import Database
+from ...spinal_cord.marks import VOICE
 from ...spinal_cord.signal import Signal, is_group
 from ..amygdala import attitude
 from . import habits
@@ -19,7 +20,9 @@ _DAY = 86400
 _ONE_ANSWER = 60
 # So many of her last messages are searched for the words of one.
 _SEARCHED = 50
-_FORMS = (("[sticker:", "sticker"), ("[photo ", "photo"))
+_FORMS = (("[sticker:", "sticker"), ("[photo ", "photo"), (VOICE, "voice"))
+# Parts of her answers that the journal has an id of.
+_KNOWN = ("[sticker:", VOICE)
 _HERS = (
     "SELECT id, message_id, text, created_at FROM messages "
     "WHERE chat_id = ? AND role = 'assistant' "
@@ -111,8 +114,8 @@ def _acts(db: Database, chat_id: int, row: Row) -> tuple[str, ...]:
     kind = _own_kind(db, chat_id, row)
     if kind == "planned":
         return ()
-    # Sent by id, yet neither of her own nor a sticker: a file or a notice.
-    if not kind and row[1] is not None and not row[2].startswith("[sticker:"):
+    # Sent by id, yet neither of her own nor one of these: a file or a notice.
+    if not kind and row[1] is not None and not row[2].startswith(_KNOWN):
         return ()
     deed = "first" if kind else _in_talk(db, chat_id, row)
     return (deed, *_forms(db, chat_id, row)) if deed else ()

@@ -34,6 +34,12 @@ def lost(text: str) -> list[str]:
     return [item["path"] for item in dropped]
 
 
+async def play(adapter: Any, chat_id: int | str, path: str) -> int | None:
+    """A voice note: its id, 0 when that is not known, None when it did not go."""
+    sent = await adapter.send_voice(str(chat_id), path, is_voice=True)
+    return int(sent.message_id or 0) if sent.success else None
+
+
 async def upload(adapter: Any, chat_id: int, text: str) -> None:
     """Pictures go as one album, the rest by its kind, as in her answers."""
     place = SimpleNamespace(chat_id=str(chat_id), platform=adapter.platform)

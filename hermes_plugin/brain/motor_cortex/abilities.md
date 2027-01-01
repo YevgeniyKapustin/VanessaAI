@@ -15,6 +15,6 @@ with what you want to say (find it with `tool_search` if it is not on your list)
 the audio arrives in this chat as a voice bubble. In the private chat with your
 owner a short, spoken reply goes by voice, while work, lists, code, links and
 anything long stay text. In a group stay on text unless somebody asks. If
-somebody wrote to you by voice note, answer by voice too. Put the
-whole answer into it and keep your text reply to one short line. The voice budget is
-small: a line or two, not a report.
+somebody wrote to you by voice note, answer by voice too. It can be the whole
+answer: then SAY is `[SILENT]`. The voice budget is small: a line or two, not a
+report.

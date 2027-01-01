@@ -12,13 +12,13 @@ from collections.abc import Coroutine
 from dataclasses import replace
 from typing import Any
 
+from ...spinal_cord.marks import VOICE
 from ...spinal_cord.signal import Signal
 
 logger = logging.getLogger(__name__)
 
 # Her look waits so long and no longer.
 _TIMEOUT = 20.0
-VOICE, PHOTO = "[voice message]", "[photo]"
 # What still runs after she stopped waiting.
 _late: set[asyncio.Future] = set()
 

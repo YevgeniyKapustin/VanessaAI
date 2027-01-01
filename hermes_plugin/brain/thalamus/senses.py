@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import asyncio
 
+from ...spinal_cord.marks import PHOTO
 from ...spinal_cord.signal import Signal
 from ..hippocampus.journal import Journal
 from ..occipital.glimpse import glimpse
 from ..occipital.photos import Album
-from ..temporal.hearing import PHOTO, heard, with_said, within
+from ..temporal.hearing import heard, with_said, within
 
 
 class Senses:

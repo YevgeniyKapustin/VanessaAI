@@ -31,7 +31,7 @@ your own on top of it without the owner's agreement.
 - No region but the spinal cord knows of channels (owner's decision, 2027-01-01): the
   brain only thinks, every signal comes and goes through the cord. The nerve of a
   channel makes a `Signal` (`spinal_cord/signal.py`: who, what, alone or among people)
-  and a `Body` (`spinal_cord/body.py`: say, show, react, sticker, questions), and
+  and a `Body` (`spinal_cord/body.py`: say, show, play, react, sticker, questions), and
   `Vanessa.take` in `spinal_cord/app.py` gives them to her brain. A region takes from
   the cord only `signal`, `body`, `outbox`, `attach` and `reach`. No name of a channel, no
   Hermes event, adapter or bot goes further.
@@ -156,6 +156,11 @@ your own on top of it without the owner's agreement.
 - Old talk that comes back by itself keeps the gist: fewer and shorter lines with age,
   slower when the talk left a strong trace (`hippocampus/gist.py`). Looking on purpose
   stays whole.
+- Her own voice note is sent by her body, as a picture is (`broca/voice_notes.py`), not by
+  Hermes: `transform_tool_result` takes the file out of the tool's result. So the journal
+  has its words and its id, she knows later what she said aloud, and a reaction or an
+  answer to it finds them. One that did not go is left to Hermes. A voice note alone may
+  be the whole answer.
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
   is over in one to seventeen hours, a stronger one comes back with its person for days
   or months, and by her words as a moment. In sleep the strongest of the day play back

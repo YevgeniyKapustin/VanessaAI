@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+from ..attach import play
 from ..body import Known
 from . import chips
 from .stickers import Pack
@@ -42,6 +43,9 @@ class TelegramBody:
     async def show(self, path: str) -> bool:
         result = await self._adapter.send_image_file(self._chat, path)
         return bool(result.success)
+
+    async def play(self, path: str) -> int | None:
+        return await play(self._adapter, self._chat, path)
 
     async def react(self, emoji: str) -> None:
         await self._bot.set_message_reaction(

@@ -11,14 +11,14 @@ import re
 import sys
 from collections import OrderedDict
 from collections.abc import Container
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import ModuleType
 from typing import Any
 
 from gateway import session_context
 from gateway.session_context import get_session_env
 
-from ...spinal_cord.body import Body
+from ...spinal_cord.body import Body, VoiceNote
 from ...spinal_cord.signal import Signal
 
 _MAX_TURNS = 256
@@ -37,6 +37,8 @@ class Turn:
     message: Signal
     body: Body
     loop: asyncio.AbstractEventLoop
+    # What she recorded for this answer.
+    aloud: list[VoiceNote] = field(default_factory=list)
 
 
 type _Open = OrderedDict[tuple[int, int | None], Turn]

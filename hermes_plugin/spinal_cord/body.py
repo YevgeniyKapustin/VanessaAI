@@ -10,6 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .marks import VOICE
+
 # Ids of other people's messages in the talk newer than the given one.
 Known = Callable[[int], set[int]]
 
@@ -29,6 +31,21 @@ class Place:
 NOWHERE = Place()
 
 
+@dataclass(slots=True)
+class VoiceNote:
+    """A recorded one: its file and its words."""
+
+    file: str
+    words: str = ""
+    # It is in a chat already.
+    gone: bool = False
+
+    @property
+    def text(self) -> str:
+        """How she finds it later in the talk."""
+        return f"{VOICE} {self.words}".strip()
+
+
 class Body(Protocol):
     """Bound to the message she answers; what is ``async`` runs on the gateway loop."""
 
@@ -46,6 +63,9 @@ class Body(Protocol):
 
     async def show(self, path: str) -> bool:
         """A picture."""
+
+    async def play(self, path: str) -> int | None:
+        """A voice note: its id, 0 when that is not known, None when it did not go."""
 
     async def react(self, emoji: str) -> None:
         """One emoji on the message; a new one takes the place of the old."""

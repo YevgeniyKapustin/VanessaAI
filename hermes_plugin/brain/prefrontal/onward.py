@@ -62,7 +62,8 @@ class Onward:
         chat_id = turn.message.chat_id
         alone = self._count_alone(chat_id)
         job.ended = True
-        silent = (assistant_response or "").strip() in ("", SILENT)
+        wordless = (assistant_response or "").strip() in ("", SILENT)
+        silent = wordless and not turn.aloud
         if silent or not job.left or not self._allowed():
             return
         # Kept before the turn begins: an older one may wait in front of it.

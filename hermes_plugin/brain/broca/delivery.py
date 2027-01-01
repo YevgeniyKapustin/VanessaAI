@@ -25,6 +25,7 @@ from ..thalamus.turns import Turn
 from .files import for_guest, without_paths
 from .reply import SILENT, parse
 from .text_format import polish
+from .voice_notes import VoiceNotes, without_notes
 
 logger = logging.getLogger(__name__)
 
@@ -47,30 +48,37 @@ def _busy_text(message: Signal, line: str | None) -> str:
 
 class Delivery:
     def __init__(
-        self, journal: Journal, gestures: Gestures, album: Album, answers: Answers
+        self,
+        journal: Journal,
+        gestures: Gestures,
+        album: Album,
+        answers: Answers,
+        notes: VoiceNotes,
     ) -> None:
         self._journal = journal
         self._answers = answers
         self._album = album
         self._gestures = gestures
+        self._notes = notes
 
     def deliver(self, turn: Turn, thought: Thought, words: str, session_id: str) -> str:
         """Runs on the agent's thread; the sends run on the gateway loop."""
-        reply = parse(words)
+        reply = parse(without_notes(words, turn))
         turn.body.quote(on=True)
         chat_id = turn.message.chat_id
         self._gestures.make(turn, reply)
         if reply.photo is not None and not self._send_photo(turn, reply.photo):
             return _NO_PHOTO
+        unsent = self._notes.send(turn)
         # Her words she reads in the chat; here stays what she wanted to say.
         whole = thought.written(thought.point or SILENT)
         if not reply.blocks:
-            self._answers.add(session_id, SILENT, whole)
-            return SILENT
+            self._answers.add(session_id, unsent or SILENT, whole)
+            return unsent or SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
         self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
-        last = self._send_blocks(turn, blocks)
+        last = "\n".join(filter(None, (self._send_blocks(turn, blocks), unsent)))
         self._answers.add(session_id, last, whole)
         known = partial(self._journal.ids_after, chat_id)
         turn.body.offer(last, reply.chips, known)

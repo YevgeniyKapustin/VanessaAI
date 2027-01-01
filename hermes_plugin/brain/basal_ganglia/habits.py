@@ -28,6 +28,7 @@ _DEEDS = {
     "first": "Writing here first",
     "sticker": "Sending a sticker here",
     "photo": "Sending a picture here",
+    "voice": "Sending a voice note here",
 }
 
 

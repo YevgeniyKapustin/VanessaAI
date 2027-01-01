@@ -14,6 +14,7 @@ from ..access.policy import called_names, check_tool, full_access
 from ..brain.broca.delivery import Delivery
 from ..brain.broca.files import for_guest
 from ..brain.broca.reply import SILENT, parse
+from ..brain.broca.voice_notes import TOOL, VoiceNotes
 from ..brain.cerebellum.review import in_review
 from ..brain.cingulate.chats import asked_of_her
 from ..brain.motor_cortex.gestures import Gestures
@@ -27,9 +28,6 @@ from .body import Body
 from .signal import Signal
 
 logger = logging.getLogger(__name__)
-
-_VOICE_NOTE = "text_to_speech"
-_NO_VOICE = "No words came for the voice note: answer in writing."
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,10 +50,11 @@ class Vanessa:
         self._album = shared.album
         self._lease = shared.lease
         self._gestures = Gestures(shared.journal, shared.stickers)
-        self._delivery = Delivery(
-            shared.journal, self._gestures, shared.album, shared.answers
-        )
         self._speech = shared.speech
+        self._notes = VoiceNotes(shared.speech, turns, shared.outbox, shared.journal)
+        self._delivery = Delivery(
+            shared.journal, self._gestures, shared.album, shared.answers, self._notes
+        )
         self._mind = shared.inside.mind
         self._tiredness = shared.inside.tiredness
         self._work = Work()
@@ -65,6 +64,7 @@ class Vanessa:
         ctx.register_hook("pre_llm_call", self.on_turn_start)
         ctx.register_hook("pre_tool_call", self.on_tool)
         ctx.register_hook("post_tool_call", self.on_tool_done)
+        ctx.register_hook("transform_tool_result", self._notes.on_result)
         ctx.register_hook(
             "transform_llm_output", self.on_reply, hold_stream=hold_stream
         )
@@ -120,18 +120,7 @@ class Vanessa:
         problem = self._lease and self._lease.before_tool(names, args, tool_call_id)
         if problem:
             return {"action": "block", "message": problem}
-        return self._aloud(args) if tool_name == _VOICE_NOTE else None
-
-    def _aloud(self, args: Any) -> dict | None:
-        """A voice note is her words too, and they are found in the same place."""
-        messages = [turn.message for turn in self._turns.waiting()]
-        point = str((args or {}).get("text") or "")
-        if not messages or not point:
-            return None
-        words = self._speech.aloud(point, messages)
-        if words is None:
-            return {"action": "block", "message": _NO_VOICE}
-        return {"action": "modify", "args": {"text": words}}
+        return self._notes.find_words(args) if tool_name == TOOL else None
 
     def on_tool_done(
         self, tool_call_id: str = "", session_id: str = "", **_: Any
@@ -175,7 +164,8 @@ class Vanessa:
         thought = self._mind.keep(turn.message.chat_id, thought)
         self._work.leave(thought.left)
         sent = self._delivery.deliver(turn, thought, words, session_id)
-        # A sticker alone counts for the fuse too: two bots could trade them forever.
-        if sent != SILENT or parse(words).sticker:
+        # A sticker or a voice note alone counts for the fuse too: two bots could
+        # trade them forever.
+        if sent != SILENT or parse(words).sticker or turn.aloud:
             self._gate.answered(turn.message)
         return sent

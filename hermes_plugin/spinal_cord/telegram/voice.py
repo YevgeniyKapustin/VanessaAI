@@ -20,10 +20,28 @@ def way_to_hear(event: Any, gateway: Any) -> Callable[[], Awaitable] | None:
     """None for all but a voice message: a song or a file is not listened to."""
     if event.message_type.value != "voice":
         return None
-    clips = zip(event.media_urls, event.media_types, strict=False)
-    # The first is its own, a voice it replies to comes after.
-    path = next((url for url, kind in clips if kind.startswith("audio/")), None)
+    path = _clip(event)
     return path and partial(_said, event, gateway, path)
+
+
+async def known(event: Any, said: str) -> None:
+    """The words of the voice message a written one answers: heard once already, her
+    turn does not pay for them again."""
+    path = _clip(event) if event.message_type.value == "text" and said else None
+    if path is None:
+        return
+    try:
+        from gateway.run_inbound_transcription import remember_gate_transcript
+
+        await asyncio.to_thread(remember_gate_transcript, path, said)
+    except Exception:
+        logger.warning("a quoted voice message is heard again", exc_info=True)
+
+
+def _clip(event: Any) -> str | None:
+    """Its own comes first, one it answers after it."""
+    clips = zip(event.media_urls, event.media_types, strict=False)
+    return next((url for url, kind in clips if kind.startswith("audio/")), None)
 
 
 async def _said(event: Any, gateway: Any, path: str) -> str | None:

@@ -6,14 +6,15 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from ..marks import PHOTO, VOICE
 from ..signal import Signal, bot_label
 from .place import PLACE
 
 _PLACEHOLDERS = {
-    "photo": "[photo]",
+    "photo": PHOTO,
     "sticker": "[sticker]",
     "video": "[video]",
-    "voice": "[voice message]",
+    "voice": VOICE,
     "audio": "[audio]",
     "document": "[file]",
     "location": "[location]",
@@ -116,7 +117,8 @@ def from_event(event: Any, bot: BotIdentity) -> Signal | None:
         mentions_bot=_mentions_bot(raw, original, bot),
         sent_at=event.timestamp,
         pictures=_pictures(event),
-        shows=kind == "photo",
+        # Hermes calls an answer to a photo a photo too.
+        shows=bool(getattr(raw, "photo", None)),
         place=PLACE,
         **_reply_fields(raw, bot),
     )

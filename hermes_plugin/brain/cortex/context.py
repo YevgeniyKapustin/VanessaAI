@@ -26,6 +26,9 @@ from ..temporal.talk import Talk, shown
 from .inside import Inside
 from .notes import FOLLOW_UP, PROXY, SEVERAL, SHAPE
 
+# What she may send beside the words or instead of them.
+_FORMS = ("sticker", "photo", "voice")
+
 
 class TurnContext:
     """Builds the block Hermes appends to the user message of one turn."""
@@ -112,7 +115,7 @@ class TurnContext:
             self._groups(message),
             besides(message.chat_id, self._zone),
             *self._inside.here(message.chat_id, tone),
-            self._inside.draws(messages, tone, "sticker", "photo") if turn else "",
+            self._inside.draws(messages, tone, *_FORMS) if turn else "",
             f'<chat_log type="{kind}">\n{shown(log, self._zone)}\n</chat_log>',
             self._photos(message),
             self._elsewhere(message, tone),

@@ -13,11 +13,11 @@ from collections.abc import Coroutine
 from functools import partial
 from typing import Any
 
+from ..access.policy import full_access
 from ..hippocampus.answers import Answers
 from ..hippocampus.journal import Journal
 from ..motor_cortex.gestures import Gestures
 from ..occipital.photos import Album
-from ..prefrontal.policy import full_access
 from ..spinal_cord.inbound import Inbound
 from ..thalamus.turns import Turn
 from . import chips

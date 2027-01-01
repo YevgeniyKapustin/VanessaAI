@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from datetime import datetime, tzinfo
 from html import escape
 
+from ..access.policy import full_access
+from ..access.proxy import is_proxy_question
 from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
@@ -13,8 +15,6 @@ from ..hippocampus.diary import Diary
 from ..hippocampus.journal import Journal
 from ..occipital.photos import Album
 from ..prefrontal.doing import besides
-from ..prefrontal.policy import full_access
-from ..prefrontal.proxy import is_proxy_question
 from ..spinal_cord.inbound import Inbound, addressed, answers_other
 from ..temporal.elsewhere import elsewhere
 from ..temporal.lines import clean as _clean

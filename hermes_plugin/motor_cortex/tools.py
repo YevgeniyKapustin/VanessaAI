@@ -7,12 +7,12 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from ..access.policy import full_access
+from ..access.proxy import is_proxy_question
 from ..broca.files import for_guest
 from ..broca.text_format import polish
 from ..config.settings import settings
 from ..hippocampus.journal import Journal
-from ..prefrontal.policy import full_access
-from ..prefrontal.proxy import is_proxy_question
 from ..prefrontal.schedule import Posts
 from ..prefrontal.schedule.posts import ScheduleError
 from ..spinal_cord.attach import lost

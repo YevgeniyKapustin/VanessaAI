@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..access.policy import full_access, hide_tools
 from ..motor_cortex.stickers import Stickers
 from ..motor_cortex.tool_schemas import everywhere, manual
 from ..spinal_cord.platforms import API, SUBAGENT, TELEGRAM
 from ..thalamus.turns import Turns
 from . import identity
 from .identity import apply_identity, with_rules, without_intro
-from .policy import full_access, hide_tools
 
 type _Request = dict[str, Any]
 

@@ -43,10 +43,10 @@ _LINE = re.compile(rf"{_LABEL}(?P<rest>.*)$", re.MULTILINE)
 _LOOSE = re.compile(_LABEL, re.MULTILINE | re.IGNORECASE)
 # Several on one line: each gets its own. The number of a list stays with its word.
 _GLUED = re.compile(
-    rf"(?<=\S)(?<!^\d[.)])(?<!^[-•>#])[ \t(]+(?=(?:\*\*|__|`)?(?:{_ANY})[ \t]*:)",
+    rf"(?<=\S)(?<!^\d[.)])(?<!^[-•>#])[ \t(]+(?=(?:\*\*|__|`)?(?:{_ANY})(?:\*\*|__|`)?[ \t]*:)",
     re.MULTILINE,
 )
-_WORD = re.compile(rf"\b({_ANY})[ \t]*:")
+_WORD = re.compile(rf"\b({_ANY})(?:\*\*|__|`)?[ \t]*:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +119,11 @@ def _once(marks: list[re.Match[str]]) -> list[re.Match[str]]:
 
 
 def _held(text: str, marks: list[re.Match[str]]) -> dict[str, str]:
-    """A value goes on till the next word."""
+    """A value goes on till the next word. Empty when she began with SAY."""
     ends = [mark.start() for mark in marks[1:]] + [len(text)]
     return {
         _kind(mark): value(text[mark.end() : end], _LENGTH)
-        for mark, end in zip(marks, ends, strict=True)
+        for mark, end in zip(marks, ends, strict=False)
     }
 
 

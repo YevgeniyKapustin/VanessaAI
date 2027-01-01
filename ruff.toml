@@ -3,6 +3,8 @@
 
 target-version = "py312"
 line-length = 88
+# The plugin is what runs on the host; these are tools for her stream and her art.
+extend-exclude = ["stream", "concept-art"]
 
 [lint]
 select = [

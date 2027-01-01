@@ -1,0 +1,7 @@
+.venv/
+.profile/
+__pycache__/
+*.log
+telegram-key.txt
+recordings/
+videos/

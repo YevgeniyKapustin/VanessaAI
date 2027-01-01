@@ -11,7 +11,7 @@ import threading
 import time
 from typing import Any
 
-from ..db import Database
+from ...db import Database
 from .needs import needs_vpn
 from .tunnel import Tunnel
 

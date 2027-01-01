@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..humor.stickers import Stickers
+from ..motor_cortex.stickers import Stickers
+from ..motor_cortex.tool_schemas import everywhere, manual
 from ..platforms import API, SUBAGENT, TELEGRAM
 from ..thalamus.turns import Turns
-from ..tool_schemas import everywhere, manual
 from . import identity
 from .identity import apply_identity, with_rules, without_intro
 from .policy import full_access, hide_tools

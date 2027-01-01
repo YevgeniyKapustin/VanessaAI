@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .config.settings import settings
+from ..config.settings import settings
 
 
 def _schema(description: str, required: list[str], **properties: Any) -> dict[str, Any]:

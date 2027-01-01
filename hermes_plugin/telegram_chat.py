@@ -13,14 +13,14 @@ from .bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
 from .chips import register as register_chips
 from .config.settings import settings
 from .decision.alarm import Alarm
-from .humor.stickers import Stickers
 from .hypothalamus.waiting import Waiting
 from .miniapp import register_door
+from .motor_cortex.stickers import Stickers
+from .motor_cortex.tools import Tools
 from .prefrontal.onward import Onward
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turns
-from .tools import Tools
 
 logger = logging.getLogger(__name__)
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ..config.settings import settings
-from ..db import Database
+from ...config.settings import settings
+from ...db import Database
 from .lease import Lease
 from .tunnel import Tunnel
 

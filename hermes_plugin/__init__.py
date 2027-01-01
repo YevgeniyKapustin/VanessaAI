@@ -12,14 +12,14 @@ def register(ctx: Any) -> None:
     from .bootstrap import give_back_forms, read_rules, set_up_hermes
     from .config.settings import configure
     from .hippocampus.memory_tools import MemoryTools
-    from .humor.stickers import Stickers
     from .jobs import build_heart
+    from .motor_cortex.stickers import Stickers
+    from .motor_cortex.tool_schemas import manual
     from .platforms import has_telegram
     from .prefrontal.character import Character
     from .shared import build_shared
     from .telegram_chat import prepare_telegram, register_telegram
     from .thalamus.turns import Turns
-    from .tool_schemas import manual
 
     settings, telegram = configure(ctx.get_config), has_telegram()
     set_up_hermes(telegram=telegram)

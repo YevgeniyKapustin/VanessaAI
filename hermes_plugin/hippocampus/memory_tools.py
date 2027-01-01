@@ -6,11 +6,11 @@ from collections.abc import Callable
 from typing import Any
 
 from ..inbound import Inbound
+from ..motor_cortex.tool_call import ToolError, in_talk
+from ..motor_cortex.tool_schemas import everywhere
 from ..platforms import API, TELEGRAM
 from ..shared import Shared
 from ..temporal.people import PERSONAL, origin
-from ..tool_call import ToolError, in_talk
-from ..tool_schemas import everywhere
 
 
 class MemoryTools:

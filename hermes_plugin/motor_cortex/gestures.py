@@ -6,11 +6,11 @@ import asyncio
 import logging
 from typing import Any
 
-from .hippocampus.journal import Journal
-from .humor.stickers import Stickers
-from .inbound import Inbound
-from .reply import Reply
-from .thalamus.turns import Turn
+from ..hippocampus.journal import Journal
+from ..inbound import Inbound
+from ..reply import Reply
+from ..thalamus.turns import Turn
+from .stickers import Stickers
 
 logger = logging.getLogger(__name__)
 

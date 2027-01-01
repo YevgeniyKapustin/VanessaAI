@@ -20,15 +20,10 @@ the host without a password.
 2. Install a virtual audio cable, [VB-CABLE](https://vb-audio.com/Cable/), and restart.
 3. On the host: `hermes config set plugins.entries.vanessa.settings.vrchat_port 8790`, then
    restart the gateway.
-4. `start-vrchat.cmd` opens her client beside yours. Sign in there with her account.
-5. In her client, once:
-   - Microphone is `CABLE Output`, its behaviour is Toggle and it is on when she joins a
-     world;
-   - OSC is on: Action Menu (`R`), Options, OSC. The log of the game may say it is on
-     while it is off;
-   - Earmuff Mode is off, or she hears nobody farther than a step away;
-   - the sounds of menus, worlds and avatars are at zero, voices are not, the master volume
-     is low. It may be very low: she hears it all the same.
+4. `start-vrchat.cmd` opens her client. Sign in there with her account.
+5. Nothing to set in it. All clients on a computer share one set of settings, so the
+   program lays hers there while she starts (the cable as an open microphone, OSC on, no
+   earmuffs, voices alone and softly), then puts yours back.
 6. Give her an avatar with the usual emotes. The `Robot` of a new account has none: she
    walks, turns, jumps and speaks in it, but does not wave.
 
@@ -37,10 +32,14 @@ stays inside this computer.
 
 ## Every time
 
-Start your own VRChat as always, then `start-vrchat.cmd`. Open an invite-only room without
-music, invite her and bring her client into it by hand. Wear headphones, or your
-microphone gives her own voice back to her. Do not minimise her window, or she sees
-nothing; it may lie under others.
+`start-vrchat.cmd` for her. When its window says that your settings are back, open your own
+client with `start-yours.cmd`: Steam takes hers for yours and shows Stop instead of Play.
+If yours is open already, leave it so. Both files are for a double click: a program that
+keeps its own copy of the registry would start them with the settings of that copy.
+
+Open an invite-only room without music, invite her and bring her client into it by hand.
+Wear headphones, or your microphone gives her own voice back to her. Do not minimise her
+window, or she sees nothing; it may lie under others.
 
 She is told that you are the only one there. Do not let others in: she would take them for
 you.

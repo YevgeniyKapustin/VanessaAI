@@ -9,8 +9,7 @@ from ..motor_cortex.stickers import Stickers
 from ..motor_cortex.tool_schemas import everywhere, manual
 from ..spinal_cord.platforms import API, SUBAGENT, TELEGRAM
 from ..thalamus.turns import Turns
-from . import identity
-from .identity import apply_identity, with_rules, without_intro
+from .identity import apply_identity, identity, with_rules, without_intro
 
 type _Request = dict[str, Any]
 

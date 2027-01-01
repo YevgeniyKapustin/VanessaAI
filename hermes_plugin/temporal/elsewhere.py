@@ -6,7 +6,7 @@ import time
 from datetime import timedelta, tzinfo
 from html import escape
 
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from .lines import line
 
 # How far back she keeps the other talks in mind, and how much of each.

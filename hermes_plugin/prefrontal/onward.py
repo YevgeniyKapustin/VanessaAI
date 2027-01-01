@@ -27,8 +27,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from ..answers import Answers
 from ..cortex.context import TurnContext
+from ..hippocampus.answers import Answers
 from ..platforms import TELEGRAM
 from ..reply import SILENT
 from ..scope import is_restarting

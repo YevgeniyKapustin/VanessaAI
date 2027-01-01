@@ -9,11 +9,11 @@ from typing import Any
 from ..db import Database
 from ..free_time.chats import your_chats
 from ..free_time.tools import as_tool
-from ..journal import Journal
 from ..prefrontal.doing import in_chat
+from ..sleep.night import SINCE
 from ..temporal.people import PERSONAL, Archive, Person
-from .night import SINCE
-from .schemas import SCHEMAS
+from .journal import Journal
+from .sleep_schemas import SCHEMAS
 
 _DAY_LIMIT = 400
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..api_chat.ids import FIRST_IN_APP, recent_app_chats
 from ..db import Database
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from ..outbox import Outbox
 
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.

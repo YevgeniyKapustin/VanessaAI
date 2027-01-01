@@ -11,9 +11,9 @@ def register(ctx: Any) -> None:
     from .api_chat import ApiChat, Ids
     from .bootstrap import give_back_forms, read_rules, set_up_hermes
     from .config.settings import configure
+    from .hippocampus.memory_tools import MemoryTools
     from .humor.stickers import Stickers
     from .jobs import build_heart
-    from .memory_tools import MemoryTools
     from .platforms import has_telegram
     from .prefrontal.character import Character
     from .shared import build_shared

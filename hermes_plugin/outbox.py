@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from .attach import split, upload
-from .journal import Journal
+from .hippocampus.journal import Journal
 
 logger = logging.getLogger(__name__)
 

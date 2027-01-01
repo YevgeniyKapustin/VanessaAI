@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..db import Database
 from ..free_time.chats import occupied, your_chats
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from ..outbox import Outbox
 from ..visible import visible
 

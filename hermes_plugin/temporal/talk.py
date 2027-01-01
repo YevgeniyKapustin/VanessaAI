@@ -8,7 +8,7 @@ from datetime import tzinfo
 from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..db import Database
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from .lines import line
 
 # After a long time away she reads the end of the talk, not all of it.

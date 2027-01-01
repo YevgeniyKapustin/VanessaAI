@@ -6,13 +6,13 @@ from dataclasses import dataclass
 from datetime import tzinfo
 from typing import Any
 
-from .answers import Answers
 from .config.settings import Settings
 from .cortex.context import TurnContext
 from .cortex.llm import Writer
 from .db import Database
-from .diary import Diary
-from .journal import Journal
+from .hippocampus.answers import Answers
+from .hippocampus.diary import Diary
+from .hippocampus.journal import Journal
 from .occipital.photos import Album
 from .outbox import Outbox
 from .prefrontal.schedule import Posts

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from functools import partial
 
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from ..prefrontal.schedule import Post, Posts, keep_urls
 from ..prefrontal.schedule.posts import local
 from . import task

@@ -10,7 +10,7 @@ from typing import Any
 
 from ..api_chat.ids import in_app
 from ..attach import lost
-from ..journal import Journal
+from ..hippocampus.journal import Journal
 from ..prefrontal.doing import in_chat
 from ..prefrontal.plans import Plans
 from .unsaid import Unsaid

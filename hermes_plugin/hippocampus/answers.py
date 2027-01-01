@@ -14,7 +14,7 @@ import time
 from collections import defaultdict
 from typing import Any
 
-from .db import Database
+from ..db import Database
 
 logger = logging.getLogger(__name__)
 

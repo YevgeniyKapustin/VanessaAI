@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from ..basal_ganglia.look import Look
 from ..config.owners import is_owner
 from ..core.session.channel_keys import dialogue_session_key
+from ..hippocampus.journal import Journal
 from ..inbound import Inbound
-from ..journal import Journal
 from ..temporal.people import Archive
 from .call import is_passed_by
 from .gate_parts import build_parts

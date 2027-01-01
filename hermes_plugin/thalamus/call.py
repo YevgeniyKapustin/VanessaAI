@@ -12,8 +12,8 @@ import re
 from fnmatch import fnmatchcase
 
 from ..config.settings import settings
+from ..hippocampus.journal import Journal
 from ..inbound import Inbound, addressed
-from ..journal import Journal
 
 _WORD = re.compile(r"\w+")
 # How many messages after her last words she still looks at.

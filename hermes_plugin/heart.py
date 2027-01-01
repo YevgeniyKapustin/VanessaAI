@@ -12,8 +12,8 @@ from typing import Any
 
 from .arrival import hold_early
 from .bootstrap import open_groups
+from .hippocampus.journal import Journal
 from .inbound import bot_label
-from .journal import Journal
 from .miniapp import show_button
 from .outbox import Outbox
 from .platforms import API, TELEGRAM

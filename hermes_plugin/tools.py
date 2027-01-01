@@ -10,7 +10,7 @@ from typing import Any
 from .attach import lost
 from .config.settings import settings
 from .files import for_guest
-from .journal import Journal
+from .hippocampus.journal import Journal
 from .outbox import Outbox
 from .platforms import TELEGRAM
 from .prefrontal.policy import full_access

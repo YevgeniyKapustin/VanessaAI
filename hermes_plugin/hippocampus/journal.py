@@ -9,9 +9,9 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
-from .core.messages import ContextMessage
-from .db import Database
-from .inbound import Inbound
+from ..core.messages import ContextMessage
+from ..db import Database
+from ..inbound import Inbound
 
 _COLUMNS = (
     "message_id, role, text, sender_id, sender_name, created_at, "

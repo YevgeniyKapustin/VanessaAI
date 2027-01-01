@@ -9,9 +9,9 @@ from html import escape
 from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
-from ..diary import Diary
+from ..hippocampus.diary import Diary
+from ..hippocampus.journal import Journal
 from ..inbound import Inbound, addressed, answers_other
-from ..journal import Journal
 from ..occipital.photos import Album
 from ..prefrontal.doing import besides
 from ..prefrontal.policy import full_access

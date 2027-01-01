@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .core.messages import ContextMessage
-from .journal import Journal
+from .hippocampus.journal import Journal
 from .platforms import TELEGRAM
 from .review import in_review
 from .thalamus.turns import Turns

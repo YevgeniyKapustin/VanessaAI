@@ -12,6 +12,7 @@ from .free_time.next_time import NextTime
 from .free_time.tools import FreeTools
 from .free_time.unsaid import Unsaid
 from .heart import Heart, Job
+from .hippocampus.sleep_tools import SleepTools
 from .initiative.log import InitiativeLog
 from .initiative.planned import Planned
 from .initiative.runner import Initiative
@@ -20,7 +21,6 @@ from .prefrontal.plans import Plans
 from .scope import profile_scope
 from .shared import Shared
 from .sleep.night import Sleep
-from .sleep.tools import SleepTools
 
 
 def _initiative(shared: Shared, log: InitiativeLog, situation: Situation) -> Initiative:

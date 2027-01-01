@@ -13,8 +13,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..db import Database
+from ..hippocampus.journal import Journal
 from ..initiative.situation import Situation
-from ..journal import Journal
 from ..outbox import Outbox
 from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans

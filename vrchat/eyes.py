@@ -40,7 +40,7 @@ class Eyes:
 
     def look(self, window: int) -> bytes | None:
         """A JPEG; None when the window shows nothing."""
-        picture = _taken(window)
+        picture = taken(window)
         if picture is None:
             return None
         self._last = _small(picture)
@@ -61,7 +61,7 @@ def _small(picture: Image.Image) -> np.ndarray:
     return np.asarray(picture.convert("L").resize(_SMALL), np.float32)
 
 
-def _taken(window: int) -> Image.Image | None:
+def taken(window: int) -> Image.Image | None:
     user, gdi, place = ctypes.windll.user32, ctypes.windll.gdi32, w.RECT()
     user.GetClientRect(w.HWND(window), ctypes.byref(place))
     width, height = place.right, place.bottom

@@ -24,9 +24,12 @@ _TIMEOUT = 60.0
 # A walk in seconds: when she does not say, and at most.
 _STEPS, _FAR = 1.0, 10.0
 _WAYS = ("forward", "back", "left", "right")
+# Her eyes lead these, and need no numbers.
+_LED = ("come", "follow", "stay")
 _MOVES = (
-    "`go forward 2` (or back, left, right; the number is seconds), `turn 90` (degrees "
-    "to the right, below zero to the left), `jump`, {gestures}"
+    "`come` (up to the one who is there with you), `follow` (you keep by their side), "
+    "`stay` (no more), `go forward 2` (or back, left, right; the number is seconds), "
+    "`turn 90` (degrees to the right, below zero to the left), `jump`, {gestures}"
 )
 
 type Move = dict[str, Any]
@@ -46,8 +49,8 @@ def read(text: str, place: Place) -> Move | None:
     if word == "turn":
         degrees = _number(rest, 180.0)
         return {"how": "turn", "degrees": max(-180.0, min(180.0, degrees))}
-    if word == "jump":
-        return {"how": "jump"}
+    if word == "jump" or word in _LED:
+        return {"how": word}
     return {"how": "gesture", "name": word} if word in place.gestures else None
 
 

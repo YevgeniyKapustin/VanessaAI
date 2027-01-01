@@ -58,6 +58,9 @@ your own on top of it without the owner's agreement.
   runs on the owner's computer, and `vrchat/` there is ears, mouth, eyes and legs only:
   it thinks nothing, all comes to the host over one line of JSON through SSH. The setting
   `vrchat_port` switches it on.
+- Her feet there are led by her eyes, not by numbers of her mind (`vrchat/way.py`): `come`,
+  `follow`, and turning to a voice find a friend by the yellow name on the plate
+  (`vrchat/people.py`), with no model call. Her mind only says what she wants.
 - A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live
   talk, nobody waits half a minute there: the quick look is the answer itself
   (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a

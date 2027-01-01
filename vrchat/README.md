@@ -8,7 +8,10 @@ only ears, mouth, eyes and legs between them.
 - **mouth**: her voice goes into a virtual audio cable, and her client takes the other end
   as its microphone. Her words also stand above her head;
 - **eyes**: the picture of her client's window when somebody begins to speak;
-- **legs**: VRChat's own OSC input, on a port of hers.
+- **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a
+  friend by the plate with the name, which is yellow for friends, so she comes up, keeps
+  by your side and turns to you when you speak. The accounts have to be friends, and the
+  plates of names have to be shown in her client.
 
 Needed: Windows 10 2004 or newer, Python 3.12 or newer with `numpy` and `pillow`, `ssh` to
 the host without a password.

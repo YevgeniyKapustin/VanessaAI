@@ -1,28 +1,20 @@
-"""The line to her mind: JSON by lines, through an SSH tunnel to the host."""
+"""The line to her mind: JSON by lines, through SSH to the host."""
 
 from __future__ import annotations
 
 import asyncio
 import base64
 import json
-import logging
+from asyncio.subprocess import PIPE
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from typing import Any
 
-logger = logging.getLogger(__name__)
-
 # A minute of speech comes in one line.
 _LINE = 16 * 1024 * 1024
-_TUNNEL = (
-    "ssh",
-    "-N",
-    "-oBatchMode=yes",
-    "-oExitOnForwardFailure=yes",
-    "-oServerAliveInterval=15",
-)
-# The tunnel needs a moment before its port answers.
-_TRIES, _PAUSE = 20, 0.5
+_SSH = ("ssh", "-oBatchMode=yes", "-oServerAliveInterval=15")
+
+type _Ends = tuple[asyncio.StreamReader, asyncio.StreamWriter]
 
 
 class Line:
@@ -54,8 +46,9 @@ class Line:
 @asynccontextmanager
 async def open_line(host: str, port: int) -> AsyncIterator[Line]:
     """``host``: as SSH knows it; empty when her mind is on this very machine."""
-    async with _tunnel(host, port):
-        line = Line(*await _reached(port))
+    way = _through_ssh(host, port) if host else _here(port)
+    async with way as (reader, writer):
+        line = Line(reader, writer)
         try:
             yield line
         finally:
@@ -63,24 +56,19 @@ async def open_line(host: str, port: int) -> AsyncIterator[Line]:
 
 
 @asynccontextmanager
-async def _tunnel(host: str, port: int) -> AsyncIterator[None]:
-    if not host:
-        yield
-        return
+async def _here(port: int) -> AsyncIterator[_Ends]:
+    yield await asyncio.open_connection("127.0.0.1", port, limit=_LINE)
+
+
+@asynccontextmanager
+async def _through_ssh(host: str, port: int) -> AsyncIterator[_Ends]:
+    """SSH carries the line itself, so it ends with this program however that ends."""
     ssh = await asyncio.create_subprocess_exec(
-        *_TUNNEL, f"-L127.0.0.1:{port}:127.0.0.1:{port}", host
+        *_SSH, f"-W127.0.0.1:{port}", host, stdin=PIPE, stdout=PIPE, limit=_LINE
     )
     try:
-        yield
+        yield ssh.stdout, ssh.stdin
     finally:
         with suppress(ProcessLookupError):
             ssh.terminate()
         await ssh.wait()
-
-
-async def _reached(port: int) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-    for _ in range(_TRIES):
-        with suppress(ConnectionError):
-            return await asyncio.open_connection("127.0.0.1", port, limit=_LINE)
-        await asyncio.sleep(_PAUSE)
-    raise ConnectionError(f"her mind does not answer on port {port}")

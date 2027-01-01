@@ -11,17 +11,17 @@ from typing import Any
 
 from vrchat import game
 from vrchat.ears import Ears
-from vrchat.eyes import Eyes
+from vrchat.eyes import Eyes, taken
 from vrchat.legs import Legs
 from vrchat.line import Line, open_line
 from vrchat.mouth import Mouth
 from vrchat.osc import Osc
+from vrchat.people import Person, friend
+from vrchat.way import Way
 
 logger = logging.getLogger(__name__)
 
 _LOOKS_FOR_GAME, _AGAIN = 3.0, 10.0
-# A voice from further aside than this turns her to it, all the way is so many degrees.
-_ASIDE, _ALL_THE_WAY = 0.2, 90.0
 # She has heard it and thinks: the dots above her head, no longer than this.
 _THINKS = 8.0
 
@@ -35,6 +35,7 @@ class Body:
         self._mouth = mouth
         self._eyes = Eyes()
         self._legs = Legs(Osc())
+        self._way = Way(self._legs, self._friend)
         self._loop = asyncio.get_running_loop()
         self._doing: set[asyncio.Task[Any]] = set()
         self._dots: asyncio.TimerHandle | None = None
@@ -56,6 +57,7 @@ class Body:
             stop.set()
             for task in (game_over, orders, *self._doing):
                 task.cancel()
+            self._way.stay()
             self._legs.stand()
             await asyncio.wait({hearing})
 
@@ -65,16 +67,15 @@ class Body:
 
     def _voice(self, side: float) -> None:
         """Somebody begins to speak: she turns to them and looks."""
-        if abs(side) > _ASIDE:
-            self._legs.orient(side * _ALL_THE_WAY)
-        self._do(self._glance())
+        self._do(self._heed(side))
 
     def _phrase(self, clip: bytes) -> None:
         logger.info("heard %.1f s", len(clip) / 32000)
         self._thinks(on=True)
         self._do(self._line.tell("heard", wav=clip))
 
-    async def _glance(self) -> None:
+    async def _heed(self, side: float) -> None:
+        await self._way.heed(side)
         window = game.window(self._pid)
         seen = await asyncio.to_thread(self._eyes.glance, window) if window else None
         if seen:
@@ -102,7 +103,12 @@ class Body:
     async def _move(self, order: dict[str, Any]) -> None:
         more = {k: v for k, v in order.items() if k not in ("op", "id")}
         logger.info("moves: %s", more)
-        await self._line.tell("did", id=order["id"], done=await self._legs.do(**more))
+        await self._line.tell("did", id=order["id"], done=await self._way.do(**more))
+
+    def _friend(self) -> Person | None:
+        window = game.window(self._pid)
+        picture = taken(window) if window else None
+        return friend(picture) if picture else None
 
     async def _look(self, number: int) -> None:
         window = game.window(self._pid)

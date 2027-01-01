@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -46,7 +46,10 @@ class Legs:
         self._osc = osc
         self._one = asyncio.Lock()
         self._caption: asyncio.Task[None] | None = None
-        self._reflex: asyncio.Task[bool] | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self._one.locked()
 
     async def do(self, how: str, **more: Any) -> bool:
         """One move after another. False for one this body does not know."""
@@ -56,11 +59,6 @@ class Legs:
         async with self._one:
             await move(**more)
         return True
-
-    def orient(self, degrees: float) -> None:
-        """A reflex, as to a voice from aside; nothing while she is moving."""
-        if not self._one.locked():
-            self._reflex = asyncio.create_task(self.do("turn", degrees=degrees))
 
     def stand(self) -> None:
         for axis in _AXES:
@@ -93,6 +91,20 @@ class Legs:
         self._osc.send("/avatar/parameters/VRCEmote", GESTURES[name])
         await asyncio.sleep(_GESTURE)
         self._osc.send("/avatar/parameters/VRCEmote", 0)
+
+    @asynccontextmanager
+    async def led(self) -> AsyncIterator[Callable[[float, float], None]]:
+        """Her eyes lead her feet for a while: how fast forward, how fast round."""
+
+        def lead(forward: float, aside: float) -> None:
+            self._osc.send("/input/Vertical", forward)
+            self._osc.send("/input/LookHorizontal", aside)
+
+        async with self._one:
+            try:
+                yield lead
+            finally:
+                self.stand()
 
     @asynccontextmanager
     async def _held(self, axis: str, value: float) -> AsyncIterator[None]:

@@ -1,4 +1,4 @@
-"""Turn the model's final text into chat messages.
+"""Turn what she says in the model's final text into chat messages.
 
 Hermes sends the text this module returns. Everything before the last block
 goes out here first, so the order in the chat is right.
@@ -18,6 +18,7 @@ from ..hippocampus.answers import Answers
 from ..hippocampus.journal import Journal
 from ..motor_cortex.gestures import Gestures
 from ..occipital.photos import Album
+from ..prefrontal.thought import Thought
 from ..spinal_cord.inbound import Inbound
 from ..thalamus.turns import Turn
 from . import chips
@@ -59,11 +60,9 @@ class Delivery:
         self._album = album
         self._gestures = gestures
 
-    def deliver(self, turn: Turn | None, raw: str, session_id: str) -> str:
+    def deliver(self, turn: Turn, thought: Thought, session_id: str) -> str:
         """Runs on the agent's thread; the sends run on the gateway loop."""
-        reply = parse(raw)
-        if turn is None:
-            return reply.text or raw
+        reply = parse(thought.speech)
         _quote(turn)
         chat_id = turn.message.chat_id
         sticker = self._gestures.make(turn, reply)
@@ -71,14 +70,16 @@ class Delivery:
             return _NO_PHOTO
         if not reply.blocks:
             # A sticker alone is not silence, and her history must tell them apart.
-            self._answers.add(session_id, SILENT, sticker or SILENT)
+            whole = thought.written(sticker or SILENT)
+            self._answers.add(session_id, SILENT, whole)
             return SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
         whole = "\n\n".join(blocks)
         self._journal.add_own(chat_id, without_paths(whole))
         last = self._send_blocks(turn, blocks)
-        self._answers.add(session_id, last, f"{whole}\n{sticker}")
+        said = f"{whole}\n{sticker}".strip()
+        self._answers.add(session_id, last, thought.written(said))
         known = partial(self._journal.ids_after, chat_id)
         chips.attach(turn, last, reply.chips, known)
         return last

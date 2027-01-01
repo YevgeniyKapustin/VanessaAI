@@ -7,6 +7,7 @@ from datetime import tzinfo
 from typing import Any
 
 from .accumbens.log import InitiativeLog
+from .accumbens.outcomes import Outcomes
 from .amygdala.feelings import Feelings
 from .config.settings import Settings
 from .cortex.context import TurnContext
@@ -20,7 +21,7 @@ from .hypothalamus.tiredness import Tiredness
 from .hypothalamus.zone import chat_zone
 from .motor_cortex.vpn import Lease, build_lease
 from .occipital.photos import Album
-from .prefrontal.awaited import Awaited
+from .prefrontal.mind import Mind
 from .prefrontal.plans import Plans
 from .prefrontal.schedule import Posts
 from .spinal_cord.outbox import Outbox
@@ -54,9 +55,10 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         zone=zone,
         diary=diary,
         feelings=Feelings(db, zone),
+        outcomes=Outcomes(db, zone),
         tiredness=Tiredness(db),
         plans=Plans(db, zone),
-        awaited=Awaited(db, zone),
+        mind=Mind(db, zone),
         said=InitiativeLog(db),
     )
     writer = Writer(llm)

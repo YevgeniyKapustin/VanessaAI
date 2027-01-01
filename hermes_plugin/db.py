@@ -80,20 +80,20 @@ CREATE INDEX IF NOT EXISTS answers_session ON answers (session_id, sent_at);
 CREATE TABLE IF NOT EXISTS plans (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL NOT NULL, about TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS awaited (
+CREATE TABLE IF NOT EXISTS mind (
+    chat_id INTEGER PRIMARY KEY,
+    doing TEXT NOT NULL,
+    ahead TEXT NOT NULL,
+    waiting TEXT NOT NULL,
+    at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS traces (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
     chat_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     what TEXT NOT NULL,
-    since REAL NOT NULL,
-    PRIMARY KEY (chat_id, user_id)
-);
-CREATE TABLE IF NOT EXISTS feelings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chat_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    felt TEXT NOT NULL,
     at REAL NOT NULL
 );
 """

@@ -1,10 +1,11 @@
-"""Her answers as the chat got them, for her own history.
+"""Her answers in full, with the thought before the words, for her own history.
 
 An answer of several blocks goes out in parts (`broca/delivery.py`), and Hermes keeps
 only the text it sent itself: the last block. Without the rest she forgets what
 she has just told people, tells it again and copies the short ending. Hermes has
 no hook to send one text and keep another, so the whole answer stays here and
-takes the place of its last block in every request to her model.
+takes the place of its last block in every request to her model. With it comes her
+thought (`prefrontal/thought.py`): the model keeps the shape it sees in its past answers.
 """
 
 from __future__ import annotations
@@ -53,10 +54,6 @@ class Answers:
             "SELECT id FROM answers ORDER BY id DESC LIMIT 1 OFFSET ?)",
             _KEEP,
         )
-
-    def whole(self, session_id: str, kept: str) -> str:
-        """The answer that has just ended with this block."""
-        return _whole(kept, self._endings(session_id))
 
     def on_request(
         self, request: dict[str, Any], session_id: str = "", **_: Any

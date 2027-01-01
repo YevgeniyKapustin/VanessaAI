@@ -33,8 +33,9 @@ class Job:
     asked: str
     started: float = field(default_factory=time.monotonic)
     steps: deque[str] = field(default_factory=lambda: deque(maxlen=_STEPS))
-    # Her look back at its end (`onward.py`) and the turn it started.
-    looked_back: bool = False
+    # What she named as left at its end, and the turn that began with (`onward.py`).
+    left: str = ""
+    ended: bool = False
     onward: str = ""
 
 
@@ -105,6 +106,12 @@ class Work:
         if job is not None:
             job.steps.append(step_line(tool_name, args))
 
+    def leave(self, left: str) -> None:
+        """What of this turn's work she goes on with after her words."""
+        job = self.latest()
+        if job is not None:
+            job.left = left
+
     def latest(self) -> Job | None:
         """Her last turn in the calling chat, running or just ended."""
         return self._jobs.get(get_session_env("HERMES_SESSION_KEY"))
@@ -112,11 +119,11 @@ class Work:
     def is_late(self, onward: str) -> bool:
         """A turn to go on with older work waited behind another turn of hers.
 
-        That one saw the same talk and had its own look back. ``onward``: what the
-        turn began with, empty when it is not such a turn.
+        That one saw the same talk and named itself what is left. ``onward``: what
+        the turn began with, empty when it is not such a turn.
         """
         job = self.latest()
-        if not onward or job is None or not job.looked_back:
+        if not onward or job is None or not job.ended:
             return False
         return not job.onward or job.onward not in onward
 

@@ -63,19 +63,31 @@ your own on top of it without the owner's agreement.
   decision, 2026-12-24): it does not know what the work has come to, and every third
   line of it was made up; more facts in it made that worse. `work.noted` marks the
   message instead, and the running turn answers it with `vanessa_meanwhile`.
-- A turn ends with her words and nothing runs after it. `prefrontal/onward.py`
-  looks back after an answer and starts the next turn when work is left. The same
-  look names whose word she waits for, and `prefrontal/awaited.py` keeps it until her
-  next answer to that person. The look itself never sees the old wait: it would
-  repeat it.
-- A private chat has no quick look, so nothing of hers is seen there before the end
-  of her work. Rules in the prompt did not make her write earlier; the end of every
-  request does, it says who waits and for how long (`hypothalamus/waiting.py`).
+- A Telegram turn has two steps, as in a person (owner's decision, 2027-01-01). First
+  what comes by itself: the quick look in a group, `amygdala/stir.py` in private, one
+  short call with no tools. Then her turn, and its answer is the work of the
+  prefrontal cortex: DOING, MEAN TO, WAITING FOR, then SAY. Feelings, outcomes and the
+  choice to speak are not its business, it only gets them ready.
+- Only what stands under SAY goes to the chat. Every text of hers for a Telegram chat
+  passes `prefrontal/thought.py` `read` before anything else; `on_reply` must never
+  return an empty string, or Hermes sends the text as the model wrote it.
+- `prefrontal/mind.py` keeps the three lines of each chat, and she writes them anew
+  with every answer; a line she left out stays as it was. Her past answers come back
+  into the history with the thought (`hippocampus/answers.py`): the model keeps the
+  shape it sees there, and without it loses it.
+- A turn ends with her words and nothing runs after it. LEFT in the thought names what
+  she goes on with, and `prefrontal/onward.py` puts the next turn behind this one.
+  Nothing in code limits it: she is told how many turns in a row nobody has written.
+  A silent answer starts nothing.
+- In a private chat nothing of hers is seen before the end of her work. Rules in the
+  prompt did not make her write earlier; the end of every request does, it says who
+  waits and for how long (`hypothalamus/waiting.py`).
 - A region does for her what it does in a person, and the map says it once for both
   (owner's decision, 2027-01-01): a difference is closed in the code, not described.
-- Feelings come by themselves: the quick look and the look back end with a `FELT` line,
-  `amygdala/feelings.py` keeps it for some hours. `take_out` must run before anything
-  else reads such an answer, or the line goes to the chat.
+- Feelings come by themselves: the first step ends with a `FELT` line and a `CAME OUT`
+  line (better or worse than she expected), `amygdala/feelings.py` and
+  `accumbens/outcomes.py` keep them for some hours. `Inside.stir` must run before
+  anything else reads such an answer, or the lines go to the chat.
 - A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

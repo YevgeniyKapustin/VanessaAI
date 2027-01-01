@@ -15,6 +15,7 @@ from ..config.settings import settings
 from ..hippocampus.journal import Journal
 from ..prefrontal.schedule import Posts
 from ..prefrontal.schedule.posts import ScheduleError
+from ..prefrontal.thought import read
 from ..spinal_cord.attach import lost
 from ..spinal_cord.outbox import Outbox
 from ..spinal_cord.platforms import TELEGRAM
@@ -122,12 +123,14 @@ class Tools:
 
     def _send(self, turn: Turn, chat_id: int, text: str) -> int | None:
         """The Telegram id of the sent message; None when it did not go."""
-        if not text.strip():
+        # Her thought belongs to the answer alone, but it may slip in here.
+        text = read(text).speech
+        if not text:
             raise ToolError("text is empty")
         if missing := lost(text):
             raise ToolError(f"nothing sent, cannot attach {', '.join(missing)}")
         future = asyncio.run_coroutine_threadsafe(
-            self._outbox.share(chat_id, text.strip()), turn.loop
+            self._outbox.share(chat_id, text), turn.loop
         )
         try:
             return future.result(_SEND_TIMEOUT)

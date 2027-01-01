@@ -95,8 +95,5 @@ class FreeTime:
                 f"  - you wrote there on your own {own}"
                 for own in self._situation.own(chat_id, now)
             ]
-            lines += [
-                f"  - you wait there for: {line}"
-                for line in self._inside.awaited.lines(chat_id)
-            ]
+            lines += [f"  - {line}" for line in self._inside.mind.lines(chat_id)]
         return "<your_chats>\n{}\n</your_chats>".format("\n".join(lines))

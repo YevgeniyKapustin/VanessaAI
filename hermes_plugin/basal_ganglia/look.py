@@ -4,7 +4,8 @@ A full turn runs as an agent with tools answering a person, and in that frame
 the model nearly always writes something. So every group message, a tag of her
 too, first gets a short call of her own model, with her persona and the chat
 log but no tools: she decides to speak, react or let it pass. The full turn
-runs only when she chose to speak.
+runs only when she chose to speak. What the message stirs in her comes with the same
+step, so her turn begins with it.
 """
 
 from __future__ import annotations
@@ -17,10 +18,10 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from ..amygdala.feelings import Feelings, take_out
 from ..brainstem.alarm import Alarm
 from ..broca.reply import REACTIONS
 from ..cortex.context import TurnContext
+from ..cortex.inside import Inside
 from ..prefrontal.identity import identity
 from ..spinal_cord.inbound import Inbound, answers_other
 
@@ -119,11 +120,11 @@ def _said(line: str) -> Glance:
 
 class Look:
     def __init__(
-        self, llm: Any, context: TurnContext, feelings: Feelings, alarm: Alarm
+        self, llm: Any, context: TurnContext, inside: Inside, alarm: Alarm
     ) -> None:
         self._llm = llm
         self._context = context
-        self._feelings = feelings
+        self._inside = inside
         self._alarm = alarm
 
     async def glance(self, message: Inbound, work: str | None = None) -> Glance:
@@ -147,8 +148,7 @@ class Look:
             await self._alarm.failed(error)
             return _FAILED
         self._alarm.worked()
-        answer, felt = take_out((result.text or "").strip())
-        self._feelings.stir(message, felt)
+        answer, stirred = self._inside.stir(message, (result.text or "").strip())
         glance = _glance(answer, busy=bool(work))
-        logger.info("look %s: %s / felt: %s", message.message_id, answer[:160], felt)
+        logger.info("look %s: %s / %s", message.message_id, answer[:160], stirred)
         return glance

@@ -4,6 +4,9 @@ The gate records every message and keeps two outside rules: her private
 chat and commands are her owner's, and talk with other bots stays within
 an hourly fuse against two bots answering each other forever.
 
+A message of her owner in private always goes on, and before her turn it stirs in
+her what it stirs (``amygdala/stir.py``).
+
 The rest is hers. Every group message first gets her quick look
 (``basal_ganglia/look.py``), a tag or a reply to her too: a tag is not always
 a call. She speaks, reacts or lets it pass. In the chats the owner picked
@@ -16,6 +19,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+from ..amygdala.stir import Stir
 from ..basal_ganglia.look import Look
 from ..config.owners import is_owner
 from ..core.session.channel_keys import dialogue_session_key
@@ -37,10 +41,13 @@ class Verdict:
 
 
 class Gate:
-    def __init__(self, journal: Journal, archive: Archive, look: Look) -> None:
+    def __init__(
+        self, journal: Journal, archive: Archive, look: Look, stir: Stir
+    ) -> None:
         self._archive = archive
         self._journal = journal
         self._look = look
+        self._stir = stir
         self._parts = build_parts()
 
     async def judge(self, message: Inbound, work: str | None = None) -> Verdict:
@@ -71,8 +78,7 @@ class Gate:
 
     async def _decide(self, message: Inbound, work: str | None) -> Verdict:
         if message.private or message.is_command:
-            hers = is_owner(message.sender_id) and not message.for_other_bot
-            return Verdict(reply=hers, reason="owner_only")
+            return await self._owner_only(message)
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
@@ -80,6 +86,12 @@ class Gate:
             return Verdict(reply=False, reason="not_called")
         glance = await self._look.glance(message, work)
         return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
+
+    async def _owner_only(self, message: Inbound) -> Verdict:
+        hers = is_owner(message.sender_id) and not message.for_other_bot
+        if hers and not message.is_command:
+            await self._stir.at(message)
+        return Verdict(reply=hers, reason="owner_only")
 
     def _bot_blocked(self, message: Inbound) -> str | None:
         key = dialogue_session_key(channel="telegram", telegram_chat_id=message.chat_id)

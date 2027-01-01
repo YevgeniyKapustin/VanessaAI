@@ -18,6 +18,8 @@ from ..config.owners import is_owner
 from ..motor_cortex.gestures import Gestures
 from ..motor_cortex.stickers import Stickers
 from ..occipital.heard import heard
+from ..prefrontal.doing import running_here
+from ..prefrontal.thought import Thought, read
 from ..prefrontal.work import Work, noted
 from ..shared import Shared
 from ..thalamus.gate import Gate
@@ -42,6 +44,7 @@ class Vanessa:
         self._lease = shared.lease
         self._gestures = Gestures(journal, stickers)
         self._delivery = Delivery(journal, self._gestures, shared.album, shared.answers)
+        self._mind = shared.inside.mind
         self._work = Work()
 
     def register(self, ctx: Any, *, telegram: bool) -> None:
@@ -106,8 +109,9 @@ class Vanessa:
         self._work.begin(messages)
         if not messages:
             return None
-        follow_up = is_background_result()
-        return {"context": self._context.build(messages, follow_up=follow_up)}
+        block = self._context.build(messages, follow_up=is_background_result())
+        running = running_here(session_id)
+        return {"context": f"{running}\n{block}" if running else block}
 
     def on_tool(
         self,
@@ -140,21 +144,28 @@ class Vanessa:
         session_id: str = "",
         **_: Any,
     ) -> str | None:
-        """``transform_llm_output``: blocks, reactions and stickers."""
+        """``transform_llm_output``: what she says goes out, her thought stays.
+
+        Never empty: Hermes would send the text as the model wrote it.
+        """
         if platform != TELEGRAM or in_review():
             return None
         turn = self._turns.current()
         if turn is None or not full_access(turn.message.sender_id):
             response_text = for_guest(response_text)
+        thought = read(response_text)
         try:
-            return self._deliver(turn, response_text, session_id)
+            sent = self._deliver(turn, thought, session_id) if turn else None
         except Exception:
             logger.exception("delivery failed, sending the answer in one piece")
-            return parse(response_text).text or response_text
+            sent = None
+        return sent or parse(thought.speech).text or SILENT
 
-    def _deliver(self, turn: Turn | None, text: str, session_id: str) -> str:
-        sent = self._delivery.deliver(turn, text, session_id)
+    def _deliver(self, turn: Turn, thought: Thought, session_id: str) -> str:
+        thought = self._mind.keep(turn.message.chat_id, thought)
+        self._work.leave(thought.left)
+        sent = self._delivery.deliver(turn, thought, session_id)
         # A sticker alone counts for the fuse too: two bots could trade them forever.
-        if turn is not None and (sent != SILENT or parse(text).sticker):
+        if sent != SILENT or parse(thought.speech).sticker:
             self._gate.answered(turn.message)
         return sent

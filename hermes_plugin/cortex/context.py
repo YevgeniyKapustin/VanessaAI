@@ -23,7 +23,7 @@ from ..temporal.lines import who as _who
 from ..temporal.people import Archive, Person, origin
 from ..temporal.talk import Talk, shown
 from .inside import Inside
-from .notes import FOLLOW_UP, PROXY, SEVERAL
+from .notes import FOLLOW_UP, PROXY, SEVERAL, SHAPE
 
 # The sender and the person they reply to; others get the portrait only.
 _FULL_CARDS = 2
@@ -51,7 +51,7 @@ class TurnContext:
         """``follow_up``: background work for this message has just ended."""
         asked = {item.message_id for item in messages}
         log = self._talk.unread(messages[-1].chat_id, asked)
-        return self._block(messages, log, FOLLOW_UP if follow_up else "")
+        return self._block(messages, log, FOLLOW_UP if follow_up else "", SHAPE)
 
     def glance(self, message: Inbound) -> str:
         """For a short look at one message: what she has not read stays unread."""
@@ -80,7 +80,7 @@ class TurnContext:
         return elsewhere(self._journal, message.chat_id, self._zone)
 
     def _block(
-        self, messages: Sequence[Inbound], log: list[ContextMessage], note: str = ""
+        self, messages: Sequence[Inbound], log: list[ContextMessage], *notes: str
     ) -> str:
         message = messages[-1]
         parts = [
@@ -94,7 +94,7 @@ class TurnContext:
             PROXY if is_proxy_question(message) else "",
             *map(self._current, messages),
             SEVERAL if len(messages) > 1 else "",
-            note,
+            *notes,
         ]
         return "\n".join(part for part in parts if part)
 

@@ -9,16 +9,16 @@ job: her full agent turn, with every tool.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from ..amygdala.feelings import Feelings
 from ..broca.visible import visible
 from ..cingulate.free_time.chats import occupied, your_chats
+from ..cortex.inside import Inside
 from ..db import Database
 from ..hippocampus.journal import Journal
 from ..spinal_cord.outbox import Outbox
-from .tiredness import UNTIL, Tiredness
+from .tiredness import UNTIL
 
 logger = logging.getLogger(__name__)
 
@@ -38,16 +38,14 @@ class Sleep:
         db: Database,
         journal: Journal,
         outbox: Outbox,
-        feelings: Feelings,
-        tiredness: Tiredness,
-        zone: tzinfo,
+        inside: Inside,
     ) -> None:
         self._db = db
         self._journal = journal
         self._outbox = outbox
-        self._feelings = feelings
-        self._tiredness = tiredness
-        self._zone = zone
+        self._inside = inside
+        self._tiredness = inside.tiredness
+        self._zone = inside.zone
         self._text = Path(__file__).with_name("sleep.md").read_text(encoding="utf-8")
 
     async def tick(self) -> None:
@@ -71,7 +69,7 @@ class Sleep:
         since = self._db.mark(UNTIL) or 0
         moment = datetime.now(UTC) + _SOON
         slept = self._tiredness.slept_at() or moment.timestamp() - _DAY
-        parts = (self._feelings.of_day(slept), self._listing(since))
+        parts = (*self._inside.of_day(slept), self._listing(since))
         ensure_named_job(
             f"{_NAME}-{today}",
             prompt=visible(self._text.replace("{day}", "\n".join(filter(None, parts)))),

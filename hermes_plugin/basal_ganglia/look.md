@@ -36,5 +36,8 @@ only the decision:
 - `SAY <line>`: the same, and before the answer this line goes to the chat at
   once.
 
-When the message stirs something in you, add a second line, `FELT: <what, in a few
-words>`. Nobody sees it. Most messages stir nothing.
+Nobody sees what you add on lines of their own after it:
+- `FELT: <what, in a few words>`, when the message stirs something in you;
+- `CAME OUT: <better or worse than you expected, and how>`, when it comes back to
+  something you said or did.
+Most messages stir nothing and come out as expected.

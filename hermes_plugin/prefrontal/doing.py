@@ -94,6 +94,25 @@ def still_running() -> str:
     )
 
 
+def running_here(session_id: str) -> str:
+    """For her turn in a chat: helpers and commands she has started there."""
+    from hermes_cli.goals import count_active_delegations, gather_background_processes
+
+    helpers = count_active_delegations(session_id)
+    lines = [f"- helpers: {helpers}"] if helpers else []
+    lines += [
+        f"- {process['command']}"
+        for process in gather_background_processes(owner_task_id=session_id)
+        if process.get("notify_on_complete")
+    ]
+    if not lines:
+        return ""
+    return (
+        "<still_running>\nIts end starts your turn by itself.\n{}\n"
+        "</still_running>".format("\n".join(lines))
+    )
+
+
 def _note(since: float, calls: str | None, zone: tzinfo) -> str:
     moment = f"{datetime.fromtimestamp(since, zone):%H:%M}"
     step = _last_step(calls)

@@ -42,7 +42,7 @@ def build_heart(ctx: Any, shared: Shared) -> Heart:
         jobs.append(free_time.tick)
     if settings.reflection:
         SleepTools(db, journal, shared.archive, zone).register(ctx)
-        night = Sleep(db, journal, outbox, inside.feelings, inside.tiredness, zone)
+        night = Sleep(db, journal, outbox, inside)
         jobs.append(night.tick)
     if shared.lease is not None:
         jobs.append(shared.lease.tick)

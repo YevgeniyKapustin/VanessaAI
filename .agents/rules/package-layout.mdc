@@ -17,15 +17,15 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 | `brainstem/` | Heartbeat, background jobs, start, profile scope, alarm | `heart.py`, `jobs.py`, `bootstrap.py`, `scope.py` |
 | `thalamus/` | What goes on to her and what stops | `gate.py`, `call.py`, `turns.py` |
 | `basal_ganglia/` | Speak, react or pass | `look.py`, `bot_peer_budget.py` |
-| `prefrontal/` | Who she is, what she means to do, whose word she waits for, finishing work | `identity.py`, `plans.py`, `awaited.py`, `onward.py` |
+| `prefrontal/` | Who she is, her thought before the words, what she holds in mind, finishing work | `identity.py`, `thought.py`, `mind.py`, `plans.py`, `onward.py` |
 | `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py`, `inside.py` |
 | `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
 | `occipital/` | Pictures and stickers she sees | `photos.py`, `heard.py` |
-| `hippocampus/` | Journal, diary, past answers, the night's sorting | `journal.py`, `diary.py`, `sleep_tools.py` |
+| `hippocampus/` | Journal, diary, past answers, traces that fade, the night's sorting | `journal.py`, `diary.py`, `traces.py`, `sleep_tools.py` |
 | `hypothalamus/` | Time of day, sleep, tiredness, when free time begins | `night.py`, `clock.py`, `tiredness.py` |
 | `cingulate/` | What she does unasked | `free_time/`, `initiative/` |
-| `accumbens/` | What she expected of her own words and what came | `log.py` |
-| `amygdala/` | What stirs in her by itself and fades | `feelings.py` |
+| `accumbens/` | What she expected and what came: better or worse | `log.py`, `outcomes.py` |
+| `amygdala/` | What stirs in her by itself and fades | `feelings.py`, `stir.py` |
 | `motor_cortex/` | Tools, reactions, stickers, the work VPN | `tools.py`, `gestures.py`, `vpn/` |
 | `broca/` | The answer as the chat gets it | `reply.py`, `delivery.py`, `chips/` |
 | `cerebellum/` | Getting better: review of skills, self-audit | `review.py`, `audit.py` |
@@ -53,5 +53,5 @@ files to stay under a file count. Do not allowlist length.
   `AGENTS.md`.
 - `core/` must not import other parts of the plugin.
 - What decides for her (`thalamus/call.py`, `basal_ganglia/look.py` and
-  `bot_peer_budget.py`, `prefrontal/onward.py`) must not import the model client,
+  `bot_peer_budget.py`, `prefrontal/thought.py`, `prefrontal/onward.py`) must not import the model client,
   the database or Hermes.

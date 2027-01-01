@@ -1,5 +1,5 @@
-You installed a new version of yourself a few minutes ago: commit
-{version}. Check that it works.
+You installed a new version of yourself a few minutes ago: {version},
+the number and the commit. Check that it works.
 
 1. Did it load? Look in `{home}/logs/agent.log` for
    `hermes_plugins.vanessa.brainstem.heart: loaded {version}`.

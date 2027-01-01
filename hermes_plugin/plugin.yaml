@@ -1,6 +1,6 @@
 manifest_version: 2
 name: vanessa
-version: 0.2.0
+version: "5.0"
 description: >
   Vanessa: a person with a memory, a diary and a character of her own. In
   Telegram she reads every message of a group and decides herself when to speak;

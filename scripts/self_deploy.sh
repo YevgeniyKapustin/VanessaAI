@@ -29,7 +29,7 @@ only_texts() {
     # prompts go with the code that reads their answers. An installed version nobody
     # has confirmed yet still needs its own restart and check.
     local old changed
-    old=$(cat "$live/VERSION" 2>/dev/null) || return 1
+    old=$(awk '{print $NF}' "$live/VERSION" 2>/dev/null) || return 1
     git merge-base --is-ancestor "$old" origin/main 2>/dev/null || return 1
     changed=$(git diff --name-only "$old" HEAD -- hermes_plugin) || return 1
     [ -n "$changed" ] || return 1
@@ -37,7 +37,8 @@ only_texts() {
 }
 
 install_texts() {
-    # File by file: a turn may be reading them right now.
+    # File by file: a turn may be reading them right now. Not plugin.yaml, Hermes
+    # may load the plugin again when it changes.
     local file
     rm -rf "$keep/prev" && cp -a "$live" "$keep/prev"
     for file in prefrontal/chat.md prefrontal/persona.md VERSION; do
@@ -50,7 +51,7 @@ plan_check() {
     local prompt
     prompt=$(sed -e "s|{version}|$1|g" -e "s|{repo}|$repo|g" -e "s|{home}|$home|g" \
         "$repo/docs/self-deploy-check.md")
-    hermes cron create --name "vanessa-deploy-check-$1" --repeat 1 \
+    hermes cron create --name "vanessa-deploy-check-$commit" --repeat 1 \
         --no-wrap-response --deliver local 5m "$prompt" >/dev/null
 }
 
@@ -78,10 +79,14 @@ bash scripts/check_python_file_length.sh
 "$ruff" check .
 python3 -m compileall -q hermes_plugin
 
-version=$(git rev-parse --short HEAD)
+# 5.<commits>: the 5 is in plugin.yaml, the rest counts itself.
+commit=$(git rev-parse --short HEAD)
+major=$(sed -n 's/^version: "\([0-9]*\)\..*/\1/p' hermes_plugin/plugin.yaml)
+version="$major.$(git rev-list --count HEAD) $commit"
 rm -rf "$keep/new" && mkdir -p "$keep/new"
 git archive --format=tar HEAD:hermes_plugin | tar -x -C "$keep/new"
 echo "$version" > "$keep/new/VERSION"
+sed -i "s/^version: .*/version: \"${version% *}\"/" "$keep/new/plugin.yaml"
 if only_texts; then
     install_texts
     git push --quiet origin HEAD:main

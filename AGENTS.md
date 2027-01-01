@@ -79,6 +79,9 @@ your own on top of it without the owner's agreement.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a
   chat with `scope.adapter_for`.
 
+The version is 5.<number of commits>. Nobody writes it by hand: `self_deploy.sh`
+counts it and puts it into the installed copy, in the repository it stays `5.0`.
+
 Data is SQLite in the Hermes plugin data folder. No RAG, no vector
 store, no embedding model: they use too much RAM.
 

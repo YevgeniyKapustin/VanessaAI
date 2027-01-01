@@ -139,6 +139,6 @@ class Heart:
 
 
 def _version() -> str:
-    """The commit self_deploy.sh stamped on this install; she checks it loaded."""
+    """5.<commits> and the commit, as self_deploy.sh stamped them on this install."""
     stamp = Path(__file__).parents[1] / "VERSION"
     return stamp.read_text(encoding="utf-8").strip() if stamp.exists() else "dev"

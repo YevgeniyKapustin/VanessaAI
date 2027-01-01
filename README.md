@@ -66,6 +66,16 @@ With a bot in the same profile Hermes shows answers in the app whole, not word
 by word: her Telegram replies are cleaned up before they are sent, and Hermes
 holds the live text of the whole profile for that.
 
+### In VRChat
+
+She has a body there: she hears you, answers aloud, turns to your voice, walks, waves
+and sees what is before her. For now only in a closed room, alone with you: the game
+does not tell whose voice it is.
+
+Her mind stays on the host, the game runs on your Windows computer next to your own
+client. How to set it up: [`vrchat/README.md`](vrchat/README.md). She needs an account of
+her own, and the Terms of VRChat forbid automated clients, so that account may be banned.
+
 ## Settings
 
 `hermes plugins config vanessa` shows all of them; the list with

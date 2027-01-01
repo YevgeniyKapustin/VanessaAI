@@ -8,7 +8,8 @@ with her thought in it, so `api_chat/` still has a way of its own.
 from __future__ import annotations
 
 from .body import Place
-from .platforms import TELEGRAM
-from .telegram.place import PLACE
+from .platforms import TELEGRAM, VRCHAT
+from .telegram.place import PLACE as CHAT
+from .vrchat.place import PLACE as ROOM
 
-PLACES: dict[str, Place] = {TELEGRAM: PLACE}
+PLACES: dict[str, Place] = {TELEGRAM: CHAT, VRCHAT: ROOM}

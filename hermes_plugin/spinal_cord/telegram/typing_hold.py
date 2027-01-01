@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from .adapter import adapter_for
+from ..gateway import adapter_for
 
 # Two looks may run in one chat at once; typing comes back after the last.
 _holds: Counter[tuple[int, str]] = Counter()

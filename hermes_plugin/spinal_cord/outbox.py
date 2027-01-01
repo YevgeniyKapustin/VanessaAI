@@ -18,19 +18,25 @@ _KEPT = 50
 class Outbox:
     def __init__(self, journal: Journal) -> None:
         self._journal = journal
-        self._adapter: Any = None
+        self._adapters: dict[int | None, Any] = {}
         self._notes: OrderedDict[str, VoiceNote] = OrderedDict()
 
-    def connect(self, adapter: Any) -> None:
-        """The live adapter of the channel where she can write first."""
-        self._adapter = adapter
+    def connect(self, adapter: Any, *chats: int) -> None:
+        """The live adapter of a channel where she can write first.
+
+        ``chats``: its own ones; the one that names none has all the others.
+        """
+        self._adapters.update(dict.fromkeys(chats or (None,), adapter))
 
     def connected(self) -> bool:
-        return self._adapter is not None
+        return bool(self._adapters)
+
+    def _of(self, chat_id: int) -> Any:
+        return self._adapters.get(chat_id, self._adapters.get(None))
 
     def address(self, chat_id: int) -> str:
         """How Hermes names this chat to send something there; once connected."""
-        return f"{self._adapter.platform.value}:{chat_id}"
+        return f"{self._of(chat_id).platform.value}:{chat_id}"
 
     def keep(self, note: VoiceNote) -> None:
         """So that its words are known when a message names its file."""
@@ -40,17 +46,21 @@ class Outbox:
 
     def answering(self) -> bool:
         """A turn of hers is on in one of these chats."""
-        return bool(getattr(self._adapter, "_active_sessions", None))
+        return any(
+            getattr(adapter, "_active_sessions", None)
+            for adapter in self._adapters.values()
+        )
 
     async def post(self, chat_id: int, text: str) -> int | None:
         """The id of the sent message; None when it did not go.
 
         Through Hermes, as her answers go: it turns her markup into the channel's.
         """
-        if self._adapter is None:
+        adapter = self._of(chat_id)
+        if adapter is None:
             return None
         try:
-            sent = await self._adapter.send(str(chat_id), text)
+            sent = await adapter.send(str(chat_id), text)
         except Exception as exc:  # noqa: BLE001 - any refusal
             # The type only: the error may echo the message body.
             logger.warning("not sent: chat=%s error=%s", chat_id, type(exc).__name__)
@@ -82,7 +92,7 @@ class Outbox:
 
     async def _play(self, chat_id: int, note: VoiceNote) -> int | None:
         try:
-            message_id = await play(self._adapter, chat_id, note.file)
+            message_id = await play(self._of(chat_id), chat_id, note.file)
         except Exception:
             logger.warning("a voice note was not sent: chat=%s", chat_id, exc_info=True)
             return None
@@ -93,7 +103,7 @@ class Outbox:
 
     async def _upload(self, chat_id: int, text: str, count: int) -> int | None:
         try:
-            await upload(self._adapter, chat_id, text)
+            await upload(self._of(chat_id), chat_id, text)
         except Exception:
             logger.warning("files were not sent: chat=%s", chat_id, exc_info=True)
             return None

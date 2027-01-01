@@ -13,9 +13,9 @@ from ...brain.hippocampus.journal import Journal
 from ...brain.prefrontal.work import Work, noted
 from ...config.owners import is_owner
 from ..app import Vanessa
+from ..gateway import adapter_for, running_key
 from ..platforms import TELEGRAM
 from ..signal import Signal
-from .adapter import adapter_for, running_key
 from .body import TelegramBody
 from .heard import heard
 from .setup import open_groups

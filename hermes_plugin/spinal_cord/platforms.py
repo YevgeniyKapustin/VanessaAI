@@ -1,4 +1,4 @@
-"""Where people talk to her: a Telegram bot, the Hermes API, or both."""
+"""Where people talk to her: a Telegram bot, the Hermes API, VRChat."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from hermes_cli.config import read_raw_config
 from hermes_constants import get_hermes_home
 
 TELEGRAM = "telegram"
+VRCHAT = "vrchat"
 # An app with a chat of its own that reaches Hermes over HTTP, see `api_chat/`.
 API = "api_server"
 SUBAGENT = "subagent"

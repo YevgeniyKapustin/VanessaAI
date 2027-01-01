@@ -68,3 +68,6 @@ ban-relative-imports = "all"
     "TID252",  # Hermes loads the plugin under its own package name
     "PLC0415", # host modules exist only inside a running Hermes
 ]
+"vrchat/*" = [
+    "FBT",     # Windows and OSC take bare booleans
+]

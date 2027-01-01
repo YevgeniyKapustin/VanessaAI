@@ -18,6 +18,7 @@ from ..brain.broca.voice_notes import TOOL, VoiceNotes
 from ..brain.cerebellum.review import in_review
 from ..brain.cingulate.chats import asked_of_her
 from ..brain.motor_cortex.gestures import Gestures
+from ..brain.motor_cortex.moves import at_once
 from ..brain.prefrontal.doing import running_here
 from ..brain.prefrontal.thought import Thought, read
 from ..brain.prefrontal.work import Work
@@ -60,6 +61,8 @@ class Vanessa:
         self._tiredness = shared.inside.tiredness
         self._work = Work()
         self._notices = Notices()
+        # Kept, or the loop may drop it half way.
+        self._moving: asyncio.Task[None] | None = None
 
     def register(self, ctx: Any, *, hold_stream: bool) -> None:
         """The hold stops the live text in every chat of the profile, an app's too."""
@@ -79,10 +82,15 @@ class Vanessa:
         verdict = await self._gate.judge(message, work)
         # With what she has heard or seen in it.
         message = verdict.heard or message
+        # Before a turn of hers, or all she has to say to it.
+        said = await self._delivery.say(body, message, verdict.line)
+        if verdict.moves:
+            self._moving = asyncio.create_task(
+                at_once(body, message.place, verdict.moves)
+            )
         if not verdict.reply:
             await self._gestures.react(body, message, verdict.reaction)
             return Taken(reply=False, reason=verdict.reason)
-        said = await self._delivery.say(body, message, verdict.line)
         pictures = self._album.show(message)
         self._turns.open(Turn(message, body, asyncio.get_running_loop()))
         return Taken(reply=True, reason=verdict.reason, said=said, pictures=pictures)

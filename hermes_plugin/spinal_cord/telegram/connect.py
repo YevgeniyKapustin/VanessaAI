@@ -10,6 +10,7 @@ from ...config.owners import is_owner
 from ...miniapp import show_button
 from ..outbox import Outbox
 from ..platforms import TELEGRAM
+from ..reach import is_heard
 from ..signal import bot_label
 from .arrival import hold_early
 from .setup import open_groups
@@ -53,7 +54,9 @@ class Connection:
             self._open_groups()
 
     def _open_groups(self) -> None:
-        opened = open_groups(self._adapter, self._journal.enabled_groups())
+        groups = self._journal.enabled_groups()
+        ours = [chat_id for chat_id in groups if not is_heard(chat_id)]
+        opened = open_groups(self._adapter, ours)
         self._journal.set_configured_groups(opened)
 
     async def _set_menus(self) -> None:

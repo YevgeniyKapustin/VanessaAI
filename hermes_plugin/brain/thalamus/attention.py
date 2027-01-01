@@ -15,7 +15,7 @@ from ...spinal_cord.signal import Signal
 from ..amygdala import attitude
 from ..amygdala.mood import mood
 from ..basal_ganglia import habits
-from ..basal_ganglia.look import Glance
+from ..basal_ganglia.glance import Glance
 from ..brainstem.tone import Tone
 from ..hippocampus import trace_store
 from ..hypothalamus.tiredness import Tiredness
@@ -57,7 +57,7 @@ class Attention:
         now = time.time()
         used = self._used_to(chat_id, now)
         used += _GETS_USED * max(0.0, _MOST_USED - used)
-        if glance.speak or glance.reaction:
+        if glance.speak or glance.reaction or glance.line:
             used = 0.0
         self._used[chat_id] = (used, now)
 

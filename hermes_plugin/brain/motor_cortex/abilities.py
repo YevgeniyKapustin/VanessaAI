@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ...spinal_cord.body import Place
+from .moves import known
 
 _TOLD, _GESTURES = (
     Path(__file__).with_name(name) for name in ("abilities.md", "gestures.md")
@@ -13,7 +14,7 @@ _TOLD, _GESTURES = (
 
 def told(place: Place, stickers: str) -> str:
     """For her rules: what she can mean to do there. ``stickers``: what she has."""
-    return _has(_TOLD, place, stickers)
+    return _has(_TOLD, place, stickers).replace("{moves}", known(place))
 
 
 def gestures(place: Place, stickers: str) -> str:
@@ -32,6 +33,7 @@ def _has(path: Path, place: Place, stickers: str) -> str:
         "Photo": place.pictures,
         "Buttons": place.buttons,
         "Voice": place.voice,
+        "Body": bool(place.gestures),
     }
     paragraphs = path.read_text(encoding="utf-8").strip().split("\n\n")
     return "\n\n".join(item for item in paragraphs if has[item.partition(":")[0]])

@@ -14,6 +14,7 @@ from typing import Any
 
 from ...spinal_cord.attach import lost
 from ...spinal_cord.body import NOWHERE
+from ...spinal_cord.reach import is_heard
 from ...spinal_cord.signal import Signal, is_group
 from ..cortex.inside import Inside
 from ..motor_cortex.abilities import gestures
@@ -58,8 +59,9 @@ class Speech:
     def answer(self, point: str, messages: Sequence[Signal]) -> str | None:
         """To those who wrote, with her gestures. None: no words came."""
         place = messages[-1].place if messages else NOWHERE
-        manner = _read(_WRITTEN, gestures(place, self._stickers.tags()))
-        return self._say(point, manner, _chat(messages), messages)
+        there = gestures(place, self._stickers.tags())
+        chat_id = _chat(messages)
+        return self._say(point, _manner(chat_id, there), chat_id, messages)
 
     def aloud(self, point: str, messages: Sequence[Signal]) -> str | None:
         """For a voice note."""
@@ -73,7 +75,7 @@ class Speech:
             raise ValueError("text is empty")
         if missing := lost(point):
             raise ValueError(f"nothing sent, cannot attach {', '.join(missing)}")
-        words = self._say(point, _read(_WRITTEN), chat_id, messages)
+        words = self._say(point, _manner(chat_id), chat_id, messages)
         if not (text := parse(words or "").text):
             raise ValueError("nothing sent: no words came, try again")
         return text
@@ -113,6 +115,10 @@ class Speech:
 
 def _chat(messages: Sequence[Signal]) -> int:
     return messages[-1].chat_id if messages else 0
+
+
+def _manner(chat_id: int, body: str = "") -> str:
+    return _read(_ALOUD if is_heard(chat_id) else _WRITTEN, body)
 
 
 def _read(path: Path, body: str = "") -> str:

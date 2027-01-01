@@ -22,6 +22,7 @@ provides_tools:
   - vanessa_ask_owner
   - vanessa_vpn
   - vanessa_say
+  - vanessa_body
   - vanessa_mind
   - vanessa_day
   - vanessa_people
@@ -70,6 +71,10 @@ config_schema:
     type: str
     default: ""
     description: Time zone for her clock, e.g. Europe/London. Empty means the machine's.
+  vrchat_port:
+    type: int
+    default: 0
+    description: The port of this machine where her body in VRChat comes through an SSH tunnel. 0 means no VRChat.
   vpn_profile:
     type: str
     default: ""

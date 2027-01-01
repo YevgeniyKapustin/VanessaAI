@@ -41,6 +41,8 @@ class Settings:
     # A file with rules for work tasks: shown to those who may use every tool.
     work_rules: str = ""
     timezone: str = ""
+    # Where her body in VRChat comes to, on this machine alone; 0: she has none.
+    vrchat_port: int = 0
     vpn_profile: str = ""
     vpn_for: tuple[str, ...] = DEFAULT_VPN_FOR
     vpn_idle_minutes: int = 5
@@ -112,6 +114,7 @@ def configure(get_config: Callable[[str, Any], Any]) -> Settings:
     settings.proxy_tools = frozenset(_items(get_config("proxy_tools", [])))
     settings.vpn_for = tuple(_items(get_config("vpn_for", list(DEFAULT_VPN_FOR))))
     settings.vpn_idle_minutes = int(get_config("vpn_idle_minutes", 5) or 5)
+    settings.vrchat_port = int(get_config("vrchat_port", 0) or 0)
     settings.name = str(get_config("name", "") or "").strip() or "Vanessa"
     for key in _TEXT_KEYS:
         setattr(settings, key, str(get_config(key, "") or "").strip())

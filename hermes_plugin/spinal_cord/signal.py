@@ -43,6 +43,8 @@ class Signal:
     )
     # Its pictures are its own, not of a message it quotes.
     shows: bool = False
+    # Where her body is and what it sees, where she has one.
+    around: str = ""
     # Once heard or seen: ``text`` without what was said or shown.
     written: str | None = None
 

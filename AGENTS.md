@@ -26,8 +26,10 @@ your own on top of it without the owner's agreement.
   and out. What is no part of a mind stays outside too: `db.py`, `migrations/`, `config/`, `core/`,
   `access/` (who may use which tool), `dashboard/`, `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
-  in common, `spinal_cord/telegram/chat.py` puts together the chats with a bot,
-  `spinal_cord/api_chat/` the chats of an app. Nothing in the shared part may need a bot.
+  in common, `spinal_cord/whole.py` puts her brain together once for all channels,
+  `spinal_cord/telegram/chat.py` adds the chats with a bot, `spinal_cord/vrchat/setup.py`
+  her body in VRChat, `spinal_cord/api_chat/` the chats of an app. Nothing in the shared
+  part may need a bot.
 - No region but the spinal cord knows of channels (owner's decision, 2027-01-01): the
   brain only thinks, every signal comes and goes through the cord. The nerve of a
   channel makes a `Signal` (`spinal_cord/signal.py`: who, what, alone or among people)
@@ -44,13 +46,27 @@ your own on top of it without the owner's agreement.
 - An API turn skips `pre_gateway_dispatch`: no gate, no quick look, and Hermes keeps
   the talk itself. Never rewrite the answer there and never hold its stream:
   `hold_stream` stops the live text of the whole profile, so it is on only when the
-  profile has a bot (`platforms.has_telegram`). The settings of `QUIET` in
+  profile has a bot (`platforms.has_telegram`) or a body in VRChat. The settings of `QUIET` in
   `spinal_cord/telegram/setup.py` are for a bot alone, an app lives by what they switch
   off.
 - An app names its chats and people by text; `spinal_cord/api_chat/ids.py` gives them numbers
   above every Telegram id. Every nerve numbers groups below zero (`is_group`).
 - A set of tools is shown by platform as a whole. Tools that need no bot are in
-  `vanessa_memory`, the rest in `vanessa`.
+  `vanessa_memory`, the rest in `vanessa`, and `vanessa_body` only where she has a body.
+- VRChat (owner's decision, 2027-01-02: closed rooms alone with the owner, an account of
+  her own, no strangers yet) is a channel like any other, `spinal_cord/vrchat/`. The game
+  runs on the owner's computer, and `vrchat/` there is ears, mouth, eyes and legs only:
+  it thinks nothing, all comes to the host over one line of JSON through SSH. The setting
+  `vrchat_port` switches it on.
+- A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live
+  talk, nobody waits half a minute there: the quick look is the answer itself
+  (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a
+  plan move the same legs: `motor_cortex/moves.py` reads one move in words, from the look
+  and from the tool.
+- How she is comes to her as a word, and as nothing while she is well
+  (`hypothalamus/tiredness.py`). Told as a story with hours ("you have just been woken") it
+  came back as the answer, from two bots at once (seen live, 2027-01-02). The same goes for
+  any other state of hers: give what it changes, not a text to retell.
 - The API of a gateway with several profiles is opened by the main one alone, so
   the background jobs of the others start at their first turn (`Heart.wake`).
 - Hermes modules exist only in a running Hermes. Import them inside
@@ -213,7 +229,7 @@ your own on top of it without the owner's agreement.
   and `docs/brain/index.html` draw with the same `dashboard/web/brain3d.js` and `mesh.js`.
   One page is different bots: its words say neither he nor she.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a
-  chat with `adapter_for` (`spinal_cord/telegram/adapter.py`).
+  chat with `adapter_for` (`spinal_cord/gateway.py`).
 
 The version is 5.<number of commits>. Nobody writes it by hand: `self_deploy.sh`
 counts it and puts it into the installed copy, in the repository it stays `5.0`.

@@ -40,6 +40,7 @@ class Verdict:
     reason: str
     reaction: str | None = None
     line: str | None = None
+    moves: tuple[str, ...] = ()
     # The message with what she heard or saw in it.
     heard: Signal | None = None
 
@@ -76,7 +77,7 @@ class Gate:
         verdict = await self._decide(message, work)
         self._journal.judged(
             message,
-            replied=verdict.reply,
+            replied=verdict.reply or bool(verdict.line),
             reason=verdict.reason,
             # Her name may be in what was said aloud.
             called=calls(verdict.heard or message),
@@ -120,7 +121,12 @@ class Gate:
         glance = await self._look.glance(message, work)
         self._attention.looked(message.chat_id, glance)
         return Verdict(
-            glance.speak, glance.reason, glance.reaction, glance.line, message
+            reply=glance.speak,
+            reason=glance.reason,
+            reaction=glance.reaction,
+            line=glance.line,
+            moves=glance.moves,
+            heard=message,
         )
 
     async def _owner_only(self, message: Signal) -> Verdict:

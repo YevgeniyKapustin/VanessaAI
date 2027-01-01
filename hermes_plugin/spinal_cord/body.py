@@ -26,6 +26,8 @@ class Place:
     pictures: bool = False
     buttons: bool = False
     voice: bool = False
+    # The gestures of a body that walks there, seen and heard; none: no such body.
+    gestures: tuple[str, ...] = ()
 
 
 NOWHERE = Place()
@@ -75,3 +77,13 @@ class Body(Protocol):
 
     def offer(self, answer: str, questions: tuple[str, ...], known: Known) -> None:
         """Questions to ask next, under the answer Hermes is about to send."""
+
+
+class Walking(Body, Protocol):
+    """Of a place with ``gestures``."""
+
+    async def move(self, how: str, **more: Any) -> bool:
+        """``go``, ``turn``, ``jump`` or ``gesture``, done to the end."""
+
+    async def look(self) -> str:
+        """What is before her eyes, in words; empty when they show nothing."""

@@ -1,5 +1,5 @@
-It is a voice note: a line or two, not a report, with no markers in it. It must sound
-like a live message, not an announcer: write as a person talks — short ragged phrases, «ну», «короче»,
+It is spoken aloud: a line or two, not a report, with no markers in it. It must sound
+live, not like an announcer: write as a person talks — short ragged phrases, «ну», «короче»,
 «слушай», «понимаешь?», a thought started over, things left half-said, ellipses
 for a breath; never a clean written paragraph. Your voice performs audio tags
 in square brackets — [laughs], [chuckles], [sighs], [whispers], [curious] — put

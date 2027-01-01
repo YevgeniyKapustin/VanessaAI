@@ -12,6 +12,7 @@ def register(ctx: Any) -> None:
     from .brain.brainstem.jobs import build_heart
     from .brain.hippocampus.memory_tools import MemoryTools
     from .brain.motor_cortex.tool_schemas import manual
+    from .brain.motor_cortex.tools import Tools
     from .brain.prefrontal.character import Character
     from .brain.thalamus.turns import Turns
     from .config.settings import configure
@@ -24,9 +25,13 @@ def register(ctx: Any) -> None:
     from .spinal_cord.telegram.chat import prepare_telegram, register_telegram
     from .spinal_cord.telegram.connect import Connection
     from .spinal_cord.telegram.setup import QUIET, STOCK
+    from .spinal_cord.vrchat.setup import register_vrchat, wanted
+    from .spinal_cord.whole import build_her
 
     settings, telegram = configure(ctx.get_config), has_telegram()
-    set_up_hermes(QUIET if telegram else {}, STOCK)
+    vrchat = bool(settings.vrchat_port)
+    quiet = (QUIET if telegram else {}) | (wanted() if vrchat else {})
+    set_up_hermes(quiet, STOCK)
     shared = build_shared(ctx.llm, settings)
     if telegram:
         prepare_telegram(ctx, shared)
@@ -36,13 +41,17 @@ def register(ctx: Any) -> None:
     turns = Turns(str(plugin_data_dir("vanessa")), PLACES)
     bot = Connection(shared.journal, shared.outbox)
     heart = build_heart(ctx, shared, bot.jobs)
-    bot_tools = register_telegram(ctx, shared, turns, telegram=telegram)
+    tools = Tools(shared, turns)
+    her = build_her(ctx, shared, turns, tools, hold_stream=telegram or vrchat)
+    register_telegram(ctx, shared, her)
+    if vrchat:
+        register_vrchat(ctx, shared, her, heart.start)
     app = ApiChat(Ids(shared.db), shared, heart)
     app.register(ctx)
     memory = MemoryTools(shared, lambda: turns.message() or app.current())
     memory.register(ctx, (*PLACES, API))
     rules = read_rules(settings.work_rules)
-    character = Character(turns, shared.stickers, manual(bot_tools.schemas), rules)
+    character = Character(turns, shared.stickers, manual(tools.schemas), rules)
     Requests(character, PLACES).register(ctx)
     shared.answers.register(ctx)
     bot.register(ctx, heart.start)

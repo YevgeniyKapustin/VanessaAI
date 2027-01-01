@@ -1,0 +1,94 @@
+"""What her client shows: the picture of its window, also under other windows."""
+
+from __future__ import annotations
+
+import ctypes
+import io
+from ctypes import wintypes as w
+
+import numpy as np
+from PIL import Image
+
+_WHOLE = 2  # PW_RENDERFULLCONTENT: what the video card draws too
+_ROWS_FROM_TOP = -1
+_SIDE, _QUALITY = 768, 70
+# A view is new from this mean difference of its small grey copies, of 255.
+_NEW, _SMALL = 6.0, (32, 18)
+
+
+class _Bitmap(ctypes.Structure):
+    """BITMAPINFOHEADER."""
+
+    _fields_ = (
+        ("size", w.DWORD),
+        ("width", w.LONG),
+        ("height", w.LONG),
+        ("planes", w.WORD),
+        ("bits", w.WORD),
+        ("compression", w.DWORD),
+        ("image", w.DWORD),
+        ("x", w.LONG),
+        ("y", w.LONG),
+        ("used", w.DWORD),
+        ("important", w.DWORD),
+    )
+
+
+class Eyes:
+    def __init__(self) -> None:
+        self._last: np.ndarray | None = None
+
+    def look(self, window: int) -> bytes | None:
+        """A JPEG; None when the window shows nothing."""
+        picture = _taken(window)
+        if picture is None:
+            return None
+        self._last = _small(picture)
+        picture.thumbnail((_SIDE, _SIDE))
+        file = io.BytesIO()
+        picture.save(file, "JPEG", quality=_QUALITY)
+        return file.getvalue()
+
+    def glance(self, window: int) -> bytes | None:
+        """The same, but None also when it is the view she has just had."""
+        last, picture = self._last, self.look(window)
+        if picture is None or last is None or self._last is None:
+            return picture
+        return picture if np.abs(self._last - last).mean() > _NEW else None
+
+
+def _small(picture: Image.Image) -> np.ndarray:
+    return np.asarray(picture.convert("L").resize(_SMALL), np.float32)
+
+
+def _taken(window: int) -> Image.Image | None:
+    user, gdi, place = ctypes.windll.user32, ctypes.windll.gdi32, w.RECT()
+    user.GetClientRect(w.HWND(window), ctypes.byref(place))
+    width, height = place.right, place.bottom
+    if not width or not height:
+        return None
+    user.GetDC.restype = gdi.CreateCompatibleDC.restype = w.HDC
+    gdi.CreateDIBSection.restype = gdi.SelectObject.restype = w.HANDLE
+    screen = w.HDC(user.GetDC(None))
+    memory = w.HDC(gdi.CreateCompatibleDC(screen))
+    head = _Bitmap(
+        size=ctypes.sizeof(_Bitmap),
+        width=width,
+        height=height * _ROWS_FROM_TOP,
+        planes=1,
+        bits=32,
+    )
+    dots = ctypes.c_void_p()
+    bitmap = w.HANDLE(
+        gdi.CreateDIBSection(memory, ctypes.byref(head), 0, ctypes.byref(dots), None, 0)
+    )
+    before = w.HANDLE(gdi.SelectObject(memory, bitmap))
+    drawn = user.PrintWindow(w.HWND(window), memory, _WHOLE | 1)
+    raw = ctypes.string_at(dots, width * height * 4) if drawn else b""
+    gdi.SelectObject(memory, before)
+    gdi.DeleteObject(bitmap)
+    gdi.DeleteDC(memory)
+    user.ReleaseDC(None, screen)
+    if not any(raw[:: max(1, len(raw) // 5000)]):
+        return None
+    return Image.frombuffer("RGB", (width, height), raw, "raw", "BGRX", 0, 1)

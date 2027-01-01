@@ -119,6 +119,7 @@ class TurnContext:
             f'<chat_log type="{kind}">\n{shown(log, self._zone)}\n</chat_log>',
             self._photos(message),
             self._elsewhere(message, tone),
+            _around(message),
             PROXY if is_proxy_question(message) else "",
             *(self._current(item, turn=turn) for item in messages),
             SEVERAL if len(messages) > 1 else "",
@@ -172,3 +173,9 @@ class TurnContext:
             if lines
             else ""
         )
+
+
+def _around(message: Signal) -> str:
+    """Where her body is."""
+    around = _clean(message.around)
+    return f"<around_you>{around}</around_you>" if around else ""

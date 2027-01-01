@@ -58,3 +58,22 @@ Desktop.ini
 
 # Local agent worktrees and scratch
 .claude/
+
+# Pictures, video and sound stay on the owner's machine
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.psd
+*.mp4
+*.webm
+*.mov
+*.mp3
+*.wav
+*.ogg
+*.zip
+*.blend
+/concept-art/vtuber/demo.html
+!/Vanessa.png

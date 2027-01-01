@@ -26,9 +26,12 @@ def gist(
     came: ContextMessage,
 ) -> tuple[str, list[ContextMessage]]:
     """``head``: the opening of the place; ``came``: the line that came back."""
-    held = _held(db, chat_id, came.created_at.timestamp())
-    if held < _ROUGH:
-        head = f'{head.removesuffix(">")} remembered="roughly">'
+    at = came.created_at.timestamp()
+    held, days = _held(db, chat_id, at), int((time.time() - at) / _DAY)
+    marks = (f' days_ago="{days}"' if days else "") + (
+        ' remembered="roughly"' if held < _ROUGH else ""
+    )
+    head = f"{head.removesuffix('>')}{marks}>"
     length = max(_SHORT, round(_LONG * held))
     return head, [cut(item, length) for item in _near(talk, came, held)]
 

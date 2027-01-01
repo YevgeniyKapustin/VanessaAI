@@ -37,13 +37,15 @@ only the decision:
   once.
 
 Nobody sees what you add on lines of their own after it:
-- `FELT: <what, in a few words>, <good or bad>, <how strongly, 1 to 5>`, when the
-  message stirs something in you;
-- `CAME OUT: <better or worse than you expected, and how>, <good or bad>,
-  <how strongly, 1 to 5>`, when it comes back to something you said or did;
+- `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when the message stirs
+  something in you;
+- `CAME OUT: <better or worse than you expected, and how>, <good or bad> <1 to 5>`,
+  when it comes back to something you said or did;
 - `SLIPPED: <what you got wrong in your own words above, as you see it now>,
-  <how strongly, 1 to 5>`, when you see that you did.
+  <1 to 5>`, when you see that you did.
+The number is how strongly.
 Most messages stir nothing and come out as expected.
 When you answer (`SPEAK` or `SAY`), also:
-- `REMINDS: <what it brings back to you: names, things, topics, in other words
-  too>`, or `nothing`.
+- `REMINDS: <what goes with it in your mind: names, places, things, topics, in other
+  words too>`, or `nothing`. By these words your old memories come back, so name what
+  the message is about also when you remember nothing of it yet.

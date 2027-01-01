@@ -38,5 +38,5 @@ def own_words(
     talk = [message for _, message in surrounding(db, chat_id, row_id, _AROUND)]
     head = opening(chat_id, journal.groups(), talk)
     lines = (line(cut(message, _LENGTH), zone) for message in talk)
-    text = "\n".join((head, *lines, "</chat>"))
+    text = "\n".join(("your own words come back to you:", head, *lines, "</chat>"))
     return Piece(1 - 0.5 * tone.mood, text)

@@ -161,6 +161,10 @@ your own on top of it without the owner's agreement.
   has its words and its id, she knows later what she said aloud, and a reaction or an
   answer to it finds them. One that did not go is left to Hermes. A voice note alone may
   be the whole answer.
+- REMINDS asks for what goes with a message, not for what she remembers: the live model
+  took the second literally and named nothing, so nothing could come back. An old talk
+  tells how many days ago it was, or she takes it for today's. A feeling named neither
+  good nor bad takes the sign of what came out at that moment.
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
   is over in one to seventeen hours, a stronger one comes back with its person for days
   or months, and by her words as a moment. In sleep the strongest of the day play back

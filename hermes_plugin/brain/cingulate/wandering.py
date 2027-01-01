@@ -146,7 +146,8 @@ class Wandering:
         head = opening(chat_id, self._journal.groups(), talk)
         head, talk = gist(self._db, chat_id, head, talk, near[row_id])
         lines = (line(message, self._zone) for message in talk)
-        return Piece(_OLD, "\n".join((head, *lines, "</chat>")))
+        text = "\n".join(("an old talk comes back to you:", head, *lines, "</chat>"))
+        return Piece(_OLD, text)
 
     def _note(self) -> Piece | None:
         rows = self._db.rows(

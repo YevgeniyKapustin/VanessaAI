@@ -28,9 +28,14 @@ class Feelings:
 
         self._traces = Traces(db, zone, FELT, warm)
 
-    def take(self, message: Signal, answer: str) -> tuple[str, str]:
-        """Keeps what the first step says she felt; the answer without that line."""
-        return self._traces.take(message, answer, _WORD)
+    def take(self, message: Signal, answer: str, came: int = 0) -> tuple[str, str]:
+        """Keeps what the first step says she felt; the answer without that line.
+
+        ``came``: how things came out for her at that moment, 1, -1 or 0. A feeling
+        she calls neither good nor bad is as good or bad as that.
+        """
+        rest, felt, _ = self._traces.take(message, answer, _WORD, came)
+        return rest, felt
 
     def shown(self, chat_id: int, persons: Collection[int] = ()) -> str:
         """What she still feels, for a talk in this chat; 0: for a time of her own."""

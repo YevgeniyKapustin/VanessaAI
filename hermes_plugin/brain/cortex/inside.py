@@ -106,8 +106,8 @@ class Inside:
 
         The answer without those lines, and what they said, for the log.
         """
-        answer, came = self.outcomes.take(message, answer)
-        answer, felt = self.feelings.take(message, answer)
+        answer, came, sign = self.outcomes.take(message, answer)
+        answer, felt = self.feelings.take(message, answer, sign)
         answer, back = self.reminded.take(message, answer)
         answer, slip = slips.take(self.db, message, answer)
         said = f"felt: {felt} / came out: {came} / reminds: {back} / slipped: {slip}"

@@ -33,8 +33,8 @@ class Outcomes:
         teach = partial(deeds.came_out, db)
         self._traces = Traces(db, zone, trace_store.CAME_OUT, teach)
 
-    def take(self, message: Signal, answer: str) -> tuple[str, str]:
-        """Keeps how it came out for her; the answer without that line."""
+    def take(self, message: Signal, answer: str) -> tuple[str, str, int]:
+        """Keeps how it came out for her; the answer without that line, and the sign."""
         return self._traces.take(message, answer, _WORD)
 
     def shown(

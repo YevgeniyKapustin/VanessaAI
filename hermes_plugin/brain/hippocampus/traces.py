@@ -38,18 +38,22 @@ class Traces:
         self._zone = zone
         self._kind = kind
 
-    def take(self, message: Signal, answer: str, word: str) -> tuple[str, str]:
-        """Keeps what the line on ``word`` says; the answer without that line."""
+    def take(
+        self, message: Signal, answer: str, word: str, otherwise: int = 0
+    ) -> tuple[str, str, int]:
+        """Keeps what the line on ``word`` says: the answer without that line, what it
+        says and its sign. ``otherwise``: the sign of one that names none."""
         rest, said = take_line(answer, word, _LINE)
         what, strength, sign = split_felt(said)
         what = what[:_WHAT]
         if self._kind == trace_store.CAME_OUT:
             sign = sign or leading_sign(what)
+        sign = sign or otherwise
         if what:
             felt = (what, strength, sign)
             trace_store.leave(self._db, self._kind, message, felt)
             self._teach(message, strength, sign)
-        return rest, what
+        return rest, what, sign if what else 0
 
     def lines(self, chat_id: int, persons: Collection[int]) -> str:
         """For a talk in this chat with these people; 0: for her alone."""

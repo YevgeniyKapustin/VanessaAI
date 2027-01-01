@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ванесса: проба</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 38%,#17386f,#0a1530 70%);color:#eef2fa;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+canvas{flex:1;min-height:0;max-width:100vw;object-fit:contain;object-position:bottom}
+form{box-sizing:border-box;width:min(760px,100%);padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text]{flex:1 1 220px;min-width:0;height:46px;box-sizing:border-box;font:inherit;padding:0 14px;border:1px solid #6d82ad;border-radius:8px;background:#0c1a3a;color:inherit}
+button{height:46px;font:inherit;padding:0 20px;border:0;border-radius:8px;background:#a81f58;color:#fff;cursor:pointer}
+label{display:flex;gap:6px;align-items:center}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #7fb2ff;outline-offset:2px}
+.obs{background:transparent}.obs form{display:none}
+</style></head><body>
+<canvas id="c" width="1160" height="1536" role="img" aria-label="Ванесса моргает, двигает головой и говорит"></canvas>
+<form id="f"><input id="t" type="text" aria-label="Что сказать" value="Привет. Я Ванесса, и это моя первая проба."><button>Сказать</button><label id="vl" hidden><input id="v" type="checkbox" checked>голос</label></form>
+<script>
+const SRC={base:"%%BASE%%",eyes:"%%eyes_closed%%",half:"%%mouth_half%%",ah:"%%mouth_ah%%",ee:"%%mouth_ee%%",oh:"%%mouth_oh%%"};
+if(new URLSearchParams(location.search).has("obs"))document.body.classList.add("obs");
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const OX=274,OY=336,N=480,pic={},level={eyes:0,half:0,ah:0,ee:0,oh:0};
+
+/* speech: letters become mouth shapes */
+const VOW={а:"ah",я:"ah",э:"ee",е:"ee",и:"ee",ы:"ee",о:"oh",ё:"oh",у:"oh",ю:"oh",a:"ah",e:"ee",i:"ee",y:"ee",o:"oh",u:"oh"};
+let queue=[],mouth=null,until=0,blinkAt=1200,talking=0;
+function shapes(text){const q=[];for(const ch of text.toLowerCase()){
+  if(VOW[ch])q.push([VOW[ch],115]);
+  else if(/[мбпmbp]/.test(ch))q.push([null,65]);
+  else if(/\p{L}/u.test(ch))q.push(["half",50]);
+  else if(/[.,!?;:]/.test(ch))q.push([null,300]);
+  else q.push([null,40]);}
+  q.push([null,150]);return q;}
+let voice=null;
+function findVoice(){const l=speechSynthesis.getVoices().filter(x=>/^ru/i.test(x.lang));voice=l.find(x=>/irina|svetlana|ирина|светлана/i.test(x.name))||l[0]||null;vl.hidden=!voice;}
+if("speechSynthesis"in window){findVoice();speechSynthesis.onvoiceschanged=findVoice;}
+function say(text,aloud){queue=shapes(text);until=0;
+  if(!aloud||!voice)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;queue=[];
+  u.onboundary=e=>{if(e.name==="word"||!e.name){queue=shapes(text.slice(e.charIndex));until=0;}};
+  u.onend=u.onerror=()=>{queue=[];};speechSynthesis.speak(u);}
+f.onsubmit=e=>{e.preventDefault();say(t.value,v.checked);};
+
+/* the drawing on a grid: the shader bends it */
+const gl=c.getContext("webgl",{alpha:true,premultipliedAlpha:true,antialias:true});
+const VS=`attribute vec2 p;uniform vec4 m;uniform vec3 h;varying vec2 uv;
+float bell(float x,float w){return exp(-x*x/(w*w));}
+void main(){uv=p/vec2(1024.,1536.);vec2 q=p;
+ float head=1.-smoothstep(750.,1010.,p.y);
+ float front=bell(p.x-515.,165.)*bell(p.y-600.,215.);
+ q.x+=m.x*(9.*head+17.*front);q.y+=m.y*(5.*head+11.*front);
+ float a=m.z*head,s=sin(a),k=cos(a);vec2 o=vec2(515.,890.),d=q-o;q=o+vec2(d.x*k-d.y*s,d.x*s+d.y*k);
+ float lock=smoothstep(620.,1450.,p.y)*bell(p.x-215.,115.);
+ float back=smoothstep(520.,960.,p.y)*(1.-smoothstep(960.,1130.,p.y))*bell(p.x-815.,75.);
+ q.x+=h.x*13.*lock+h.y*8.*back;
+ q.y-=m.w*4.*(1.-smoothstep(1120.,1536.,p.y));
+ q.x+=68.;gl_Position=vec4(q.x/580.-1.,1.-q.y/768.,0.,1.);}`;
+const FS=`precision mediump float;varying vec2 uv;uniform sampler2D x;
+void main(){vec4 k=texture2D(x,uv);float r=0.;
+ for(int i=0;i<12;i++){float a=float(i)*.5236;r=max(r,texture2D(x,uv+vec2(cos(a)*6./1024.,sin(a)*6./1536.)).a);}
+ float side=1.-smoothstep(.55,.66,uv.y);vec4 rim=vec4(.04,.42,1.,1.)*r*side;
+ gl_FragColor=k+rim*(1.-k.a);}`;
+const prog=gl.createProgram();
+for(const[k,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));gl.attachShader(prog,o);}
+gl.linkProgram(prog);gl.useProgram(prog);
+const GX=80,GY=120,pts=[],idx=[];
+for(let j=0;j<=GY;j++)for(let i=0;i<=GX;i++)pts.push(i*1024/GX,j*1536/GY);
+for(let j=0;j<GY;j++)for(let i=0;i<GX;i++){const a=j*(GX+1)+i,b=a+GX+1;idx.push(a,b,a+1,a+1,b,b+1);}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pts),gl.STATIC_DRAW);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+const P=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(P);gl.vertexAttribPointer(P,2,gl.FLOAT,false,0,0);
+const uM=gl.getUniformLocation(prog,"m"),uH=gl.getUniformLocation(prog,"h");
+const face=document.createElement("canvas");face.width=face.height=N;const g=face.getContext("2d");
+let shown="";
+function paintFace(){const key=Object.values(level).map(x=>x.toFixed(2)).join();if(key===shown)return;shown=key;
+  g.globalAlpha=1;g.clearRect(0,0,N,N);g.drawImage(pic.base,OX,OY,N,N,0,0,N,N);
+  for(const k in level)if(level[k]>0){g.globalAlpha=level[k];g.drawImage(pic[k],0,0);}
+  gl.texSubImage2D(gl.TEXTURE_2D,0,OX,OY,gl.RGBA,gl.UNSIGNED_BYTE,face);}
+
+/* movement */
+const pose={yaw:0,pitch:0,roll:0},hair=[0,0],hv=[0,0];let look=null,seen=-1e9,last=0,fixed=null;
+addEventListener("pointermove",e=>{look=[e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1];seen=performance.now();});
+function go(k,to,dt,ms){const d=dt/ms;level[k]+=Math.max(-d,Math.min(d,to-level[k]));}
+function draw(now){const dt=Math.min(50,now-last);last=now;
+  if(now>=until){const n=queue.shift();mouth=n?n[0]:null;until=now+(n?n[1]:0);}
+  talking+=((queue.length?1:0)-talking)*Math.min(1,dt/250);
+  for(const k of["half","ah","ee","oh"])go(k,mouth===k?1:0,dt,mouth===k?45:70);
+  if(now>blinkAt+130)blinkAt=now+2200+Math.random()*3800;
+  go("eyes",now>=blinkAt&&now<=blinkAt+130?1:0,dt,55);
+  const s=now/1000,w=calm?0:1;
+  let to={yaw:w*(.45*Math.sin(s*.43)+.25*Math.sin(s*.97+1)),pitch:w*(.3*Math.sin(s*.61+2)+talking*.35*Math.sin(s*5.2)),roll:w*(.012*Math.sin(s*.37)+talking*.008*Math.sin(s*2.3))};
+  if(look&&now-seen<4000)to={yaw:look[0],pitch:look[1]*.9+talking*.2*Math.sin(s*5.2)*w,roll:look[0]*.02};
+  if(fixed)to=fixed;
+  const before=pose.yaw,e=1-Math.exp(-dt/220);for(const k in pose)pose[k]+=(to[k]-pose[k])*e;
+  const push=dt?(pose.yaw-before)/dt*1000:0;
+  for(let i=0;i<2;i++){const goal=w*.35*Math.sin(s*(i?1.1:.8)+i)-push*.8;hv[i]+=((goal-hair[i])*(i?30:18)-hv[i]*4)*dt/1000;hair[i]+=hv[i]*dt/1000;}
+  paintFace();gl.viewport(0,0,1160,1536);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform4f(uM,pose.yaw,pose.pitch,pose.roll,w*(.5+.5*Math.sin(s*1.5)));gl.uniform3f(uH,hair[0],hair[1],0);
+  gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);requestAnimationFrame(draw);}
+Promise.all(Object.entries(SRC).map(([k,u])=>{const i=new Image();i.src=u;pic[k]=i;return i.decode();})).then(()=>{
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic.base);
+  for(const[k,x]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,x);
+  requestAnimationFrame(draw);if(!document.body.classList.contains("obs"))setTimeout(()=>say(t.value,false),900);});
+</script></body></html>

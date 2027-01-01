@@ -18,7 +18,7 @@ from ..journal import Journal
 from ..outbox import Outbox
 from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans
-from ..prompt.elsewhere import elsewhere
+from ..temporal.elsewhere import elsewhere
 from ..visible import visible
 from .chats import FREE_TIME, occupied, your_chats
 from .next_time import NextTime

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..people.archive import KINDS
+from ..temporal.people.archive import KINDS
 
 SCHEMAS: dict[str, dict[str, Any]] = {
     "vanessa_day": {

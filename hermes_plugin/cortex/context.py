@@ -12,17 +12,17 @@ from ..core.messages import ContextMessage
 from ..diary import Diary
 from ..inbound import Inbound, addressed, answers_other
 from ..journal import Journal
-from ..people import Archive, Person, origin
 from ..photos import Album
 from ..prefrontal.doing import besides
 from ..prefrontal.policy import full_access
 from ..prefrontal.proxy import is_proxy_question
-from ..prompt.elsewhere import elsewhere
-from ..prompt.lines import clean as _clean
-from ..prompt.lines import quote as _quote
-from ..prompt.lines import stamp
-from ..prompt.lines import who as _who
-from ..prompt.talk import Talk, shown
+from ..temporal.elsewhere import elsewhere
+from ..temporal.lines import clean as _clean
+from ..temporal.lines import quote as _quote
+from ..temporal.lines import stamp
+from ..temporal.lines import who as _who
+from ..temporal.people import Archive, Person, origin
+from ..temporal.talk import Talk, shown
 from .notes import FOLLOW_UP, PROXY, SEVERAL
 
 # The sender and the person they reply to; others get the portrait only.

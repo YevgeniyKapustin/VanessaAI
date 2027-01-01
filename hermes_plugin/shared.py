@@ -14,10 +14,10 @@ from .db import Database
 from .diary import Diary
 from .journal import Journal
 from .outbox import Outbox
-from .people import Archive
 from .photos import Album
 from .prefrontal.schedule import Posts
-from .prompt.talk import Talk
+from .temporal.people import Archive
+from .temporal.talk import Talk
 from .vpn import Lease, build_lease
 from .zone import chat_zone
 

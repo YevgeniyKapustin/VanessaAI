@@ -10,7 +10,7 @@ import re
 import time
 from dataclasses import dataclass
 
-from ..db import Database
+from ...db import Database
 
 KINDS = ("moment", "fact", "quote", "glossary", "event", "recommendation")
 # Kinds that are about one person, not about the chat.

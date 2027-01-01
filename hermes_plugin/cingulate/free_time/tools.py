@@ -11,8 +11,8 @@ from typing import Any
 from ...hippocampus.journal import Journal
 from ...prefrontal.doing import in_chat
 from ...prefrontal.plans import Plans
-from ...spinal_cord.api_chat.ids import in_app
 from ...spinal_cord.attach import lost
+from ...spinal_cord.reach import only_answers
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)
@@ -97,7 +97,7 @@ class FreeTools:
         known = {*self._journal.groups(), *self._journal.active_chats(0, besides=0)}
         if chat_id not in known:
             raise ValueError("unknown chat, use an id from <your_chats>")
-        if in_app(chat_id):
+        if only_answers(chat_id):
             raise ValueError("not sent: in this chat you can only answer")
 
     def _next(self, args: dict[str, Any]) -> Any:

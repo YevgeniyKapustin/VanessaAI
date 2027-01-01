@@ -1,11 +1,13 @@
-"""One Telegram message as the gate sees it, read from a gateway event."""
+"""A Telegram message read from a gateway event as a signal for her brain."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
+
+from ..signal import Signal, bot_label
+from .place import PLACE
 
 _PLACEHOLDERS = {
     "photo": "[photo]",
@@ -21,56 +23,9 @@ _COMMAND_FOR = re.compile(r"\s*(?:@\w+[\s,:-]*)*/[\w-]+@(\w+)")
 
 
 @dataclass(frozen=True, slots=True)
-class Inbound:
-    chat_id: int
-    private: bool
-    sender_id: int
-    sender_name: str
-    text: str
-    message_id: int | None = None
-    sender_is_bot: bool = False
-    is_command: bool = False
-    for_other_bot: bool = False
-    is_edit: bool = False
-    bare_media: bool = False
-    mentions_bot: bool = False
-    mentions_other_user: bool = False
-    reply_to_bot: bool = False
-    reply_to_other_user: bool = False
-    reply_to_message_id: int | None = None
-    reply_to_sender_id: int | None = None
-    reply_to_sender_name: str | None = None
-    reply_to_text: str | None = None
-    # A turn may take it up long after: a photo waits for the end of her work.
-    sent_at: datetime | None = None
-
-
-@dataclass(frozen=True, slots=True)
 class BotIdentity:
     id: int | None = None
     username: str = ""
-
-
-def bot_label(name: str | None) -> str:
-    """Other bots keep this label everywhere, so a prompt never reads them as people."""
-    clean = (name or "").strip().lstrip("@") or "no name"
-    return clean if clean.startswith("[bot ") else f"[bot {clean}]"
-
-
-def addressed(message: Inbound) -> bool:
-    """Tagged or answered: somebody speaks to her, her full turn decides."""
-    return message.private or message.mentions_bot or message.reply_to_bot
-
-
-def answers_other(message: Inbound) -> str | None:
-    """Whom the message answers, when it is neither her nor its own sender.
-
-    Only with the quoted text: in a forum every message "answers" the topic.
-    """
-    own = message.reply_to_sender_id == message.sender_id
-    if addressed(message) or own or not message.reply_to_text:
-        return None
-    return " ".join((message.reply_to_sender_name or "").split()) or None
 
 
 def _int(value: Any) -> int | None:
@@ -133,7 +88,13 @@ def _reply_fields(raw: Any, bot: BotIdentity) -> dict[str, Any]:
     }
 
 
-def from_event(event: Any, bot: BotIdentity) -> Inbound | None:
+def _pictures(event: Any) -> tuple[str, ...]:
+    """The ones Hermes downloaded with this message."""
+    pairs = zip(event.media_urls, event.media_types, strict=False)
+    return tuple(url for url, kind in pairs if kind.startswith("image/"))
+
+
+def from_event(event: Any, bot: BotIdentity) -> Signal | None:
     """None when the event has no chat or no sender (service updates)."""
     source, raw = event.source, event.raw_message
     chat_id, sender_id = _int(source.chat_id), _int(source.user_id)
@@ -145,7 +106,7 @@ def from_event(event: Any, bot: BotIdentity) -> Inbound | None:
     text = (event.text if kind in ("text", "sticker") else original) or original
     own, other = _mentions(raw, original, bot)
     name = source.user_name or str(sender_id)
-    return Inbound(
+    return Signal(
         chat_id=chat_id,
         private=source.chat_type == "dm",
         sender_id=sender_id,
@@ -160,5 +121,7 @@ def from_event(event: Any, bot: BotIdentity) -> Inbound | None:
         mentions_bot=own,
         mentions_other_user=other,
         sent_at=event.timestamp,
+        pictures=_pictures(event),
+        place=PLACE,
         **_reply_fields(raw, bot),
     )

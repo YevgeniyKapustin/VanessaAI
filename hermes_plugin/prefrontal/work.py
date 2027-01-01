@@ -15,9 +15,9 @@ from typing import Any
 
 from gateway.session_context import get_session_env
 
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
-_SHELF = "vanessa_work"
+_SHELF = "vanessa_work_left"
 _MAX_JOBS = 256
 _STEPS = 6
 _HINT = 80
@@ -59,38 +59,22 @@ def _hint(args: Any) -> str:
     return line[:_HINT]
 
 
-def _running_key(gateway: Any, source: Any) -> str | None:
-    """The session key of this chat while an agent runs in it.
-
-    The key, not the session id: a long turn may compress its history, and
-    Hermes gives it a new session id then.
-    """
-    from gateway.run import _AGENT_PENDING_SENTINEL
-
-    key_for = getattr(gateway, "_session_key_for_source", None)
-    key = key_for(source) if key_for else None
-    agent = (getattr(gateway, "_running_agents", None) or {}).get(key)
-    if agent is None or agent is _AGENT_PENDING_SENTINEL:
-        return None
-    return key
-
-
-def noted(event: Any, said: str | None, work: str | None) -> str:
+def noted(text: str | None, said: str | None, work: str | None) -> str:
     """The message as it comes to her turn, with what she already said to it.
 
-    Hermes puts a plain text into the turn that runs; a picture waits for its end.
+    ``work``: the turn that runs takes the message up in the middle of it.
     """
-    text = event.text or ""
+    text = text or ""
     if said:
         return f"{text}\n\n[You already wrote in the chat: {said}]"
-    return f"{text}\n\n{_MEANWHILE}" if work and not event.media_urls else text
+    return f"{text}\n\n{_MEANWHILE}" if work else text
 
 
 class Work:
     def __init__(self) -> None:
         self._jobs = _jobs()
 
-    def begin(self, messages: list[Inbound]) -> None:
+    def begin(self, messages: list[Signal]) -> None:
         """A turn of hers starts in a chat."""
         key = get_session_env("HERMES_SESSION_KEY")
         if not key:
@@ -127,9 +111,9 @@ class Work:
             return False
         return not job.onward or job.onward not in onward
 
-    def busy(self, gateway: Any, source: Any) -> str | None:
-        """A note on her running turn in this chat; None when she is free."""
-        job = self._jobs.get(_running_key(gateway, source) or "")
+    def busy(self, key: str | None) -> str | None:
+        """A note on her turn running under this key; None when she is free."""
+        job = self._jobs.get(key or "")
         if job is None:
             return None
         minutes = int((time.monotonic() - job.started) // 60)

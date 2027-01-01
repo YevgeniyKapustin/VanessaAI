@@ -25,15 +25,29 @@ your own on top of it without the owner's agreement.
   `db.py`, `config/`, `core/`, `access/` (who may use which tool), `dashboard/`,
   `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
-  in common, `spinal_cord/telegram_chat.py` puts together the chats with a bot,
+  in common, `spinal_cord/telegram/chat.py` puts together the chats with a bot,
   `spinal_cord/api_chat/` the chats of an app. Nothing in the shared part may need a bot.
+- No region but the spinal cord knows of channels (owner's decision, 2027-01-01): the
+  brain only thinks, every signal comes and goes through the cord. The nerve of a
+  channel makes a `Signal` (`spinal_cord/signal.py`: who, what, alone or among people)
+  and a `Body` (`spinal_cord/body.py`: say, show, react, sticker, questions), and
+  `Vanessa.take` in `spinal_cord/app.py` gives them to her brain. A region takes from
+  the cord only `signal`, `body`, `outbox`, `attach` and `reach`. No name of a channel, no
+  Hermes event, adapter or bot goes further.
+- A new channel is a folder beside `spinal_cord/telegram/` and a line in
+  `spinal_cord/places.py`. Her rules (`prefrontal/chat.md`) are the same everywhere; what
+  her body can do there comes from its `Place`, in the words of
+  `motor_cortex/abilities.md`. An app is not wired so yet: Hermes shows her answer there
+  while she writes it, with the thought in it. It keeps `spinal_cord/api_chat/rules.md`
+  until the owner redoes it.
 - An API turn skips `pre_gateway_dispatch`: no gate, no quick look, and Hermes keeps
   the talk itself. Never rewrite the answer there and never hold its stream:
   `hold_stream` stops the live text of the whole profile, so it is on only when the
-  profile has a bot (`platforms.has_telegram`). The settings of `_QUIET` in
-  `brainstem/bootstrap.py` are for a bot alone, an app lives by what they switch off.
+  profile has a bot (`platforms.has_telegram`). The settings of `QUIET` in
+  `spinal_cord/telegram/setup.py` are for a bot alone, an app lives by what they switch
+  off.
 - An app names its chats and people by text; `spinal_cord/api_chat/ids.py` gives them numbers
-  above every Telegram id.
+  above every Telegram id. Every nerve numbers groups below zero (`is_group`).
 - A set of tools is shown by platform as a whole. Tools that need no bot are in
   `vanessa_memory`, the rest in `vanessa`.
 - The API of a gateway with several profiles is opened by the main one alone, so
@@ -63,12 +77,12 @@ your own on top of it without the owner's agreement.
   decision, 2026-12-24): it does not know what the work has come to, and every third
   line of it was made up; more facts in it made that worse. `work.noted` marks the
   message instead, and the running turn answers it with `vanessa_meanwhile`.
-- A Telegram turn has two steps, as in a person (owner's decision, 2027-01-01). First
+- A turn has two steps, as in a person (owner's decision, 2027-01-01). First
   what comes by itself: the quick look in a group, `amygdala/stir.py` in private, one
   short call with no tools. Then her turn, and its answer is the work of the
   prefrontal cortex: DOING, MEAN TO, WAITING FOR, then SAY. Feelings, outcomes and the
   choice to speak are not its business, it only gets them ready.
-- Only what stands under SAY goes to the chat. Every text of hers for a Telegram chat
+- Only what stands under SAY goes to the chat. Every text of hers for a chat
   passes `prefrontal/thought.py` `read` before anything else; `on_reply` must never
   return an empty string, or Hermes sends the text as the model wrote it.
 - `prefrontal/mind.py` keeps the three lines of each chat, and she writes them anew
@@ -98,7 +112,7 @@ your own on top of it without the owner's agreement.
   text and puts it back into every request; whatever reads her past answers
   must take them from there or from the journal.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a
-  chat with `scope.adapter_for`.
+  chat with `adapter_for` (`spinal_cord/telegram/adapter.py`).
 
 The version is 5.<number of commits>. Nobody writes it by hand: `self_deploy.sh`
 counts it and puts it into the installed copy, in the repository it stays `5.0`.

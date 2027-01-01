@@ -7,6 +7,7 @@ from datetime import timedelta, tzinfo
 from html import escape
 
 from ..hippocampus.journal import Journal
+from ..spinal_cord.signal import is_group
 from .lines import line
 
 # How far back she keeps the other talks in mind, and how much of each.
@@ -39,7 +40,7 @@ def elsewhere(journal: Journal, chat_id: int, zone: tzinfo) -> str:
 
 
 def _open(chat_id: int, titles: dict[int, str], talk: list) -> str:
-    if chat_id < 0:
+    if is_group(chat_id):
         title = escape(titles.get(chat_id) or "untitled")
         return f'<chat type="group" title="{title}">'
     names = [item.sender_name for item in talk if item.role == "user"]

@@ -43,6 +43,8 @@ class Initiative:
         self._wake: dict[tuple[int, int], float] = {}
 
     async def tick(self) -> None:
+        if not self._outbox.connected():
+            return
         now = time.time()
         for chat_id in {*self._journal.groups(), *self._chats(now)}:
             await self._look(chat_id, now)

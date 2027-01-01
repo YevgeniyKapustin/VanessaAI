@@ -6,19 +6,19 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ...config.settings import settings
-from ..inbound import Inbound
+from ..signal import Signal
 from .ids import Ids
 
 _UNNAMED = "your owner"
 _NO_WORDS = "[attachment]"
 
 
-def read(ids: Ids, session: str, content: Any) -> Inbound:
+def read(ids: Ids, session: str, content: Any) -> Signal:
     author = _author()
     name = str(author.get("name") or author.get("id") or "")
     # A chat of several people opens each message with the name of its author.
     text = _text(content).removeprefix(f"[{name}] ").strip()
-    return Inbound(
+    return Signal(
         chat_id=ids.chat(session),
         private=True,
         sender_id=ids.person(str(author.get("id") or name)) if name else _owner(ids),

@@ -1,7 +1,7 @@
 """What she wrote in free time, on its way to the chat.
 
-Free time runs in a Hermes cron worker, a process of its own with no Telegram
-bot. Her words wait here, and the gateway sends them on its next tick.
+Free time runs in a Hermes cron worker, a process of its own with no way to the
+chats. Her words wait here, and the gateway sends them on its next tick.
 """
 
 from __future__ import annotations

@@ -35,52 +35,6 @@ _RAW_CALL = re.compile(
 )
 _BROKEN = "Something broke halfway, write again."
 _VARIATION = "\ufe0f"
-REACTIONS = frozenset(
-    [
-        "👍",
-        "👎",
-        "❤",
-        "🔥",
-        "🥰",
-        "👏",
-        "😁",
-        "🤔",
-        "🤯",
-        "😱",
-        "🤬",
-        "😢",
-        "🎉",
-        "🤩",
-        "🤮",
-        "💩",
-        "🙏",
-        "👌",
-        "🤡",
-        "🥱",
-        "😍",
-        "💯",
-        "🤣",
-        "⚡",
-        "🏆",
-        "💔",
-        "🤨",
-        "😐",
-        "😭",
-        "🤓",
-        "👻",
-        "👀",
-        "🎃",
-        "🙈",
-        "😇",
-        "😨",
-        "🤝",
-        "🤗",
-        "🫡",
-        "🥹",
-        "🤪",
-        "😎",
-    ]
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,11 +48,6 @@ class Reply:
     @property
     def text(self) -> str:
         return "\n\n".join(self.blocks)
-
-
-def _allowed_reaction(raw: str | None) -> str | None:
-    emoji = (raw or "").replace(_VARIATION, "")
-    return emoji if emoji in REACTIONS else None
 
 
 def _first(pattern: re.Pattern[str], text: str) -> str | None:
@@ -131,7 +80,7 @@ def parse(raw: str) -> Reply:
     if _SILENCE.match(raw):
         return Reply()
     body = _without_raw_call(_ANSWER.sub("", raw))
-    reaction = _allowed_reaction(_first(_REACTION, body))
+    reaction = (_first(_REACTION, body) or "").replace(_VARIATION, "") or None
     sticker, photo = _first(_STICKER, body), _first(_PHOTO, body)
     chips = tuple(dict.fromkeys(_CHIP.findall(body)))[:MAX_CHIPS]
     for marker in (_REACTION, _STICKER, _PHOTO, _CHIP):

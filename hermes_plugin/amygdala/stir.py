@@ -14,7 +14,7 @@ from typing import Any
 from ..cortex.context import TurnContext
 from ..cortex.inside import Inside
 from ..prefrontal.identity import identity
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ class Stir:
         self._context = context
         self._inside = inside
 
-    async def at(self, message: Inbound) -> None:
+    async def at(self, message: Signal) -> None:
         """Any failure leaves her calm, the answer does not hang on it."""
         messages = [
             {"role": "system", "content": f"{identity()}\n\n{_rules()}"},

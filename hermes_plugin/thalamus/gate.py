@@ -22,9 +22,8 @@ from dataclasses import dataclass
 from ..amygdala.stir import Stir
 from ..basal_ganglia.look import Look
 from ..config.owners import is_owner
-from ..core.session.channel_keys import dialogue_session_key
 from ..hippocampus.journal import Journal
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 from ..temporal.people import Archive
 from .call import is_passed_by
 from .gate_parts import build_parts
@@ -50,7 +49,7 @@ class Gate:
         self._stir = stir
         self._parts = build_parts()
 
-    async def judge(self, message: Inbound, work: str | None = None) -> Verdict:
+    async def judge(self, message: Signal, work: str | None = None) -> Verdict:
         """Record the message, then decide whether it reaches her turn.
 
         work notes her turn running in this chat now, if any.
@@ -72,11 +71,11 @@ class Gate:
         )
         return verdict
 
-    def answered(self, message: Inbound) -> None:
+    def answered(self, message: Signal) -> None:
         """She spoke in answer to it: only real answers count for the fuse."""
         self._parts.note_reply(message)
 
-    async def _decide(self, message: Inbound, work: str | None) -> Verdict:
+    async def _decide(self, message: Signal, work: str | None) -> Verdict:
         if message.private or message.is_command:
             return await self._owner_only(message)
         blocked = self._bot_blocked(message)
@@ -87,16 +86,16 @@ class Gate:
         glance = await self._look.glance(message, work)
         return Verdict(glance.speak, glance.reason, glance.reaction, glance.line)
 
-    async def _owner_only(self, message: Inbound) -> Verdict:
+    async def _owner_only(self, message: Signal) -> Verdict:
         hers = is_owner(message.sender_id) and not message.for_other_bot
         if hers and not message.is_command:
             await self._stir.at(message)
         return Verdict(reply=hers, reason="owner_only")
 
-    def _bot_blocked(self, message: Inbound) -> str | None:
-        key = dialogue_session_key(channel="telegram", telegram_chat_id=message.chat_id)
+    def _bot_blocked(self, message: Signal) -> str | None:
+        bots, chat_id = self._parts.bots, message.chat_id
         if not message.sender_is_bot:
-            self._parts.bots.note_human(key)
+            bots.note_human(chat_id)
             return None
-        blocked = self._parts.bots.blocked_reason(key, message.sender_id)
+        blocked = bots.blocked_reason(chat_id, message.sender_id)
         return f"bot_{blocked}" if blocked else None

@@ -37,7 +37,7 @@ SELECT s.source, s.chat_id, s.chat_type, s.display_name, l.acquired_at,
 FROM session_turn_leases l JOIN sessions s ON s.id = l.conversation_id
 WHERE l.expires_at > ? ORDER BY l.acquired_at
 """
-_CHATS = "SELECT id FROM sessions WHERE source IN ('telegram', 'api_server')"
+_CHATS = "SELECT id FROM sessions WHERE source NOT IN ('cron', 'subagent')"
 
 
 def besides(chat_id: int, zone: tzinfo) -> str:
@@ -60,7 +60,8 @@ def besides(chat_id: int, zone: tzinfo) -> str:
 def _place(source: str, kind: str | None, name: str | None) -> str:
     if source == "cron":
         return "on your own (your free time, your sleep or a task)"
-    if source != "telegram" or not settings.other_chats:
+    # Of an app's chat Hermes keeps neither the kind nor the name.
+    if not kind or not settings.other_chats:
         return ""
     if kind == "dm":
         return f"in the private chat with {escape(name or '?')}"
@@ -72,7 +73,7 @@ def in_chat(chat_id: int, zone: tzinfo) -> str:
     lines = [
         _note(since, calls, zone)
         for source, chat, _, _, since, calls in _rows(_RUNNING, time.time())
-        if source == "telegram" and str(chat) == str(chat_id)
+        if source != "cron" and str(chat) == str(chat_id)
     ]
     return f"you are answering there since {lines[0]}" if lines else ""
 

@@ -14,7 +14,7 @@ from ..core.messages import ContextMessage
 from ..hippocampus.journal import Journal
 from ..occipital.photos import Album
 from ..prefrontal.doing import besides
-from ..spinal_cord.inbound import Inbound, addressed, answers_other
+from ..spinal_cord.signal import Signal, addressed, answers_other
 from ..temporal.elsewhere import elsewhere
 from ..temporal.lines import clean as _clean
 from ..temporal.lines import quote as _quote
@@ -47,18 +47,18 @@ class TurnContext:
         self._zone = inside.zone
         self._album = album
 
-    def build(self, messages: Sequence[Inbound], *, follow_up: bool = False) -> str:
+    def build(self, messages: Sequence[Signal], *, follow_up: bool = False) -> str:
         """``follow_up``: background work for this message has just ended."""
         asked = {item.message_id for item in messages}
         log = self._talk.unread(messages[-1].chat_id, asked)
         return self._block(messages, log, FOLLOW_UP if follow_up else "", SHAPE)
 
-    def glance(self, message: Inbound) -> str:
+    def glance(self, message: Signal) -> str:
         """For a short look at one message: what she has not read stays unread."""
         log = self._talk.recent(message.chat_id, {message.message_id})
         return self._block([message], log)
 
-    def beside(self, message: Inbound) -> str:
+    def beside(self, message: Signal) -> str:
         """For a chat whose talk Hermes keeps itself: all but that talk."""
         parts = (
             *self._mind(message, []),
@@ -67,28 +67,29 @@ class TurnContext:
         )
         return "\n".join(filter(None, parts))
 
-    def _mind(self, message: Inbound, log: list[ContextMessage]) -> tuple[str, ...]:
+    def _mind(self, message: Signal, log: list[ContextMessage]) -> tuple[str, ...]:
         """What she brings herself, and the people of this talk."""
         return (
             *self._inside.anywhere(message.chat_id),
             self._memory(message, log) if settings.memory else "",
         )
 
-    def _elsewhere(self, message: Inbound) -> str:
+    def _elsewhere(self, message: Signal) -> str:
         if not settings.other_chats:
             return ""
         return elsewhere(self._journal, message.chat_id, self._zone)
 
     def _block(
-        self, messages: Sequence[Inbound], log: list[ContextMessage], *notes: str
+        self, messages: Sequence[Signal], log: list[ContextMessage], *notes: str
     ) -> str:
         message = messages[-1]
+        kind = "private" if message.private else "group"
         parts = [
             *self._mind(message, log),
             self._groups(message),
             besides(message.chat_id, self._zone),
             *self._inside.here(message.chat_id),
-            f"<chat_log>\n{shown(log, self._zone)}\n</chat_log>",
+            f'<chat_log type="{kind}">\n{shown(log, self._zone)}\n</chat_log>',
             self._photos(message),
             self._elsewhere(message),
             PROXY if is_proxy_question(message) else "",
@@ -98,7 +99,7 @@ class TurnContext:
         ]
         return "\n".join(part for part in parts if part)
 
-    def _current(self, message: Inbound) -> str:
+    def _current(self, message: Signal) -> str:
         owner = "yes" if is_owner(message.sender_id) else "no"
         tools = "all" if full_access(message.sender_id) else "limited"
         quote = _quote(
@@ -116,7 +117,7 @@ class TurnContext:
             f'sender_is_owner="{owner}" tools="{tools}">{quote}{_clean(message.text)}</current_message>'
         )
 
-    def _photos(self, message: Inbound) -> str:
+    def _photos(self, message: Signal) -> str:
         """Pictures she can send again by number."""
         lines = []
         for photo in self._album.listing(message.chat_id, message.text):
@@ -128,7 +129,7 @@ class TurnContext:
             )
         return "<photos>\n{}\n</photos>".format("\n".join(lines)) if lines else ""
 
-    def _groups(self, message: Inbound) -> str:
+    def _groups(self, message: Signal) -> str:
         """Where she can write; a guest's turn has no tool for it."""
         if not full_access(message.sender_id):
             return ""
@@ -143,10 +144,10 @@ class TurnContext:
             else ""
         )
 
-    def _memory(self, message: Inbound, log: list[ContextMessage]) -> str:
+    def _memory(self, message: Signal, log: list[ContextMessage]) -> str:
         """Cards of the people in this talk and notes that match the message."""
         ids = [message.sender_id, message.reply_to_sender_id]
-        ids += [item.sender_telegram_id for item in reversed(log)]
+        ids += [item.sender_id for item in reversed(log)]
         folded = message.text.casefold()
         ids += [
             person.user_id

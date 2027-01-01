@@ -12,7 +12,7 @@ from datetime import tzinfo
 from ..core.side_lines import take_line
 from ..db import Database
 from ..hippocampus.traces import Traces, block
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 _WORD = "CAME OUT"
 
@@ -21,7 +21,7 @@ class Outcomes:
     def __init__(self, db: Database, zone: tzinfo) -> None:
         self._traces = Traces(db, zone, "came_out")
 
-    def take(self, message: Inbound, answer: str) -> tuple[str, str]:
+    def take(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps how it came out for her; the answer without that line."""
         rest, came = take_line(answer, _WORD)
         self._traces.leave(message, came)

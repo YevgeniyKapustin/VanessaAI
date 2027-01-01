@@ -13,10 +13,9 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from ..db import Database
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 logger = logging.getLogger(__name__)
 
@@ -52,11 +51,6 @@ class Photo:
     shown_now: bool = False
 
 
-def _pictures(event: Any) -> list[str]:
-    pairs = zip(event.media_urls, event.media_types, strict=False)
-    return [url for url, kind in pairs if kind.startswith("image/")]
-
-
 def _stems(text: str) -> set[str]:
     """Words without their endings: "cats" finds "cat"."""
     words = _WORD.findall(text.casefold())
@@ -71,14 +65,14 @@ class Album:
         self._shown: dict[int, frozenset[int]] = {}
         db.write(_SCHEMA)
 
-    def add(self, message: Inbound, event: Any) -> None:
-        """Keep the pictures Hermes downloaded with this message."""
-        for source in _pictures(event):
+    def add(self, message: Signal) -> None:
+        """Keep the pictures that came with this message."""
+        for source in message.pictures:
             self._keep(message, Path(source))
 
-    def show(self, chat_id: int, event: Any) -> None:
-        """She answers now: let her see the fresh pictures she has not seen."""
-        own = len(_pictures(event))
+    def show(self, message: Signal) -> tuple[str, ...]:
+        """She answers now: the fresh pictures of the chat she has not seen."""
+        chat_id, own = message.chat_id, len(message.pictures)
         room = max(_MAX_SHOWN - own, 0)
         rows = self._db.rows(
             "SELECT id, file FROM photos WHERE chat_id = ? AND seen = 0 "
@@ -86,11 +80,10 @@ class Album:
             chat_id,
             time.time() - _FRESH_SECONDS,
         )
-        for _, file in reversed(rows[own : own + room]):
-            event.media_urls.append(str(self._folder / file))
-            event.media_types.append("image/jpeg")
         self._shown[chat_id] = frozenset(row[0] for row in rows[: own + room])
         self._db.write("UPDATE photos SET seen = 1 WHERE chat_id = ?", chat_id)
+        older = reversed(rows[own : own + room])
+        return tuple(str(self._folder / file) for _, file in older)
 
     def listing(self, chat_id: int, query: str) -> list[Photo]:
         """The last pictures of the chat and older ones that match the words."""
@@ -137,7 +130,7 @@ class Album:
                 number,
             )
 
-    def _keep(self, message: Inbound, source: Path) -> None:
+    def _keep(self, message: Signal, source: Path) -> None:
         self._folder.mkdir(parents=True, exist_ok=True)
         name = f"{message.chat_id}_{message.message_id}_{source.name}"
         try:

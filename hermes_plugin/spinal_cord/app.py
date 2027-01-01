@@ -1,35 +1,44 @@
-"""Hermes hooks of her Telegram chats. Every failure in the gate means silence."""
+"""Where a signal goes into her brain and her words come out, whatever the channel.
+
+The nerve of a channel calls ``take``; the rest are Hermes' hooks of the turn.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from ..access.policy import called_names, check_tool, full_access
-from ..basal_ganglia.typing_hold import held
-from ..brainstem.bootstrap import open_groups
-from ..brainstem.scope import adapter_for
 from ..broca.delivery import Delivery
 from ..broca.files import for_guest
 from ..broca.reply import SILENT, parse
 from ..cerebellum.review import in_review
-from ..config.owners import is_owner
 from ..motor_cortex.gestures import Gestures
 from ..motor_cortex.stickers import Stickers
-from ..occipital.heard import heard
 from ..prefrontal.doing import running_here
 from ..prefrontal.thought import Thought, read
-from ..prefrontal.work import Work, noted
+from ..prefrontal.work import Work
 from ..shared import Shared
 from ..thalamus.gate import Gate
 from ..thalamus.turns import Turn, Turns, going_on, is_background_result
-from .inbound import Inbound
-from .platforms import TELEGRAM
+from .body import Body
+from .signal import Signal
 
 logger = logging.getLogger(__name__)
 
-_SKIP = {"action": "skip"}
+
+@dataclass(frozen=True, slots=True)
+class Taken:
+    """What became of a signal; with ``reply`` her turn begins."""
+
+    reply: bool
+    reason: str
+    # A line she has already said to it.
+    said: str | None = None
+    # Files of older pictures she has not seen yet.
+    pictures: tuple[str, ...] = ()
 
 
 class Vanessa:
@@ -37,68 +46,44 @@ class Vanessa:
         self, shared: Shared, turns: Turns, gate: Gate, stickers: Stickers
     ) -> None:
         self._turns = turns
-        self._journal = journal = shared.journal
         self._gate = gate
         self._context = shared.context
         self._album = shared.album
         self._lease = shared.lease
-        self._gestures = Gestures(journal, stickers)
-        self._delivery = Delivery(journal, self._gestures, shared.album, shared.answers)
+        self._gestures = Gestures(shared.journal, stickers)
+        self._delivery = Delivery(
+            shared.journal, self._gestures, shared.album, shared.answers
+        )
         self._mind = shared.inside.mind
         self._work = Work()
 
-    def register(self, ctx: Any, *, telegram: bool) -> None:
-        ctx.register_hook("pre_gateway_dispatch", self.on_message)
+    def register(self, ctx: Any, *, hold_stream: bool) -> None:
+        """The hold stops the live text in every chat of the profile, an app's too."""
         ctx.register_hook("pre_llm_call", self.on_turn_start)
         ctx.register_hook("pre_tool_call", self.on_tool)
         ctx.register_hook("post_tool_call", self.on_tool_done)
-        # The hold stops the live text in every chat of the profile, an app's too.
-        ctx.register_hook("transform_llm_output", self.on_reply, hold_stream=telegram)
+        ctx.register_hook(
+            "transform_llm_output", self.on_reply, hold_stream=hold_stream
+        )
 
-    async def on_message(self, event: Any, gateway: Any, **_: Any) -> dict | None:
-        """``pre_gateway_dispatch``: the only place where silence is decided."""
-        if event.source.platform.value != TELEGRAM:
-            return None
-        try:
-            with held(event, gateway):
-                return await self._admit(event, gateway)
-        except Exception:
-            # Without this Hermes would treat the failed hook as "answer".
-            logger.exception("gate failed, staying silent")
-            return {**_SKIP, "reason": "gate_error"}
-
-    async def _admit(self, event: Any, gateway: Any) -> dict | None:
-        message = await heard(event, self._journal)
-        if message is None:
-            return {**_SKIP, "reason": "no_sender"}
+    async def take(self, message: Signal, body: Body, work: str | None) -> Taken:
+        """``work`` notes her turn running in this chat now, if any."""
         if not message.is_edit:
-            self._album.add(message, event)
-        work = self._work.busy(gateway, event.source)
+            self._album.add(message)
         verdict = await self._gate.judge(message, work)
         if not verdict.reply:
-            await self._gestures.react(event, message, verdict.reaction)
-            return {**_SKIP, "reason": verdict.reason}
-        adapter = adapter_for(gateway, event.source)
-        said = await self._delivery.say(adapter, event, message, verdict.line)
-        event.text = noted(event, said, work)
-        self._enable_group(message, event.source.chat_name, adapter)
-        self._album.show(message.chat_id, event)
-        # She may still choose silence after reading the context.
-        event.reply_expected = False
-        self._turns.open(Turn(message, event, adapter, asyncio.get_running_loop()))
-        return None
-
-    def _enable_group(self, message: Inbound, title: str | None, adapter: Any) -> None:
-        """A group is on from the owner's first word to her in it."""
-        if not message.private and is_owner(message.sender_id):
-            self._journal.enable_group(message.chat_id, title or "")
-            open_groups(adapter, [message.chat_id])
+            await self._gestures.react(body, message, verdict.reaction)
+            return Taken(reply=False, reason=verdict.reason)
+        said = await self._delivery.say(body, message, verdict.line)
+        pictures = self._album.show(message)
+        self._turns.open(Turn(message, body, asyncio.get_running_loop()))
+        return Taken(reply=True, reason=verdict.reason, said=said, pictures=pictures)
 
     def on_turn_start(
         self, session_id: str = "", platform: str = "", sender_id: str = "", **_: Any
     ) -> dict | None:
         """``pre_llm_call``: the talk she did not answer, people, the time."""
-        if platform != TELEGRAM:
+        if not self._turns.hears(platform):
             return None
         if self._work.is_late(going_on()):
             # It would answer what was written meanwhile, and so would its own turn.
@@ -148,7 +133,7 @@ class Vanessa:
 
         Never empty: Hermes would send the text as the model wrote it.
         """
-        if platform != TELEGRAM or in_review():
+        if not self._turns.hears(platform) or in_review():
             return None
         turn = self._turns.current()
         if turn is None or not full_access(turn.message.sender_id):

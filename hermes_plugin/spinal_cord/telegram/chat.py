@@ -6,22 +6,25 @@ import logging
 import sys
 from typing import Any
 
-from ..amygdala.stir import Stir
-from ..basal_ganglia.look import Look
-from ..brainstem.alarm import Alarm
-from ..brainstem.bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
-from ..broca.chips import register as register_chips
-from ..cerebellum.audit import seed_audit
-from ..config.settings import settings
-from ..hypothalamus.waiting import Waiting
-from ..miniapp import register_door
-from ..motor_cortex.stickers import Stickers
-from ..motor_cortex.tools import Tools
-from ..prefrontal.onward import Onward
-from ..shared import Shared
-from ..thalamus.gate import Gate
-from ..thalamus.turns import Turns
-from .app import Vanessa
+from ...amygdala.stir import Stir
+from ...basal_ganglia.look import Look
+from ...brainstem.alarm import Alarm
+from ...cerebellum.audit import seed_audit
+from ...config.settings import settings
+from ...hypothalamus.waiting import Waiting
+from ...miniapp import register_door
+from ...motor_cortex.stickers import Stickers
+from ...motor_cortex.tools import Tools
+from ...prefrontal.onward import Onward
+from ...shared import Shared
+from ...thalamus.gate import Gate
+from ...thalamus.turns import Turns
+from ..app import Vanessa
+from ..places import PLACES
+from .chips import register as register_chips
+from .nerve import Nerve
+from .notices import quiet_plugin_update_notice
+from .setup import use_owner_chat_as_home
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +54,10 @@ def register_telegram(
     stir = Stir(ctx.llm, shared.context, inside)
     gate = Gate(shared.journal, shared.archive, look, stir)
     tools = Tools(turns, shared.journal, shared.posts, shared.outbox, shared.lease)
-    tools.register(ctx)
-    Vanessa(shared, turns, gate, stickers).register(ctx, telegram=telegram)
+    tools.register(ctx, PLACES)
+    her = Vanessa(shared, turns, gate, stickers)
+    Nerve(her, shared.journal).register(ctx)
+    her.register(ctx, hold_stream=telegram)
     Waiting(turns, shared.journal).register(ctx)
     register_chips(ctx)
     Onward(ctx, turns).register()

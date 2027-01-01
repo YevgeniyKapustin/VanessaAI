@@ -37,8 +37,8 @@ one of:
 - [silent]: not needed this time (a day off, a holiday, it was done already)."""
 
 
-def start(post: Post) -> None:
-    """Hand the task to Hermes cron as a one-time job delivered to the chat."""
+def start(post: Post, address: str) -> None:
+    """Hand the task to Hermes cron as a one-time job delivered to this address."""
     from cron.jobs import update_job
     from cron.plugin_api import ensure_named_job
 
@@ -48,7 +48,7 @@ def start(post: Post) -> None:
         prompt=visible(post.text),
         schedule=moment.isoformat(timespec="seconds"),
         repeat=1,
-        deliver=f"telegram:{post.chat_id}",
+        deliver=address,
     )
     # Her words reach the chat as hers, without the cron header and footer.
     update_job(job["id"], {"wrap_response": False})

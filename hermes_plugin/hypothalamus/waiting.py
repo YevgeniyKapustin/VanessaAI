@@ -13,7 +13,6 @@ from typing import Any
 from ..cerebellum.review import in_review
 from ..core.messages import ContextMessage
 from ..hippocampus.journal import Journal
-from ..spinal_cord.platforms import TELEGRAM
 from ..thalamus.turns import Turns
 
 _QUOTE = 200
@@ -31,7 +30,7 @@ class Waiting:
         self, request: dict[str, Any], platform: str = "", **_: Any
     ) -> dict[str, Any] | None:
         """``llm_request`` middleware: only a running turn of a private chat."""
-        turn = None if platform != TELEGRAM or in_review() else self._turns.current()
+        turn = None if in_review() else self._turns.of(platform)
         if turn is None or not turn.message.private:
             return None
         newest = self._journal.log(turn.message.chat_id, 1)

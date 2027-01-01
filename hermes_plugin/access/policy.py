@@ -1,8 +1,9 @@
-"""Who may use which Hermes tool from Telegram.
+"""Who may use which Hermes tool in her chats.
 
 Hermes runs commands on its host. In a group anybody can talk to Vanessa, so
 the sender decides, not the prompt: the owner gets every tool, the rest get
-``guest_tools``; ``*`` there opens everything to everybody. Sessions outside Telegram keep the normal Hermes rules.
+``guest_tools``; ``*`` there opens everything to everybody. Sessions that no
+message began keep the normal Hermes rules.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ _ENVELOPE = "tool_call"
 
 
 def full_access(sender: int | None) -> bool:
-    """Every tool of the host is open to this Telegram sender."""
+    """Every tool of the host is open to this sender."""
     return sender is not None and (is_owner(sender) or "*" in settings.guest_tools)
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from hermes_constants import get_hermes_home
@@ -23,18 +24,19 @@ from .scope import profile_scope
 
 def _initiative(shared: Shared, situation: Situation) -> Initiative:
     journal, posts, log = shared.journal, shared.posts, shared.inside.said
-    sources = (Planned(posts, journal, situation, shared.writer.ask).offer,)
-    return Initiative(journal, shared.outbox, log, sources, posts.chats_due)
+    outbox = shared.outbox
+    planned = Planned(posts, journal, situation, shared.writer.ask, outbox.address)
+    return Initiative(journal, outbox, log, (planned.offer,), posts.chats_due)
 
 
-def build_heart(ctx: Any, shared: Shared) -> Heart:
+def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
     db, zone = shared.db, shared.zone
     journal, outbox = shared.journal, shared.outbox
     inside = shared.inside
     situation = Situation(db, inside.said, zone)
     initiative = _initiative(shared, situation)
     unsaid, plans = Unsaid(db, outbox, inside.said), inside.plans
-    jobs: list[Job] = [shared.album.tick, initiative.tick]
+    jobs: list[Job] = [*of_channels, shared.album.tick, initiative.tick]
     if settings.free_time:
         FreeTools(plans, journal, unsaid, zone).register(ctx)
         next_time = NextTime(plans, shared.writer.ask, zone)
@@ -47,4 +49,4 @@ def build_heart(ctx: Any, shared: Shared) -> Heart:
     if shared.lease is not None:
         jobs.append(shared.lease.tick)
     home = get_hermes_home()
-    return Heart(ctx, journal, outbox, jobs, lambda: profile_scope(home))
+    return Heart(ctx, jobs, lambda: profile_scope(home))

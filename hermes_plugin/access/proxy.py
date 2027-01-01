@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..config.settings import settings
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 
 def _names_owner(text: str) -> bool:
@@ -16,7 +16,7 @@ def _names_owner(text: str) -> bool:
     )
 
 
-def is_proxy_question(message: Inbound) -> bool:
+def is_proxy_question(message: Signal) -> bool:
     """Another agent turns to the owner in a proxy chat; she judges whether it asks."""
     return (
         message.sender_is_bot

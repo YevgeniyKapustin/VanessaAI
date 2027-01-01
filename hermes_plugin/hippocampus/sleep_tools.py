@@ -51,7 +51,7 @@ class SleepTools:
             who = (
                 "you"
                 if item.role == "assistant"
-                else f"{item.sender_name} (id:{item.sender_telegram_id})"
+                else f"{item.sender_name} (id:{item.sender_id})"
             )
             lines.append(f"[{when}] {who}: {item.content}")
         now = in_chat(chat_id, self._zone)

@@ -1,10 +1,10 @@
-"""Her own tools that need her bot. Who may call which is for ``policy`` to say."""
+"""Her own tools that write to chats. Who may call which is for ``policy`` to say."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from ..access.policy import full_access
@@ -18,7 +18,6 @@ from ..prefrontal.schedule.posts import ScheduleError
 from ..prefrontal.thought import read
 from ..spinal_cord.attach import lost
 from ..spinal_cord.outbox import Outbox
-from ..spinal_cord.platforms import TELEGRAM
 from ..thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk
 from .tool_schemas import VPN_SCHEMA, everywhere, own_schemas
@@ -45,7 +44,7 @@ class Tools:
         self._posts = posts
         self._outbox = outbox
         self._lease = lease
-        # All she has in a chat with her bot, for the prompt there.
+        # All she has where her whole brain hears, for the prompt there.
         self.schemas = {**own_schemas(), **({_VPN: VPN_SCHEMA} if lease else {})}
         self._handlers: dict[str, Callable[[Turn, dict[str, Any]], Any]] = {
             "vanessa_schedule": self._on_schedule,
@@ -55,7 +54,8 @@ class Tools:
             _VPN: lambda _turn, args: on_vpn(lease, args),
         }
 
-    def register(self, ctx: Any) -> None:
+    def register(self, ctx: Any, channels: Iterable[str]) -> None:
+        """``channels``: where she has them."""
         # Every tool is registered; without a VPN profile Hermes hides it with check_fn.
         schemas = {**own_schemas(), _VPN: VPN_SCHEMA}
         for name in (name for name in schemas if name not in everywhere()):
@@ -65,7 +65,7 @@ class Tools:
                 schema={"name": name, **schemas[name]},
                 handler=in_talk(self._handlers[name], self._turns.current),
                 check_fn=self._vpn_ready if name == _VPN else None,
-                default_platforms=(TELEGRAM,),
+                default_platforms=tuple(channels),
             )
 
     def _vpn_ready(self) -> bool:
@@ -122,7 +122,7 @@ class Tools:
         return {"sent": bool(owners) and self._send(turn, owners[0], text) is not None}
 
     def _send(self, turn: Turn, chat_id: int, text: str) -> int | None:
-        """The Telegram id of the sent message; None when it did not go."""
+        """The id of the sent message; None when it did not go."""
         # Her thought belongs to the answer alone, but it may slip in here.
         text = read(text).speech
         if not text:

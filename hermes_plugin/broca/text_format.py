@@ -38,10 +38,10 @@ _MIN_NAME_TOKEN_LEN = 3
 
 
 def _sender_name_tokens(sender_name: str) -> list[str]:
-    """Split a display name into the tokens a bot might address the person by.
+    """Split a display name into the tokens she might address the person by.
 
     Handles names like ``"Alex (Fox)"`` -> ``["Alex", "Fox"]``.
-    Numeric-only tokens (fallback telegram ids) are ignored.
+    Numeric-only tokens (ids in place of a name) are ignored.
     """
     tokens: list[str] = []
     for token in re.split(r"[\s(),«»\"'„“\-]+", sender_name):

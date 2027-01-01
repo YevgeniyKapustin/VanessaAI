@@ -13,7 +13,7 @@ from ..hippocampus.diary import Diary
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
 from ..prefrontal.plans import Plans
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +43,7 @@ class Inside:
         """Of this chat alone: what she had in mind and what she hoped for."""
         return self.mind.shown(chat_id), self.said.hoped(chat_id, self.zone)
 
-    def stir(self, message: Inbound, answer: str) -> tuple[str, str]:
+    def stir(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps what the first step on a message says came to her by itself.
 
         The answer without those lines, and what they said, for the log.

@@ -1,7 +1,7 @@
 """Turns in flight: ties a gateway event to the agent hooks of its run.
 
 The agent hooks get a session id and the gateway's context variables, not the
-event. This registry keeps the event, the live adapter and the sender.
+signal. This registry keeps the signal, her body in that talk and the sender.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import asyncio
 import re
 import sys
 from collections import OrderedDict
+from collections.abc import Container
 from dataclasses import dataclass
 from types import ModuleType
 from typing import Any
@@ -17,12 +18,12 @@ from typing import Any
 from gateway import session_context
 from gateway.session_context import get_session_env
 
-from ..spinal_cord.inbound import Inbound
-from ..spinal_cord.platforms import TELEGRAM
+from ..spinal_cord.body import Body
+from ..spinal_cord.signal import Signal
 
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048
-_SHELF = "vanessa_turns"
+_SHELF = "vanessa_turns_by_body"
 # Opens the message of a turn she started herself, see `prefrontal/onward.py`.
 GO_ON = "[You go on with your work]"
 # Hermes puts this above every message it hands over late.
@@ -33,14 +34,9 @@ _LATE_ID = re.compile(
 
 @dataclass(slots=True)
 class Turn:
-    message: Inbound
-    event: Any
-    adapter: Any
+    message: Signal
+    body: Body
     loop: asyncio.AbstractEventLoop
-    # Her reaction is on this message; Telegram keeps only one.
-    reacted: bool = False
-    # A message that came during another answer: the event of that first one.
-    opener: Any = None
 
 
 type _Open = OrderedDict[tuple[int, int | None], Turn]
@@ -58,20 +54,33 @@ def _kept(profile: str) -> tuple[_Open, _Senders]:
 
 
 class Turns:
-    def __init__(self, profile: str) -> None:
+    def __init__(self, profile: str, channels: Container[str]) -> None:
+        """``channels``: what Hermes calls the ways by which signals come here."""
         self._turns, self._senders = _kept(profile)
+        self._channels = channels
 
     def open(self, turn: Turn) -> None:
         self._turns[(turn.message.chat_id, turn.message.message_id)] = turn
         while len(self._turns) > _MAX_TURNS:
             self._turns.popitem(last=False)
 
+    def hears(self, platform: str) -> bool:
+        """An agent hook speaks of a turn of hers that began with a signal.
+
+        Not of a helper of hers: it works inside her turn, under a name of its own.
+        """
+        return platform in self._channels
+
+    def of(self, platform: str) -> Turn | None:
+        """The turn an agent hook speaks of."""
+        return self.current() if self.hears(platform) else None
+
     def current(self) -> Turn | None:
         """The turn whose agent run is calling; the last one of several."""
         waiting = self.waiting()
         return waiting[-1] if waiting else None
 
-    def message(self) -> Inbound | None:
+    def message(self) -> Signal | None:
         """What the calling agent run answers."""
         turn = self.current()
         return turn.message if turn else None
@@ -103,12 +112,12 @@ class Turns:
             and (own_id or turn.message.sender_id == sender_id)
         ]
         for turn in late:
-            turn.opener = opener.event
+            turn.body.follow(opener.body)
         return late
 
     def _opener(self) -> Turn | None:
         """The turn named by the gateway's context."""
-        if get_session_env("HERMES_SESSION_PLATFORM") != TELEGRAM:
+        if not self._heard_here():
             return None
         chat_id = _number(get_session_env("HERMES_SESSION_CHAT_ID"))
         if not chat_id:
@@ -139,15 +148,18 @@ class Turns:
             self._senders.popitem(last=False)
 
     def sender(self, session_id: str) -> int | None:
-        """Telegram sender of this session; None when it is not a Telegram one.
+        """Who writes in this session; None when no signal began it.
 
-        0 means "Telegram, sender unknown": the policy treats it as a guest.
+        0 means "somebody, unknown who": the policy treats it as a guest.
         """
         if session_id in self._senders:
             return self._senders[session_id]
-        if get_session_env("HERMES_SESSION_PLATFORM") != TELEGRAM:
+        if not self._heard_here():
             return None
         return _number(get_session_env("HERMES_SESSION_USER_ID")) or 0
+
+    def _heard_here(self) -> bool:
+        return self.hears(get_session_env("HERMES_SESSION_PLATFORM") or "")
 
 
 def _running_event() -> Any:

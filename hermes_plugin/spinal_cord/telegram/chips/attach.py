@@ -14,16 +14,13 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable
 from typing import Any
 
-from ..files import has_file
+from ....broca.files import has_file
+from ...body import Known
 from .keyboard import keyboard
 
 logger = logging.getLogger(__name__)
-
-# Ids of other people's messages in the chat newer than the given one.
-Known = Callable[[int], set[int]]
 
 _POLL_SECONDS = 0.5
 _GIVE_UP_SECONDS = 30.0
@@ -36,7 +33,13 @@ _SHORTEST = 8
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
-def attach(turn: Any, text: str, chips: tuple[str, ...], known: Known) -> None:
+def attach(
+    event: Any,
+    loop: asyncio.AbstractEventLoop,
+    text: str,
+    chips: tuple[str, ...],
+    known: Known,
+) -> None:
     """Runs on the agent's thread before Hermes sends; the search runs aside.
 
     The thread gets the turn's context: the index belongs to its profile.
@@ -47,21 +50,26 @@ def attach(turn: Any, text: str, chips: tuple[str, ...], known: Known) -> None:
     run = contextvars.copy_context().run
     threading.Thread(
         target=run,
-        args=(_attach, turn, _plain(_LINK.sub(r"\1", text)), chips, known),
+        args=(_attach, event, loop, _plain(_LINK.sub(r"\1", text)), chips, known),
         name="vanessa-chips",
         daemon=True,
     ).start()
 
 
-def _attach(turn: Any, text: str, chips: tuple[str, ...], known: Known) -> None:
-    message_id = _find(
-        str(turn.message.chat_id), int(turn.event.message_id), text, known
-    )
+def _attach(
+    event: Any,
+    loop: asyncio.AbstractEventLoop,
+    text: str,
+    chips: tuple[str, ...],
+    known: Known,
+) -> None:
+    chat, asked = str(event.source.chat_id), int(event.message_id)
+    message_id = _find(chat, asked, text, known)
     if message_id is None:
         logger.info("chips: her answer was not found, it stays without buttons")
         return
-    coro = _add(turn, message_id, chips)
-    future = asyncio.run_coroutine_threadsafe(coro, turn.loop)
+    coro = _add(event, message_id, chips)
+    future = asyncio.run_coroutine_threadsafe(coro, loop)
     try:
         future.result(_EDIT_TIMEOUT)
     except Exception:
@@ -104,10 +112,10 @@ def _plain(text: str) -> str:
     return "".join(ch for ch in text.lower() if ch.isalnum())
 
 
-async def _add(turn: Any, message_id: int, chips: tuple[str, ...]) -> None:
-    bot = turn.event.raw_message.get_bot()
+async def _add(event: Any, message_id: int, chips: tuple[str, ...]) -> None:
+    bot = event.raw_message.get_bot()
     await bot.edit_message_reply_markup(
-        chat_id=turn.message.chat_id,
+        chat_id=int(event.source.chat_id),
         message_id=message_id,
         reply_markup=keyboard(chips),
     )

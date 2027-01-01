@@ -16,7 +16,6 @@ import logging
 from typing import Any
 
 from ..broca.reply import SILENT
-from ..spinal_cord.platforms import TELEGRAM
 from ..thalamus.turns import GO_ON, Turns, nobody_wrote
 from .work import Work
 
@@ -56,7 +55,7 @@ class Onward:
         self, assistant_response: str = "", platform: str = "", **_: Any
     ) -> None:
         """``post_llm_call``: her thought is read by now, in `app.on_reply`."""
-        turn = self._turns.current() if platform == TELEGRAM else None
+        turn = self._turns.of(platform)
         job = self._work.latest()
         if turn is None or job is None:
             return
@@ -68,7 +67,7 @@ class Onward:
             return
         # Kept before the turn begins: an older one may wait in front of it.
         job.onward = _message(job.left, alone + 1)
-        sent = self._ctx.inject_message(job.onward, origin=turn.event.source.to_dict())
+        sent = self._ctx.inject_message(job.onward, origin=turn.body.address)
         logger.info("onward: goes on=%s chat=%s: %s", sent, chat_id, job.left)
 
     def _count_alone(self, chat_id: int) -> int:

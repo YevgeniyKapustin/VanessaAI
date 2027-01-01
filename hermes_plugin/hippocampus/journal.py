@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 from ..core.messages import ContextMessage
 from ..db import Database
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal
 
 _COLUMNS = (
     "message_id, role, text, sender_id, sender_name, created_at, "
@@ -27,7 +27,7 @@ class Journal:
         self._db = db
         self._configured: set[int] = set()
 
-    def add_user(self, message: Inbound) -> None:
+    def add_user(self, message: Signal) -> None:
         self._insert(
             message.chat_id,
             message.message_id,
@@ -56,13 +56,13 @@ class Journal:
         )
 
     def add_own_reaction(self, chat_id: int, message_id: int, emoji: str) -> None:
-        """Telegram never tells a bot about its own reactions."""
+        """Nobody reports it back to her, so it is written down here."""
         self.add_reaction(chat_id, message_id, (None, None), emoji)
 
     def text_of(self, chat_id: int, message_id: int) -> str | None:
         return self._message(chat_id, message_id)[0]
 
-    def edit(self, message: Inbound) -> None:
+    def edit(self, message: Signal) -> None:
         self._db.write(
             "UPDATE messages SET text = ? WHERE chat_id = ? AND message_id = ?",
             message.text,
@@ -70,7 +70,7 @@ class Journal:
             message.message_id,
         )
 
-    def judged(self, message: Inbound, *, replied: bool, reason: str) -> None:
+    def judged(self, message: Signal, *, replied: bool, reason: str) -> None:
         """The gate verdict on a heard message, for her owner to look at."""
         self._db.write(
             "UPDATE messages SET replied = ?, reason = ? "
@@ -184,11 +184,11 @@ def _to_context(row: tuple) -> ContextMessage:
         id=row[0] or 0,
         role=row[1],
         content=row[2],
-        sender_telegram_id=row[3],
+        sender_id=row[3],
         sender_name=row[4],
         created_at=datetime.fromtimestamp(row[5], UTC),
         reply_to_message_id=row[6],
         reply_to_text=row[7],
-        reply_to_sender_telegram_id=row[8],
+        reply_to_sender_id=row[8],
         reply_to_sender_name=row[9],
     )

@@ -18,17 +18,19 @@ _INTRO = re.compile(
 )
 
 
-def identity(
-    chat: str = "", *, sticker_tags: str = "", manual: str = "", work: str = ""
-) -> str:
-    """``chat``: the file with the rules of this kind of chat; none, only she is."""
+# How she holds herself in a talk, whatever channel it goes by.
+TALK = _DIR / "chat.md"
+
+
+def identity(rules: Path | None = None, **parts: str) -> str:
+    """``rules``: for this kind of talk; none, only she is. ``parts`` fill them."""
     owner = " / ".join(settings.owner_names) or _UNNAMED_OWNER
     persona = Path(settings.persona) if settings.persona else _DIR / "persona.md"
-    texts = (persona, *([_DIR / f"{chat}.md"] if chat else []))
+    texts = (persona, *([rules] if rules else []))
     # She may rewrite them: a new version of a file is a new prompt, without a
     # restart (`scripts/self_deploy.sh` counts on it).
     changed = tuple(path.stat().st_mtime_ns for path in texts)
-    return _identity(texts, changed, owner, sticker_tags, manual, work)
+    return _identity(texts, changed, owner, tuple(parts.items()))
 
 
 @lru_cache(maxsize=8)
@@ -36,28 +38,17 @@ def _identity(
     texts: tuple[Path, ...],
     changed: tuple[int, ...],
     owner: str,
-    sticker_tags: str,
-    manual: str,
-    work_rules: str,
+    parts: tuple[tuple[str, str], ...],
 ) -> str:
     del changed
     persona, *rules = (path.read_text(encoding="utf-8").strip() for path in texts)
     persona = persona.replace("{owner}", owner)
     if not rules:
         return persona
-    text = rules[0] if sticker_tags else _without_stickers(rules[0])
-    for name, value in (
-        ("sticker_tags", sticker_tags),
-        ("manual", manual),
-        ("work_rules", work_rules),
-    ):
+    text = rules[0]
+    for name, value in parts:
         text = text.replace(f"{{{name}}}", value)
     return f"{persona}\n\n{text}"
-
-
-def _without_stickers(rules: str) -> str:
-    paragraphs = rules.split("\n\n")
-    return "\n\n".join(item for item in paragraphs if "{sticker_tags}" not in item)
 
 
 def _with_identity(text: str, block: str) -> str:

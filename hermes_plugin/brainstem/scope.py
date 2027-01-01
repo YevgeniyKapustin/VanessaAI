@@ -29,26 +29,3 @@ def gateway_loop() -> asyncio.AbstractEventLoop | None:
     gateway = sys.modules.get("gateway.run")
     running = getattr(gateway, "_gateway_runner_ref", lambda: None)()
     return getattr(running, "_gateway_loop", None)
-
-
-def adapter_for(gateway: Any, source: Any) -> Any:
-    """The bot this chat talks to: ``gateway.adapters`` holds only the main one."""
-    return gateway._adapter_for_source(source)
-
-
-def is_listed(adapter: Any) -> bool:
-    """Whether the gateway finds this bot when it checks who may write to it."""
-    owner = getattr(adapter.gateway_runner, "_owning_profile", None)
-    return owner is None or owner(adapter, adapter.platform)[0]
-
-
-def settle_gates(adapter: Any) -> None:
-    """Let Hermes read an edited config now, not at the next message.
-
-    That reading drops every group that is not in the file, so it must come
-    before the groups are opened, not after.
-    """
-    module = sys.modules.get(type(adapter).__module__)
-    refresh = getattr(module, "refresh_telegram_gates", None)
-    if refresh is not None:
-        refresh(adapter)

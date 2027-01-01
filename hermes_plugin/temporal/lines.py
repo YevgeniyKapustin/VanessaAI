@@ -37,19 +37,19 @@ def quote(name: str | None, text: str | None, sender_id: int | None = None) -> s
 def _sender_type(message: ContextMessage) -> str:
     if message.role == "assistant":
         return "self"
-    # Her own reaction is stored without a sender: Telegram never reports it.
-    own = message.sender_telegram_id is None and not message.sender_name
+    # Her own reaction is stored without a sender.
+    own = message.sender_id is None and not message.sender_name
     if message.role == "reaction" and own:
         return "self"
     return "bot" if (message.sender_name or "").startswith("[bot ") else "human"
 
 
 def line(message: ContextMessage, zone: tzinfo) -> str:
-    sender = who(message.sender_name, message.sender_telegram_id, default=settings.name)
+    sender = who(message.sender_name, message.sender_id, default=settings.name)
     replied = quote(
         message.reply_to_sender_name,
         message.reply_to_text,
-        message.reply_to_sender_telegram_id,
+        message.reply_to_sender_id,
     )
     body = clean(message.content)
     tag = "reaction" if message.role == "reaction" else "msg"

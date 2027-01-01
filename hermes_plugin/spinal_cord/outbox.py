@@ -17,24 +17,31 @@ class Outbox:
         self._adapter: Any = None
 
     def connect(self, adapter: Any) -> None:
-        """The live adapter of this bot."""
+        """The live adapter of the channel where she can write first."""
         self._adapter = adapter
 
+    def connected(self) -> bool:
+        return self._adapter is not None
+
+    def address(self, chat_id: int) -> str:
+        """How Hermes names this chat to send something there; once connected."""
+        return f"{self._adapter.platform.value}:{chat_id}"
+
     def answering(self) -> bool:
-        """A turn of hers is on in one of this bot's chats."""
+        """A turn of hers is on in one of these chats."""
         return bool(getattr(self._adapter, "_active_sessions", None))
 
     async def post(self, chat_id: int, text: str) -> int | None:
-        """The Telegram id of the sent message; None when it did not go.
+        """The id of the sent message; None when it did not go.
 
-        Through Hermes, as her answers go: it turns her markup into Telegram's.
+        Through Hermes, as her answers go: it turns her markup into the channel's.
         """
         if self._adapter is None:
             return None
         try:
             sent = await self._adapter.send(str(chat_id), text)
-        except Exception as exc:  # noqa: BLE001 - any Telegram refusal
-            # The type only: Telegram errors may echo the message body.
+        except Exception as exc:  # noqa: BLE001 - any refusal
+            # The type only: the error may echo the message body.
             logger.warning("not sent: chat=%s error=%s", chat_id, type(exc).__name__)
             return None
         if not sent.success or sent.message_id is None:

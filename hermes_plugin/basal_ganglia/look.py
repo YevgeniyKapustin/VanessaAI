@@ -19,11 +19,11 @@ from pathlib import Path
 from typing import Any
 
 from ..brainstem.alarm import Alarm
-from ..broca.reply import REACTIONS
 from ..cortex.context import TurnContext
 from ..cortex.inside import Inside
 from ..prefrontal.identity import identity
-from ..spinal_cord.inbound import Inbound, answers_other
+from ..spinal_cord.body import Place
+from ..spinal_cord.signal import Signal, answers_other
 
 logger = logging.getLogger(__name__)
 
@@ -71,18 +71,18 @@ _FAILED = Glance(speak=False, reason="look_failed")
 
 
 @cache
-def _rules() -> str:
+def _rules(reactions: tuple[str, ...]) -> str:
     text = _PROMPT.read_text(encoding="utf-8").strip()
-    return text.replace("{reactions}", " ".join(sorted(REACTIONS)))
+    return text.replace("{reactions}", " ".join(sorted(reactions)))
 
 
-def _to_whom(message: Inbound) -> str:
+def _to_whom(message: Signal) -> str:
     """Says who "you" is when the message answers somebody else."""
     other = answers_other(message)
     return _TO_OTHER.format(other=escape(other)) if other else ""
 
 
-def _glance(answer: str, *, busy: bool = False) -> Glance:
+def _glance(answer: str, place: Place, *, busy: bool = False) -> Glance:
     answer = answer.replace("`", "").strip()
     found = _DECISION.match(answer)
     word, rest = (found[1].upper(), found[2]) if found else ("", answer)
@@ -91,20 +91,20 @@ def _glance(answer: str, *, busy: bool = False) -> Glance:
     if word == "SAY" or (answer and not word):
         # She wrote the reply itself instead of a decision: she wants to speak.
         return Glance(speak=True, reason="look_wrote")
-    return _decided(word, rest)
+    return _decided(word, rest, place)
 
 
-def _decided(word: str, rest: str) -> Glance:
+def _decided(word: str, rest: str, place: Place) -> Glance:
     if word == "SPEAK":
         return Glance(speak=True, reason="look_speak")
     if word == "REACT":
-        return _reaction(rest.split())
+        return _reaction(rest.split(), place)
     return _PASS
 
 
-def _reaction(words: list[str]) -> Glance:
+def _reaction(words: list[str], place: Place) -> Glance:
     emoji = words[0].replace("\ufe0f", "") if words else ""
-    if emoji in REACTIONS:
+    if emoji in place.reactions:
         return Glance(speak=False, reason="look_react", reaction=emoji)
     return _PASS
 
@@ -127,9 +127,9 @@ class Look:
         self._inside = inside
         self._alarm = alarm
 
-    async def glance(self, message: Inbound, work: str | None = None) -> Glance:
+    async def glance(self, message: Signal, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
-        system = f"{identity()}\n\n{_rules()}"
+        system = f"{identity()}\n\n{_rules(message.place.reactions)}"
         content = self._context.glance(message) + _to_whom(message)
         if work:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
@@ -149,6 +149,6 @@ class Look:
             return _FAILED
         self._alarm.worked()
         answer, stirred = self._inside.stir(message, (result.text or "").strip())
-        glance = _glance(answer, busy=bool(work))
+        glance = _glance(answer, message.place, busy=bool(work))
         logger.info("look %s: %s / %s", message.message_id, answer[:160], stirred)
         return glance

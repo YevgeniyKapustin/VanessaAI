@@ -9,15 +9,15 @@ keeps what was said, for her other chats, her nights and her free time.
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Callable
 from typing import Any
 
 from gateway.session_context import get_session_env
 
+from ...brainstem.heart import Heart
 from ...cerebellum.review import in_review
 from ...shared import Shared
-from ..inbound import Inbound
 from ..platforms import API
+from ..signal import Signal
 from .ids import Ids
 from .message import read
 
@@ -25,21 +25,25 @@ _MAX_CHATS = 256
 
 
 class ApiChat:
-    def __init__(self, ids: Ids, shared: Shared, wake: Callable[[], None]) -> None:
-        """``wake``: starts her life between the messages, if it is not on yet."""
+    def __init__(self, ids: Ids, shared: Shared, heart: Heart) -> None:
         self._ids = ids
         self._journal = shared.journal
         self._archive = shared.archive
         self._context = shared.context
-        self._wake = wake
+        self._heart = heart
         # session: the message her turn there answers
-        self._asked: OrderedDict[str, Inbound] = OrderedDict()
+        self._asked: OrderedDict[str, Signal] = OrderedDict()
 
     def register(self, ctx: Any) -> None:
         ctx.register_hook("pre_llm_call", self.on_turn_start)
         ctx.register_hook("post_llm_call", self.on_turn_end)
+        ctx.register_platform_handler(API, self._on_open)
 
-    def current(self) -> Inbound | None:
+    def _on_open(self, _app: Any, _adapter: Any) -> None:
+        """Runs on the gateway loop when Hermes opens its API."""
+        self._heart.start()
+
+    def current(self) -> Signal | None:
         """The message the calling turn answers."""
         return self._asked.get(_session())
 
@@ -53,13 +57,13 @@ class ApiChat:
         """``pre_llm_call``: her mind, the people, her other chats."""
         if platform != API or in_review():
             return None
-        self._wake()
+        self._heart.wake()
         session = _session() or session_id
         message = read(self._ids, session, user_message)
         self._keep(session, message)
         return {"context": self._context.beside(message)}
 
-    def _keep(self, session: str, message: Inbound) -> None:
+    def _keep(self, session: str, message: Signal) -> None:
         self._journal.add_user(message)
         if self._archive.person(message.sender_id) is None:
             self._archive.meet(message.sender_id, message.sender_name)

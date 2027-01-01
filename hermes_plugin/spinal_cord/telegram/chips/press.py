@@ -10,6 +10,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+from ...platforms import TELEGRAM
 from .keyboard import ASKED, PREFIX, keyboard
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ class _Press:
 
 
 def register(ctx: Any) -> None:
-    ctx.register_platform_handler("telegram", _on_connect)
+    ctx.register_platform_handler(TELEGRAM, _on_connect)
 
 
 def _on_connect(application: Any, adapter: Any) -> None:

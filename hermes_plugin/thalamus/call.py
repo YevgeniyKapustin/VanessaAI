@@ -13,14 +13,14 @@ from fnmatch import fnmatchcase
 
 from ..config.settings import settings
 from ..hippocampus.journal import Journal
-from ..spinal_cord.inbound import Inbound, addressed
+from ..spinal_cord.signal import Signal, addressed
 
 _WORD = re.compile(r"\w+")
 # How many messages after her last words she still looks at.
 _AFTER_HER = 4
 
 
-def is_passed_by(message: Inbound, journal: Journal) -> bool:
+def is_passed_by(message: Signal, journal: Journal) -> bool:
     """The message is in the journal already."""
     if message.chat_id not in settings.on_call_chats:
         return False
@@ -32,7 +32,7 @@ def _after_her(chat_id: int, journal: Journal) -> bool:
     return any(said.role == "assistant" for said in talk)
 
 
-def _calls(message: Inbound) -> bool:
+def _calls(message: Signal) -> bool:
     """A tag, an answer to her or her name anywhere in the text."""
     if addressed(message):
         return True

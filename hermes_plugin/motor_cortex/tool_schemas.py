@@ -109,7 +109,7 @@ VPN_SCHEMA = _schema(
 )
 
 
-# Need no bot that can write to a chat, so they work in an app too.
+# Write to no chat, so they work where she can only answer too.
 _EVERYWHERE = frozenset({"vanessa_archive", "vanessa_diary"})
 
 

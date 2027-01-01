@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from ...db import Database
 from ...hippocampus.journal import Journal
-from ...spinal_cord.api_chat.ids import FIRST_IN_APP, recent_app_chats
 from ...spinal_cord.outbox import Outbox
+from ...spinal_cord.reach import only_answers
+from ...spinal_cord.signal import is_group
 
 # Her own one-time cron jobs that are a whole turn of hers: one at a time.
 FREE_TIME = "vanessa-free-time"
 _SLEEP = "vanessa-sleep"
-# An app may open a new chat for every question.
-_APP_CHATS = 20
+# Where she only answers, every question may open a new chat.
+_ANSWERED = 20
 
 
 def your_chats(db: Database, journal: Journal) -> dict[int, str]:
@@ -20,18 +21,25 @@ def your_chats(db: Database, journal: Journal) -> dict[int, str]:
         chat_id: f"group «{title or 'untitled'}»"
         for chat_id, title in journal.groups().items()
     }
+    private = _private(db)
+    chats |= {chat: about for chat, about in private.items() if not only_answers(chat)}
+    answered = [chat for chat in private if only_answers(chat)][:_ANSWERED]
+    return {chat: about + _unanswered(db, chat) for chat, about in chats.items()} | {
+        chat: f"{private[chat]}; there you can only answer" for chat in answered
+    }
+
+
+def _private(db: Database) -> dict[int, str]:
+    """The newest first."""
     rows = db.rows(
         # SQLite takes the name from the row with MAX(id).
-        "SELECT chat_id, sender_name, MAX(id) FROM messages WHERE chat_id > 0 "
-        "AND chat_id < ? AND role = 'user' GROUP BY chat_id",
-        FIRST_IN_APP,
+        "SELECT chat_id, sender_name, MAX(id) AS last FROM messages "
+        "WHERE role = 'user' GROUP BY chat_id ORDER BY last DESC"
     )
-    chats |= {chat_id: f"private chat with {name}" for chat_id, name, _ in rows}
     return {
-        chat_id: about + _unanswered(db, chat_id) for chat_id, about in chats.items()
-    } | {
-        chat_id: f"chat with {name} in an app; there you can only answer"
-        for chat_id, name in recent_app_chats(db, _APP_CHATS).items()
+        int(chat_id): f"private chat with {name}"
+        for chat_id, name, _ in rows
+        if not is_group(int(chat_id))
     }
 
 

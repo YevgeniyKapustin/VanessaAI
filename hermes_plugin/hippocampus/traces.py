@@ -13,7 +13,7 @@ from html import escape
 
 from ..config.settings import settings
 from ..db import Database
-from ..spinal_cord.inbound import Inbound
+from ..spinal_cord.signal import Signal, is_group
 
 _LASTS = timedelta(hours=6).total_seconds()
 _KEPT = timedelta(days=7).total_seconds()
@@ -26,7 +26,7 @@ class Traces:
         self._zone = zone
         self._kind = kind
 
-    def leave(self, message: Inbound, what: str) -> None:
+    def leave(self, message: Signal, what: str) -> None:
         if not what:
             return
         now = time.time()
@@ -76,7 +76,7 @@ class Traces:
 
 
 def _place(chat_id: int) -> str:
-    return " (in private)" if chat_id > 0 else " (in a group)"
+    return " (in a group)" if is_group(chat_id) else " (in private)"
 
 
 def block(name: str, opening: str, lines: str) -> str:

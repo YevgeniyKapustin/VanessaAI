@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from ...hippocampus.journal import Journal
+from ...brain.hippocampus.journal import Journal
 from ...miniapp import show_button
 from ..outbox import Outbox
 from ..platforms import TELEGRAM

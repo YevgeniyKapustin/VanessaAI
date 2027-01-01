@@ -14,9 +14,9 @@ from collections.abc import Iterable
 from fnmatch import fnmatchcase
 from typing import Any
 
+from ..brain.thalamus.turns import Turns
 from ..config.owners import is_owner
 from ..config.settings import DEFAULT_GUEST_TOOLS, OWN_GUEST_TOOLS, settings
-from ..thalamus.turns import Turns
 from .proxy import is_proxy_question
 
 logger = logging.getLogger(__name__)

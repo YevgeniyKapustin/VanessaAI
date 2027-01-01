@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from ..prefrontal.character import Character
+from ..brain.prefrontal.character import Character
 from .api_chat.rules import RULES
 from .body import Place
 from .platforms import API, SUBAGENT

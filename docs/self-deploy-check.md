@@ -2,7 +2,7 @@ You installed a new version of yourself a few minutes ago: {version},
 the number and the commit. Check that it works.
 
 1. Did it load? Look in `{home}/logs/agent.log` for
-   `hermes_plugins.vanessa.brainstem.heart: loaded {version}`.
+   `hermes_plugins.vanessa.brain.brainstem.heart: loaded {version}`.
    If there is no such line and no gateway start since the install, the
    restart is still waiting for the turns in progress: plan this check
    again a little later (`hermes cron create`, one time).

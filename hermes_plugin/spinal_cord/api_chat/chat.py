@@ -13,8 +13,8 @@ from typing import Any
 
 from gateway.session_context import get_session_env
 
-from ...brainstem.heart import Heart
-from ...cerebellum.review import in_review
+from ...brain.brainstem.heart import Heart
+from ...brain.cerebellum.review import in_review
 from ...shared import Shared
 from ..platforms import API
 from ..signal import Signal

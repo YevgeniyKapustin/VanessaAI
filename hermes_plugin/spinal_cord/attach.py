@@ -9,7 +9,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from ..broca.files import has_file, without_paths
+from ..brain.broca.files import has_file, without_paths
 
 
 def split(text: str) -> tuple[list[tuple[str, bool]], str]:

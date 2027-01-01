@@ -8,12 +8,13 @@ from typing import Any
 def register(ctx: Any) -> None:
     from plugins.plugin_storage import plugin_data_dir
 
-    from .brainstem.bootstrap import read_rules, set_up_hermes
-    from .brainstem.jobs import build_heart
+    from .brain.brainstem.bootstrap import read_rules, set_up_hermes
+    from .brain.brainstem.jobs import build_heart
+    from .brain.hippocampus.memory_tools import MemoryTools
+    from .brain.motor_cortex.tool_schemas import manual
+    from .brain.prefrontal.character import Character
+    from .brain.thalamus.turns import Turns
     from .config.settings import configure
-    from .hippocampus.memory_tools import MemoryTools
-    from .motor_cortex.tool_schemas import manual
-    from .prefrontal.character import Character
     from .shared import build_shared
     from .spinal_cord.api_chat import ApiChat, Ids
     from .spinal_cord.api_chat.forms import give_back_forms
@@ -23,7 +24,6 @@ def register(ctx: Any) -> None:
     from .spinal_cord.telegram.chat import prepare_telegram, register_telegram
     from .spinal_cord.telegram.connect import Connection
     from .spinal_cord.telegram.setup import QUIET, STOCK
-    from .thalamus.turns import Turns
 
     settings, telegram = configure(ctx.get_config), has_telegram()
     set_up_hermes(QUIET if telegram else {}, STOCK)

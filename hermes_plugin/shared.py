@@ -6,29 +6,29 @@ from dataclasses import dataclass
 from datetime import tzinfo
 from typing import Any
 
-from .accumbens.log import InitiativeLog
-from .accumbens.outcomes import Outcomes
-from .amygdala.feelings import Feelings
-from .broca.speech import Speech
+from .brain.accumbens.log import InitiativeLog
+from .brain.accumbens.outcomes import Outcomes
+from .brain.amygdala.feelings import Feelings
+from .brain.broca.speech import Speech
+from .brain.cortex.context import TurnContext
+from .brain.cortex.inside import Inside
+from .brain.cortex.llm import Writer
+from .brain.hippocampus.answers import Answers
+from .brain.hippocampus.diary import Diary
+from .brain.hippocampus.journal import Journal
+from .brain.hippocampus.plans import Plans
+from .brain.hypothalamus.tiredness import Tiredness
+from .brain.hypothalamus.zone import chat_zone
+from .brain.motor_cortex.stickers import Stickers
+from .brain.motor_cortex.vpn import Lease, build_lease
+from .brain.occipital.photos import Album
+from .brain.prefrontal.mind import Mind
+from .brain.prefrontal.schedule import Posts
+from .brain.temporal.people import Archive
+from .brain.temporal.talk import Talk
 from .config.settings import Settings
-from .cortex.context import TurnContext
-from .cortex.inside import Inside
-from .cortex.llm import Writer
 from .db import Database
-from .hippocampus.answers import Answers
-from .hippocampus.diary import Diary
-from .hippocampus.journal import Journal
-from .hippocampus.plans import Plans
-from .hypothalamus.tiredness import Tiredness
-from .hypothalamus.zone import chat_zone
-from .motor_cortex.stickers import Stickers
-from .motor_cortex.vpn import Lease, build_lease
-from .occipital.photos import Album
-from .prefrontal.mind import Mind
-from .prefrontal.schedule import Posts
 from .spinal_cord.outbox import Outbox
-from .temporal.people import Archive
-from .temporal.talk import Talk
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,7 +7,7 @@ import sys
 
 from hermes_cli.config import read_raw_config
 
-from ...brainstem.bootstrap import lookup, write
+from ...brain.brainstem.bootstrap import lookup, write
 from ...db import Database
 from ..telegram.setup import FORMS, QUIET
 

@@ -11,6 +11,9 @@ the job in a person. Do not invent `domain/use_cases/adapters`. Function style
 
 ## Where code goes
 
+The regions lie in `hermes_plugin/brain/`. `spinal_cord/` stays beside it: it is not
+the brain but the way in and out of it.
+
 | Region | What it does | For example |
 |--------|--------------|-------------|
 | `spinal_cord/` | The way in and out. It alone knows of channels | `signal.py`, `body.py`, `app.py`, `outbox.py`, `telegram/`, `api_chat/` |

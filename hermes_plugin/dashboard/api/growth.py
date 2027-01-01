@@ -10,8 +10,12 @@ from .sources import data_dir, data_rows, home, text_lines
 
 _DEPLOY = re.compile(r"^(\S+ \S+) (installed|confirmed|rolled back)\s*(.*)$")
 _FIELDS = "%h%x1f%an%x1f%at%x1f%s"
-# Where it is and where it was before the code was laid out as a brain.
-_PERSONA = ("hermes_plugin/prefrontal/persona.md", "hermes_plugin/prompt/persona.md")
+# Every path it has had in git, the current one first.
+_PERSONA = (
+    "hermes_plugin/brain/prefrontal/persona.md",
+    "hermes_plugin/prefrontal/persona.md",
+    "hermes_plugin/prompt/persona.md",
+)
 _NOTE = 400
 
 

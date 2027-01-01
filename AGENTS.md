@@ -21,9 +21,10 @@ your own on top of it without the owner's agreement.
 
 - The code is laid out as a brain: a folder is a region and holds what that region
   does in a person (`docs/brain/index.html` shows it). A prompt lies beside the
-  module that reads it. What is no part of a mind stays outside the regions:
-  `db.py`, `config/`, `core/`, `access/` (who may use which tool), `dashboard/`,
-  `miniapp/`.
+  module that reads it. The regions lie in `hermes_plugin/brain/`, and paths like
+  `prefrontal/mind.py` start there. `spinal_cord/` stays beside it: it is the way in
+  and out. What is no part of a mind stays outside too: `db.py`, `config/`, `core/`,
+  `access/` (who may use which tool), `dashboard/`, `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
   in common, `spinal_cord/telegram/chat.py` puts together the chats with a bot,
   `spinal_cord/api_chat/` the chats of an app. Nothing in the shared part may need a bot.

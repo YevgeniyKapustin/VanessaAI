@@ -7,8 +7,8 @@ from functools import partial
 from pathlib import PurePosixPath
 from typing import Any
 
-from ...hippocampus.journal import Journal
-from ...occipital.seen import Drawn, see
+from ...brain.hippocampus.journal import Journal
+from ...brain.occipital.seen import Drawn, see
 from ..signal import Signal
 from .inbound import BotIdentity, from_event
 

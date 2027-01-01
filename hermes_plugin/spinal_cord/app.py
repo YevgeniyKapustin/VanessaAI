@@ -11,17 +11,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..access.policy import called_names, check_tool, full_access
-from ..broca.delivery import Delivery
-from ..broca.files import for_guest
-from ..broca.reply import SILENT, parse
-from ..cerebellum.review import in_review
-from ..motor_cortex.gestures import Gestures
-from ..prefrontal.doing import running_here
-from ..prefrontal.thought import Thought, read
-from ..prefrontal.work import Work
+from ..brain.broca.delivery import Delivery
+from ..brain.broca.files import for_guest
+from ..brain.broca.reply import SILENT, parse
+from ..brain.cerebellum.review import in_review
+from ..brain.motor_cortex.gestures import Gestures
+from ..brain.prefrontal.doing import running_here
+from ..brain.prefrontal.thought import Thought, read
+from ..brain.prefrontal.work import Work
+from ..brain.thalamus.gate import Gate
+from ..brain.thalamus.turns import Turn, Turns, going_on, is_background_result
 from ..shared import Shared
-from ..thalamus.gate import Gate
-from ..thalamus.turns import Turn, Turns, going_on, is_background_result
 from .body import Body
 from .signal import Signal
 

@@ -1,0 +1,78 @@
+"""What she brings into a talk herself: her day, mood, feelings, plans and hopes."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, tzinfo
+
+from ...config.settings import settings
+from ...spinal_cord.signal import Signal
+from ..accumbens.log import InitiativeLog
+from ..accumbens.outcomes import Outcomes
+from ..amygdala.feelings import Feelings
+from ..hippocampus.diary import Diary
+from ..hippocampus.plans import Plans
+from ..hypothalamus.tiredness import Tiredness
+from ..prefrontal.mind import Mind
+
+
+@dataclass(frozen=True, slots=True)
+class Inside:
+    zone: tzinfo
+    diary: Diary
+    feelings: Feelings
+    outcomes: Outcomes
+    tiredness: Tiredness
+    plans: Plans
+    mind: Mind
+    said: InitiativeLog
+
+    def anywhere(self, message: Signal) -> tuple[str, ...]:
+        """With her in every talk, an app's too."""
+        now, chat_id = datetime.now(self.zone), message.chat_id
+        return (
+            f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
+            self.tiredness.shown(now.timestamp()),
+            self.diary.on_mind() if settings.reflection else "",
+            self.feelings.shown(chat_id),
+            self.outcomes.shown(chat_id),
+            self.plans.shown_ahead(now.timestamp()) if settings.free_time else "",
+            self._besides(message) if settings.other_chats else "",
+        )
+
+    def _besides(self, message: Signal) -> str:
+        return self.mind.besides(message.chat_id, message.sender_id)
+
+    def here(self, chat_id: int) -> tuple[str, ...]:
+        """Of this chat alone: what she had in mind and what she hoped for."""
+        return self.mind.shown(chat_id), self.said.hoped(chat_id, self.zone)
+
+    def in_voice(self, chat_id: int) -> tuple[str, ...]:
+        """How she is, for her words: it is heard in them."""
+        now = datetime.now(self.zone).timestamp()
+        return self.tiredness.shown(now), self.feelings.shown(chat_id)
+
+    def stir(self, message: Signal, answer: str) -> tuple[str, str]:
+        """Keeps what the first step on a message says came to her by itself.
+
+        The answer without those lines, and what they said, for the log.
+        """
+        answer, came = self.outcomes.take(message, answer)
+        answer, felt = self.feelings.take(message, answer)
+        return answer, f"felt: {felt} / came out: {came}"
+
+    def of_day(self, since: float) -> tuple[str, ...]:
+        """What came to her by itself since she last slept."""
+        return self.feelings.of_day(since), self.outcomes.of_day(since)
+
+    def alone(self, now: float) -> str:
+        """For her free time: how she is and what she has in mind to do."""
+        blocks = (
+            self.tiredness.shown(now),
+            self.feelings.shown(0),
+            self.outcomes.shown(0),
+            self.mind.take(now),
+            self.plans.take(now),
+            self.plans.shown_ahead(now),
+        )
+        return "\n".join(filter(None, blocks))

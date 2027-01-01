@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Any
 
-from ....broca.files import has_file
+from ....brain.broca.files import has_file
 from ...body import Known
 from .keyboard import keyboard
 

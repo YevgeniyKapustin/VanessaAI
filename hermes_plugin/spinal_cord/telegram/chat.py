@@ -6,18 +6,18 @@ import logging
 import sys
 from typing import Any
 
-from ...amygdala.stir import Stir
-from ...basal_ganglia.look import Look
-from ...brainstem.alarm import Alarm
-from ...cerebellum.audit import seed_audit
+from ...brain.amygdala.stir import Stir
+from ...brain.basal_ganglia.look import Look
+from ...brain.brainstem.alarm import Alarm
+from ...brain.cerebellum.audit import seed_audit
+from ...brain.hypothalamus.waiting import Waiting
+from ...brain.motor_cortex.tools import Tools
+from ...brain.prefrontal.onward import Onward
+from ...brain.thalamus.gate import Gate
+from ...brain.thalamus.turns import Turns
 from ...config.settings import settings
-from ...hypothalamus.waiting import Waiting
 from ...miniapp import register_door
-from ...motor_cortex.tools import Tools
-from ...prefrontal.onward import Onward
 from ...shared import Shared
-from ...thalamus.gate import Gate
-from ...thalamus.turns import Turns
 from ..app import Vanessa
 from ..places import PLACES
 from .chips import register as register_chips

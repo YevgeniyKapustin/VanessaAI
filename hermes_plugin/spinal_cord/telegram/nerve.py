@@ -8,9 +8,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ...brain.hippocampus.journal import Journal
+from ...brain.prefrontal.work import Work, noted
 from ...config.owners import is_owner
-from ...hippocampus.journal import Journal
-from ...prefrontal.work import Work, noted
 from ..app import Vanessa
 from ..platforms import TELEGRAM
 from ..signal import Signal

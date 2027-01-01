@@ -9,6 +9,7 @@ from html import escape
 from ...db import Database
 from ..brainstem.tone import Tone
 from ..hippocampus import reactions, trace_store
+from ..hippocampus.traces import place
 from .piece import Piece
 
 # The pull of a feeling of level 3; others pull by their level.
@@ -34,7 +35,9 @@ def stirred(db: Database, zone: tzinfo, now: float, tone: Tone) -> Piece | None:
         return None
     weights = [weight for weight, _, _ in found]
     weight, trace, opening = random.choices(found, weights)[0]  # noqa: S311
-    text = escape(f"{opening}, {trace.name}: {trace.what}", quote=False)
+    slip = trace.kind == trace_store.SLIPPED
+    who = f"your slip{place(trace.chat_id)}" if slip else trace.name
+    text = escape(f"{opening}, {who}: {trace.what}", quote=False)
     return Piece(_STIRRED * weight / _STRONG, text)
 
 

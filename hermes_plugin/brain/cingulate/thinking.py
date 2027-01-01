@@ -9,12 +9,14 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime
+from html import escape
 from pathlib import Path
 from typing import Any
 
 from ...core.side_lines import take_line
 from ...db import Database
 from ...spinal_cord.outbox import Outbox
+from ...spinal_cord.signal import Signal
 from ..brainstem.tone import Tone
 from ..broca.unsaid import Unsaid
 from ..cortex.inside import Inside
@@ -74,7 +76,8 @@ class Thinking:
         state = rhythm.state(now)
         if state.asleep or now - self._failed < _RETRY:
             return False
-        if self._inside.mind.due(now):
+        # What she did is felt at once, whatever else.
+        if self._inside.mind.due(now) or self._inside.stream.unfelt():
             return True
         stream = self._inside.stream
         sql = "SELECT MAX(created_at) FROM messages WHERE role = 'assistant'"
@@ -89,7 +92,7 @@ class Thinking:
     async def _think(self, now: float) -> None:
         """A call that failed leaves nothing, not even the moment of what was ripe."""
         tone = self._inside.tone()
-        pieces = self._wandering.drawn(now, tone)
+        done, pieces = self._pieces(now, tone)
         messages = [
             {"role": "system", "content": f"{identity()}\n\n{_RULES}"},
             {"role": "user", "content": self._before_eyes(pieces, now, tone)},
@@ -103,11 +106,34 @@ class Thinking:
             self._failed = now
             return
         rest, thought = take_line((result.text or "").strip(), "THOUGHT", _LENGTH)
-        _, pull = take_line(rest, "PULLS", _LENGTH)
         if not thought:
             self._failed = now
             return
+        # What it stirs is of nobody: her own.
+        own = Signal(
+            chat_id=0,
+            private=True,
+            sender_id=0,
+            sender_name="by yourself",
+            text=thought,
+        )
+        rest, _ = self._inside.stir(own, rest)
+        _, pull = take_line(rest, "PULLS", _LENGTH)
+        if done:
+            self._inside.stream.felt(done)
+            # Only felt: a pull from it would start turn after turn with no rest.
+            pull = ""
         self._follow(thought, pull, pieces, now)
+
+    def _pieces(self, now: float, tone: Tone) -> tuple[int, list[Piece]]:
+        """What she has just done comes alone, with its number; else she wanders."""
+        unfelt = self._inside.stream.unfelt()
+        if unfelt is None:
+            return 0, self._wandering.drawn(now, tone)
+        number, pull, came = unfelt
+        came = came or "it came to nothing"
+        text = f"you went after what pulled you: {pull}. What came of it: {came}"
+        return number, [Piece(1.0, escape(text, quote=False))]
 
     def _follow(self, thought: str, pull: str, pieces: list[Piece], now: float) -> None:
         self._inside.stream.add(thought, pull)

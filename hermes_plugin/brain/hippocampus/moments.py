@@ -20,7 +20,11 @@ from .traces import place
 
 # Moments that come back at once: rested, and hardly awake.
 _BACK = (2, 1)
-_ABOUT = {trace_store.FELT: "you felt", trace_store.CAME_OUT: "it came out"}
+_ABOUT = {
+    trace_store.FELT: "you felt",
+    trace_store.CAME_OUT: "it came out",
+    trace_store.SLIPPED: "you slipped",
+}
 
 type Moment = list[trace_store.Trace]
 
@@ -57,9 +61,15 @@ def _unseen(db: Database, messages: Sequence[Signal]) -> list[Moment]:
     persons = {item.sender_id for item in messages}
     shown = {
         trace.id
-        for kind in _ABOUT
+        for kind in (trace_store.FELT, trace_store.CAME_OUT)
         for part in trace_store.before_eyes(db, kind, here, persons, now)
         for trace in part
+    }
+    # A live slip of this chat has a block of its own.
+    shown |= {
+        trace.id
+        for trace in trace_store.alive(db, now)
+        if (trace.kind, trace.chat_id) == (trace_store.SLIPPED, here)
     }
     asked = {(here, item.sender_id, item.text[:250]) for item in messages}
     parts: dict[tuple, Moment] = {}
@@ -78,7 +88,9 @@ def _line(part: Moment, zone: tzinfo) -> str:
     first = part[0]
     day = f"{datetime.fromtimestamp(first.at, zone):%d.%m}"
     said = " ".join(first.said.split())
-    words = f" said «{said}»;" if said else ""
+    # Of her own it is the thought it came with.
+    how = "said" if first.chat_id else "thinking"
+    words = f" {how} «{said}»;" if said else ""
     felt = "; ".join(f"{_ABOUT[trace.kind]}: {trace.what}" for trace in part)
     text = escape(f"{first.name}{place(first.chat_id)}{words} {felt}", quote=False)
     return f"- {day}, {text}"

@@ -17,6 +17,7 @@ from ..amygdala.feelings import Feelings
 from ..amygdala.mood import mood
 from ..basal_ganglia import habits
 from ..brainstem.tone import Tone
+from ..cingulate import slips
 from ..cingulate.stream import Stream
 from ..hippocampus.days import Days
 from ..hippocampus.reminded import Reminded
@@ -82,8 +83,12 @@ class Inside:
         return self.stream.shown(_IN_A_TALK) if shown else ""
 
     def here(self, chat_id: int, tone: Tone) -> tuple[str, ...]:
-        """Of this chat alone: what she had in mind and what she hoped for."""
-        return self.mind.shown(chat_id, tone), self.said.hoped(chat_id, self.zone)
+        """Of this chat alone: what she had in mind and hoped for, and a slip."""
+        return (
+            self.mind.shown(chat_id, tone),
+            self.said.hoped(chat_id, self.zone),
+            slips.shown(self.db, chat_id, self.zone),
+        )
 
     def draws(self, messages: Sequence[Signal], tone: Tone, *forms: str) -> str:
         """How the deed at hand draws her here, by what came of it before."""
@@ -104,14 +109,18 @@ class Inside:
         answer, came = self.outcomes.take(message, answer)
         answer, felt = self.feelings.take(message, answer)
         answer, back = self.reminded.take(message, answer)
-        return answer, f"felt: {felt} / came out: {came} / reminds: {back}"
+        answer, slip = slips.take(self.db, message, answer)
+        said = f"felt: {felt} / came out: {came} / reminds: {back} / slipped: {slip}"
+        return answer, said
 
     def of_day(self, since: float) -> tuple[str, ...]:
-        """What she woke up with, and what came to her since she last slept."""
+        """What she woke up with, what came to her and what she did since she slept."""
         return (
             self.on_mind(),
             self.feelings.of_day(since),
             self.outcomes.of_day(since),
+            slips.of_day(self.db, since, self.zone),
+            self.stream.done(since),
         )
 
     def alone(self, now: float) -> str:

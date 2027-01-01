@@ -99,11 +99,13 @@ class OwnTurn:
         assistant_response: Any = "",
         **_: Any,
     ) -> None:
-        """``post_llm_call``: what she goes on with. A failed turn changes nothing."""
+        """``post_llm_call``: what she goes on with and what came of it. A failed turn
+        changes nothing she holds: to her it came to nothing."""
         own = platform == "cron" and str(user_message or "").rstrip().endswith(_END)
         answer = str(assistant_response or "").strip()
         if own and not failed(answer):
             self._inside.mind.keep(0, read(answer))
+            self._inside.stream.ended(answer)
 
     def _listing(self, now: float, tone: Tone) -> str:
         lines = []

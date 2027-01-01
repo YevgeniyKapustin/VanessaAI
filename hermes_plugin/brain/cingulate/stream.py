@@ -12,6 +12,10 @@ from ..hippocampus.traces import block
 _KEPT = timedelta(days=30).total_seconds()
 # What of it is still with her in a talk.
 _RECENT = timedelta(hours=6).total_seconds()
+# Of what came of a turn of hers: what is kept, and what the night is told.
+_CAME, _SHORT = 300, 150
+# So many of her own doings the night is told of.
+_DONE = 10
 
 
 class Stream:
@@ -23,9 +27,48 @@ class Stream:
         """``pull``: empty when the thought just passed."""
         now = time.time()
         self._db.write(
-            "INSERT INTO thoughts (at, what, pull) VALUES (?, ?, ?)", now, what, pull
+            "INSERT INTO thoughts (at, what, pull, felt) VALUES (?, ?, ?, ?)",
+            now,
+            what,
+            pull,
+            not pull,
         )
         self._db.write("DELETE FROM thoughts WHERE at < ?", now - _KEPT)
+
+    def ended(self, answer: str) -> None:
+        """Her turn after the last thought that pulled her is over."""
+        self._db.write(
+            "UPDATE thoughts SET came = ? "
+            "WHERE id = (SELECT MAX(id) FROM thoughts WHERE pull != '')",
+            " ".join(answer.split())[:_CAME],
+        )
+
+    def unfelt(self) -> tuple[int, str, str] | None:
+        """The number, the pull and what came of it; nothing came of a failed turn.
+        Ask only when no turn of hers is on."""
+        rows = self._db.rows(
+            "SELECT id, pull, came FROM thoughts WHERE felt = 0 ORDER BY id LIMIT 1"
+        )
+        return rows[0] if rows else None
+
+    def felt(self, number: int) -> None:
+        self._db.write("UPDATE thoughts SET felt = 1 WHERE id = ?", number)
+
+    def done(self, since: float) -> str:
+        """What she did by herself since then, for the night."""
+        rows = self._db.rows(
+            "SELECT at, pull, came FROM thoughts WHERE pull != '' AND at > ? "
+            "ORDER BY id DESC LIMIT ?",
+            since,
+            _DONE,
+        )
+        lines = "\n".join(self._deed(*row) for row in reversed(rows))
+        return block("you_did_by_yourself", "", lines)
+
+    def _deed(self, at: float, pull: str, came: str) -> str:
+        moment = f"{datetime.fromtimestamp(at, self._zone):%H:%M}"
+        text = f"{pull[:_SHORT]}. What came of it: {came[:_SHORT] or 'nothing'}"
+        return f"- {moment}: {escape(text, quote=False)}"
 
     def last(self) -> float:
         return self._db.rows("SELECT MAX(at) FROM thoughts")[0][0] or 0.0

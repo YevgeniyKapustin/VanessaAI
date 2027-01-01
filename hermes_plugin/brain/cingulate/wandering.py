@@ -26,6 +26,7 @@ from ..temporal.elsewhere import opening
 from ..temporal.lines import line
 from .chats import your_chats
 from .missed import missed
+from .own_words import own_words
 from .piece import Piece
 from .stirred import reacted, stirred
 from .stream import Stream
@@ -114,6 +115,7 @@ class Wandering:
             stirred(self._db, self._zone, now, tone),
             reacted(self._db, now, tone),
             self._pulled(unread(self._db, self._journal, self._zone, now), tone),
+            own_words(self._db, self._journal, self._zone, now, tone),
         )
 
     def _remembered(self, now: float) -> tuple[Piece | None, ...]:

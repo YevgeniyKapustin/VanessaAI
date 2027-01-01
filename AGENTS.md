@@ -141,6 +141,13 @@ your own on top of it without the owner's agreement.
   from their reactions, the first impression most. It stands on the card beside her
   portrait, makes them harder to miss and decides whom she misses
   (`cingulate/missed.py`). It carries no rights.
+- What she did by herself is felt at once: the end of her own turn keeps what came of it
+  (`cingulate/stream.py`), and the next beat brings it as a thought that only feels and
+  starts no turn. Any thought may leave `FELT` and `CAME OUT`, of nobody (chat 0). The
+  night is told what she did.
+- Her slips are the cingulate's (`cingulate/slips.py`): the first step may name one
+  (`SLIPPED`), and she sees it until she has spoken in that chat again. Her words of the
+  last day come to her wandering mind, more in a low mood (`cingulate/own_words.py`).
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
   is over in one to seventeen hours, a stronger one comes back with its person for days
   or months, and by her words as a moment. In sleep the strongest of the day play back

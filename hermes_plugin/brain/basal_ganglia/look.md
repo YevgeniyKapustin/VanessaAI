@@ -40,7 +40,9 @@ Nobody sees what you add on lines of their own after it:
 - `FELT: <what, in a few words>, <good or bad>, <how strongly, 1 to 5>`, when the
   message stirs something in you;
 - `CAME OUT: <better or worse than you expected, and how>, <good or bad>,
-  <how strongly, 1 to 5>`, when it comes back to something you said or did.
+  <how strongly, 1 to 5>`, when it comes back to something you said or did;
+- `SLIPPED: <what you got wrong in your own words above, as you see it now>,
+  <how strongly, 1 to 5>`, when you see that you did.
 Most messages stir nothing and come out as expected.
 When you answer (`SPEAK` or `SAY`), also:
 - `REMINDS: <what it brings back to you: names, things, topics, in other words

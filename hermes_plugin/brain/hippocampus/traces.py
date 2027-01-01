@@ -95,6 +95,9 @@ def strength_word(level: float) -> str:
 
 
 def place(chat_id: int) -> str:
+    # Of her own there is no chat.
+    if not chat_id:
+        return ""
     return " (in a group)" if is_group(chat_id) else " (in private)"
 
 

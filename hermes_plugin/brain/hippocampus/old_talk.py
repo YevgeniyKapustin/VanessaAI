@@ -91,16 +91,18 @@ def _new(row: tuple, held: Held) -> bool:
     return not held.holds(chat_id, message_id, moment)
 
 
-def surrounding(db: Database, chat_id: int, row_id: int) -> list[tuple]:
-    """The message and one before and after it, with their row ids."""
+def surrounding(db: Database, chat_id: int, row_id: int, by: int = 1) -> list[tuple]:
+    """The message and ``by`` before and after it, with their row ids."""
     side = (
         f"SELECT * FROM (SELECT id, {COLUMNS} FROM messages "  # noqa: S608 - constants only
         f"WHERE chat_id = ?1 AND {_TALK} AND id "
     )
     rows = db.rows(
-        f"{side}<= ?2 ORDER BY id DESC LIMIT 2) "
-        f"UNION ALL {side}> ?2 ORDER BY id LIMIT 1)",
+        f"{side}<= ?2 ORDER BY id DESC LIMIT ?3) "
+        f"UNION ALL {side}> ?2 ORDER BY id LIMIT ?4)",
         chat_id,
         row_id,
+        by + 1,
+        by,
     )
     return [(row[0], to_context(row[1:])) for row in sorted(rows, key=lambda r: r[0])]

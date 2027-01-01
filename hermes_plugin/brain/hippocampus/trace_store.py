@@ -15,7 +15,7 @@ from ...db import Database
 from ...spinal_cord.signal import Signal
 from .fading import ALIVE, age_of, held, level
 
-FELT, CAME_OUT = "felt", "came_out"
+FELT, CAME_OUT, SLIPPED = "felt", "came_out", "slipped"
 # A past one comes back with its person while so much of it is held.
 _BACK = 1.5
 # And below this it is gone for good, but not before her mood is done with it.
@@ -101,6 +101,8 @@ def before_eyes(
 def _come_back(
     db: Database, kind: str, only: int | None, persons: Collection[int], now: float
 ) -> list[Trace]:
+    # Of nobody: her own never comes back with a person.
+    persons = tuple(filter(None, persons))
     if not persons:
         return []
     marks = ", ".join("?" for _ in persons)

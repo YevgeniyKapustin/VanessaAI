@@ -15,3 +15,6 @@ Answer with THREE lines, nobody sees them:
 
 `nothing` on a line when there is nothing: most messages stir nothing and come out as
 expected.
+
+And `SLIPPED: <what you got wrong in your own words above, as you see it now>, <how
+strongly, 1 to 5>`, only when you see that you did.

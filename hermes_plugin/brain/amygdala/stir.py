@@ -24,7 +24,7 @@ _PROMPT = Path(__file__).with_name("stir.md")
 _ASK = (
     "\n\nYour three lines about <current_message>: FELT: <what>, <good or bad>, "
     "<how strongly, 1 to 5>, then CAME OUT: <how>, <good or bad>, <how strongly, "
-    "1 to 5>, then REMINDS: <what>."
+    "1 to 5>, then REMINDS: <what>. SLIPPED: <what>, <how strongly> only if you did."
 )
 
 

@@ -12,8 +12,9 @@ Answer with THREE lines, nobody sees them:
 - `REMINDS: <what goes with it in your mind: names, places, things, topics, in other
   words too>`.
 
-The number is how strongly. By the words of REMINDS your old memories come back, so
-name what the message is about also when you remember nothing of it yet.
+The number is how strongly. Your old memories are found only by the same words as in
+REMINDS, so name those that could have been said there then, in the language of the
+talk, also when you remember nothing of it yet.
 
 `nothing` on a line when there is nothing: most messages stir nothing and come out as
 expected.

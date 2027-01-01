@@ -25,7 +25,9 @@ _WORDS = {
     "SAY": POINT,
     "ГОВОРЮ": POINT,
 }
-_ANY = "|".join(_WORDS)
+# The model joins two words as it likes: «MEAN_TO», «MEAN-TO».
+_JOINT = re.compile(r"[ _-]+")
+_ANY = "|".join(_WORDS).replace(" ", _JOINT.pattern)
 _SEVERAL = 2
 _GLUES = len(set(_WORDS.values())) - 1
 # There may be several such lines in one thought.
@@ -62,7 +64,7 @@ def opened(text: str) -> tuple[str, list[re.Match[str]]]:
 
 
 def kind(mark: re.Match[str]) -> str:
-    return _WORDS[mark["word"].upper()]
+    return _WORDS[_JOINT.sub(" ", mark["word"].upper())]
 
 
 def number(mark: re.Match[str]) -> int:

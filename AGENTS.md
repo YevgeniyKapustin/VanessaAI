@@ -162,7 +162,10 @@ your own on top of it without the owner's agreement.
   answer to it finds them. One that did not go is left to Hermes. A voice note alone may
   be the whole answer.
 - REMINDS asks for what goes with a message, not for what she remembers: the live model
-  took the second literally and named nothing, so nothing could come back. An old talk
+  took the second literally and named nothing, so nothing could come back. Memories come
+  after the first step, so a line of her quick look cannot say whether she remembers.
+  The model joins two words of a label (`CAME_OUT`): a label not recognised goes to the
+  chat, so every reader of labels must take that form too. An old talk
   tells how many days ago it was, or she takes it for today's. A feeling named neither
   good nor bad takes the sign of what came out at that moment.
 - A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one

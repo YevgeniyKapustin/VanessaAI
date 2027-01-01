@@ -34,7 +34,7 @@ only the decision:
 - `SPEAK`: you answer. The chat sees nothing until the answer is ready, and when
   you have something to do or look up first, that takes minutes;
 - `SAY <line>`: the same, and before the answer this line goes to the chat at
-  once.
+  once. Your old memories come only after it: whether you remember is not known yet.
 
 Nobody sees what you add on lines of their own after it:
 - `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when the message stirs
@@ -47,5 +47,6 @@ The number is how strongly.
 Most messages stir nothing and come out as expected.
 When you answer (`SPEAK` or `SAY`), also:
 - `REMINDS: <what goes with it in your mind: names, places, things, topics, in other
-  words too>`, or `nothing`. By these words your old memories come back, so name what
-  the message is about also when you remember nothing of it yet.
+  words too>`, or `nothing`. Your old memories are found only by the same words, so
+  name those that could have been said there then, in the language of the talk, also
+  when you remember nothing of it yet.

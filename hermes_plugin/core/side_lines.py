@@ -9,7 +9,9 @@ from functools import cache
 _NOTHING = re.compile(r"(?:(?:nothing|none)\b.*|ничего|нет)?", re.IGNORECASE)
 _EDGES = " \t\r\n.*_`<>•—-"
 # Several may stand on one line: each ends where the next begins.
+# The model joins the two words of one as it likes: «CAME_OUT», «CAME-OUT».
 _WORDS = ("FELT", "CAME OUT", "REMINDS", "THOUGHT", "PULLS", "SLIPPED")
+_ANY = "|".join(_WORDS).replace(" ", "[ _-]*")
 _LENGTH = 120
 # What may close a line after its last part.
 _TAIL = r"[\s)\]*.,;]*$"
@@ -88,9 +90,10 @@ def _line(word: str) -> re.Pattern[str]:
     """On a line of its own in any case, in the middle of a line only in capitals:
     a line of hers that goes to the chat must not carry it along. A list under it
     is a part of it."""
-    after = rf"[ \t*`]*\b(?:{'|'.join(_WORDS)})[ \t*]*:"
+    after = rf"[ \t*`]*\b(?:{_ANY})[ \t*`]*:"
+    word = word.replace(" ", "[ _-]*")
     return re.compile(
-        rf"(?:^[ \t*`>\d.)-]*(?i:{word})|[ \t*`]*\b{word})[ \t*]*:"
+        rf"(?:^[ \t*`>\d.)-]*(?i:{word})|[ \t*`]*\b{word})[ \t*`]*:"
         rf"(.*?(?:\n[ \t]*[-•][ \t].*?)*)(?={after}|$)",
         re.MULTILINE,
     )

@@ -13,8 +13,8 @@ from .cortex.llm import Writer
 from .db import Database
 from .diary import Diary
 from .journal import Journal
+from .occipital.photos import Album
 from .outbox import Outbox
-from .photos import Album
 from .prefrontal.schedule import Posts
 from .temporal.people import Archive
 from .temporal.talk import Talk

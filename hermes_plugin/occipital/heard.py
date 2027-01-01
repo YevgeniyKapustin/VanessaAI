@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from .humor.seen import see_animated
-from .inbound import BotIdentity, Inbound, from_event
-from .journal import Journal
+from ..inbound import BotIdentity, Inbound, from_event
+from ..journal import Journal
+from .seen import see_animated
 
 
 async def heard(event: Any, journal: Journal) -> Inbound | None:

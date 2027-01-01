@@ -12,9 +12,9 @@ from .config.owners import is_owner
 from .delivery import Delivery
 from .files import for_guest
 from .gestures import Gestures
-from .heard import heard
 from .humor.stickers import Stickers
 from .inbound import Inbound
+from .occipital.heard import heard
 from .platforms import TELEGRAM
 from .prefrontal.policy import called_names, check_tool, full_access
 from .prefrontal.work import Work, noted

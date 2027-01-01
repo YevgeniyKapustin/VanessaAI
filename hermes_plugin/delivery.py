@@ -19,7 +19,7 @@ from .files import for_guest, without_paths
 from .gestures import Gestures
 from .inbound import Inbound
 from .journal import Journal
-from .photos import Album
+from .occipital.photos import Album
 from .prefrontal.policy import full_access
 from .reply import SILENT, parse
 from .text_format import polish

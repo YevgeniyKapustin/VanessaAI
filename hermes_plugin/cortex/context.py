@@ -12,7 +12,7 @@ from ..core.messages import ContextMessage
 from ..diary import Diary
 from ..inbound import Inbound, addressed, answers_other
 from ..journal import Journal
-from ..photos import Album
+from ..occipital.photos import Album
 from ..prefrontal.doing import besides
 from ..prefrontal.policy import full_access
 from ..prefrontal.proxy import is_proxy_question

@@ -13,17 +13,17 @@ from collections.abc import Coroutine
 from functools import partial
 from typing import Any
 
+from ..hippocampus.answers import Answers
+from ..hippocampus.journal import Journal
+from ..inbound import Inbound
+from ..motor_cortex.gestures import Gestures
+from ..occipital.photos import Album
+from ..prefrontal.policy import full_access
+from ..thalamus.turns import Turn
 from . import chips
 from .files import for_guest, without_paths
-from .hippocampus.answers import Answers
-from .hippocampus.journal import Journal
-from .inbound import Inbound
-from .motor_cortex.gestures import Gestures
-from .occipital.photos import Album
-from .prefrontal.policy import full_access
 from .reply import SILENT, parse
 from .text_format import polish
-from .thalamus.turns import Turn
 
 logger = logging.getLogger(__name__)
 

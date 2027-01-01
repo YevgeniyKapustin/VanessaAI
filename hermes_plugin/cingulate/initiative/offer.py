@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
 from html import escape
 
+from ...broca.reply import parse
 from ...core.messages import ContextMessage
-from ...reply import parse
 
 Ask = Callable[..., Awaitable[str]]
 _LINE_LIMIT = 600

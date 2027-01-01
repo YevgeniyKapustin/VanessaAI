@@ -12,6 +12,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from ..broca.visible import visible
 from ..cingulate.free_time.chats import FREE_TIME, occupied, your_chats
 from ..cingulate.free_time.next_time import NextTime
 from ..cingulate.free_time.unsaid import Unsaid
@@ -22,7 +23,6 @@ from ..outbox import Outbox
 from ..prefrontal.doing import still_running
 from ..prefrontal.plans import Plans
 from ..temporal.elsewhere import elsewhere
-from ..visible import visible
 
 logger = logging.getLogger(__name__)
 

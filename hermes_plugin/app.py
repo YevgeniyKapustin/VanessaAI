@@ -8,9 +8,10 @@ from typing import Any
 
 from .basal_ganglia.typing_hold import held
 from .bootstrap import open_groups
+from .broca.delivery import Delivery
+from .broca.files import for_guest
+from .broca.reply import SILENT, parse
 from .config.owners import is_owner
-from .delivery import Delivery
-from .files import for_guest
 from .inbound import Inbound
 from .motor_cortex.gestures import Gestures
 from .motor_cortex.stickers import Stickers
@@ -18,7 +19,6 @@ from .occipital.heard import heard
 from .platforms import TELEGRAM
 from .prefrontal.policy import called_names, check_tool, full_access
 from .prefrontal.work import Work, noted
-from .reply import SILENT, parse
 from .review import in_review
 from .scope import adapter_for
 from .shared import Shared

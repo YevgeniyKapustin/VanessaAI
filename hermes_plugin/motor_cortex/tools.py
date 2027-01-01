@@ -8,8 +8,9 @@ from collections.abc import Callable
 from typing import Any
 
 from ..attach import lost
+from ..broca.files import for_guest
+from ..broca.text_format import polish
 from ..config.settings import settings
-from ..files import for_guest
 from ..hippocampus.journal import Journal
 from ..outbox import Outbox
 from ..platforms import TELEGRAM
@@ -17,7 +18,6 @@ from ..prefrontal.policy import full_access
 from ..prefrontal.proxy import is_proxy_question
 from ..prefrontal.schedule import Posts
 from ..prefrontal.schedule.posts import ScheduleError
-from ..text_format import polish
 from ..thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk
 from .tool_schemas import VPN_SCHEMA, everywhere, own_schemas

@@ -2,7 +2,7 @@
 
 import re
 
-from .core.code_fences import map_outside_fences as _map_outside_fences
+from ..core.code_fences import map_outside_fences as _map_outside_fences
 
 # A lone short word («ok», «hm») stays as she wrote it, in any language.
 _SHORT_WORD = re.compile(r"^(?:[^\W\d_]{1,3}|\.\.\.)$")

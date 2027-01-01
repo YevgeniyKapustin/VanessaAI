@@ -27,10 +27,10 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from ..broca.reply import SILENT
 from ..cortex.context import TurnContext
 from ..hippocampus.answers import Answers
 from ..platforms import TELEGRAM
-from ..reply import SILENT
 from ..scope import is_restarting
 from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote
 from .work import Job, Work

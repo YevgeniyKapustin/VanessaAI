@@ -12,11 +12,11 @@ import logging
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 
+from ..broca.visible import visible
 from ..cingulate.free_time.chats import occupied, your_chats
 from ..db import Database
 from ..hippocampus.journal import Journal
 from ..outbox import Outbox
-from ..visible import visible
 
 logger = logging.getLogger(__name__)
 

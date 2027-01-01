@@ -6,9 +6,9 @@ import asyncio
 import logging
 from typing import Any
 
+from ..broca.reply import Reply
 from ..hippocampus.journal import Journal
 from ..inbound import Inbound
-from ..reply import Reply
 from ..thalamus.turns import Turn
 from .stickers import Stickers
 

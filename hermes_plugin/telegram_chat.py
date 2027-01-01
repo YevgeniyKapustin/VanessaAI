@@ -8,11 +8,11 @@ from typing import Any
 
 from .app import Vanessa
 from .basal_ganglia.look import Look
-from .bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
+from .brainstem.alarm import Alarm
+from .brainstem.bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
 from .broca.chips import register as register_chips
 from .cerebellum.audit import seed_audit
 from .config.settings import settings
-from .decision.alarm import Alarm
 from .hypothalamus.waiting import Waiting
 from .miniapp import register_door
 from .motor_cortex.stickers import Stickers

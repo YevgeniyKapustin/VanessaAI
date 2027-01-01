@@ -17,9 +17,9 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from ..brainstem.alarm import Alarm
 from ..broca.reply import REACTIONS
 from ..cortex.context import TurnContext
-from ..decision.alarm import Alarm
 from ..inbound import Inbound, answers_other
 from ..prefrontal import identity
 

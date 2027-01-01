@@ -9,10 +9,10 @@ def register(ctx: Any) -> None:
     from plugins.plugin_storage import plugin_data_dir
 
     from .api_chat import ApiChat, Ids
-    from .bootstrap import give_back_forms, read_rules, set_up_hermes
+    from .brainstem.bootstrap import give_back_forms, read_rules, set_up_hermes
+    from .brainstem.jobs import build_heart
     from .config.settings import configure
     from .hippocampus.memory_tools import MemoryTools
-    from .jobs import build_heart
     from .motor_cortex.stickers import Stickers
     from .motor_cortex.tool_schemas import manual
     from .platforms import has_telegram

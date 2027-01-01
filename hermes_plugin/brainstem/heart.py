@@ -10,13 +10,13 @@ from contextvars import Context
 from pathlib import Path
 from typing import Any
 
-from .arrival import hold_early
+from ..arrival import hold_early
+from ..hippocampus.journal import Journal
+from ..inbound import bot_label
+from ..miniapp import show_button
+from ..outbox import Outbox
+from ..platforms import API, TELEGRAM
 from .bootstrap import open_groups
-from .hippocampus.journal import Journal
-from .inbound import bot_label
-from .miniapp import show_button
-from .outbox import Outbox
-from .platforms import API, TELEGRAM
 from .scope import gateway_loop
 
 logger = logging.getLogger(__name__)
@@ -140,5 +140,5 @@ class Heart:
 
 def _version() -> str:
     """The commit self_deploy.sh stamped on this install; she checks it loaded."""
-    stamp = Path(__file__).with_name("VERSION")
+    stamp = Path(__file__).parents[1] / "VERSION"
     return stamp.read_text(encoding="utf-8").strip() if stamp.exists() else "dev"

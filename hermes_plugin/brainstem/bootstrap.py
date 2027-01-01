@@ -12,7 +12,7 @@ from typing import Any
 from hermes_cli.config import read_raw_config, save_config
 from hermes_constants import get_hermes_home
 
-from .db import Database
+from ..db import Database
 from .scope import settle_gates
 
 logger = logging.getLogger(__name__)

@@ -7,7 +7,8 @@ import logging
 from typing import Any
 
 from .basal_ganglia.typing_hold import held
-from .bootstrap import open_groups
+from .brainstem.bootstrap import open_groups
+from .brainstem.scope import adapter_for
 from .broca.delivery import Delivery
 from .broca.files import for_guest
 from .broca.reply import SILENT, parse
@@ -20,7 +21,6 @@ from .occipital.heard import heard
 from .platforms import TELEGRAM
 from .prefrontal.policy import called_names, check_tool, full_access
 from .prefrontal.work import Work, noted
-from .scope import adapter_for
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turn, Turns, going_on, is_background_result

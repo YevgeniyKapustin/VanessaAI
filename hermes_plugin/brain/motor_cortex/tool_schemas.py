@@ -30,7 +30,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "kind moment (what stayed with you from a time with somebody and how "
         "it felt), fact or quote is about `user_id` (the sender if none), "
         "glossary, event and recommendation are about the chat. `delete` by id. "
-        "You remember notes from all your chats; each shows where it came "
+        "A note does not come back to you at its time: what you take upon yourself is "
+        "MEAN TO with its WHEN. You remember notes from all your chats; each shows where it came "
         "from when that is another chat, so you know what was said in private.",
         ["action"],
         action=_text("What to do.", enum=["search", "add", "delete"]),

@@ -21,6 +21,8 @@ PERSONAL = frozenset({"moment", "fact", "quote"})
 _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400
+# By name: an old database has columns of its own between these.
+_PERSON = "user_id, name, aliases, portrait, warmth, warmed"
 _NOTE = "id, user_id, kind, title, body, chat_id, strength, recalled"
 
 
@@ -75,11 +77,15 @@ class Archive:
             )
 
     def person(self, user_id: int) -> Person | None:
-        rows = self._db.rows("SELECT * FROM people WHERE user_id = ?", user_id)
+        rows = self._db.rows(
+            f"SELECT {_PERSON} FROM people WHERE user_id = ?",  # noqa: S608 - constants only
+            user_id,
+        )
         return _person(rows[0]) if rows else None
 
     def people(self) -> list[Person]:
-        return [_person(row) for row in self._db.rows("SELECT * FROM people")]
+        rows = self._db.rows(f"SELECT {_PERSON} FROM people")  # noqa: S608 - constants only
+        return [_person(row) for row in rows]
 
     def update(self, user_id: int, *, portrait: str = "") -> None:
         if portrait.strip():

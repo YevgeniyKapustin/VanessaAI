@@ -6,15 +6,14 @@ often. No model is asked for it.
 
 from __future__ import annotations
 
-import math
 import random
 import time
-from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from html import escape
 
 from ...config.settings import settings
 from ...db import Database
+from ..hippocampus.forgetting import UNUSED
 from ..hippocampus.intentions import Held
 from ..hippocampus.journal import Journal
 from ..hippocampus.old_talk import surrounding
@@ -23,24 +22,18 @@ from ..prefrontal.mind_shown import item
 from ..temporal.elsewhere import opening
 from ..temporal.lines import line
 from .chats import your_chats
+from .piece import Piece
+from .stirred import reacted, stirred
 from .stream import Stream
 
 # How strongly each kind of thing pulls a person's wandering thoughts.
-_DOING, _MEANT, _STIRRED, _PERSON, _OLD, _NOTE = 8.0, 3.0, 2.0, 1.0, 1.0, 1.0
+_DOING, _MEANT, _PERSON, _OLD, _NOTE = 8.0, 3.0, 1.0, 1.0, 1.0
 # How many things are before a person's mind in one thought.
 _PIECES = 3
 _DAY = timedelta(days=1).total_seconds()
-# A feeling of the last days still stirs, and an absence is long after two weeks.
-_STIRS, _LONG = 3 * _DAY, 14 * _DAY
+# An absence is long after two weeks.
+_LONG = 14 * _DAY
 _LENGTH = 250
-
-
-@dataclass(frozen=True, slots=True)
-class Piece:
-    weight: float
-    text: str
-    # Of an intention whose moment has come.
-    number: int = 0
 
 
 class Wandering:
@@ -100,24 +93,14 @@ class Wandering:
 
     def _of_others(self, now: float) -> tuple[Piece | None, ...]:
         """Of her chats: none of it where each chat is to stay by itself."""
-        return (self._stirred(now),) if settings.other_chats else ()
+        if not settings.other_chats:
+            return ()
+        return stirred(self._db, self._zone, now), reacted(self._db, now)
 
     def _remembered(self, now: float) -> tuple[Piece | None, ...]:
         if not (settings.memory and settings.other_chats):
             return ()
         return self._person(now), self._old_talk(now), self._note()
-
-    def _stirred(self, now: float) -> Piece | None:
-        rows = self._db.rows(
-            "SELECT name, what, at FROM traces WHERE at > ?", now - _STIRS
-        )
-        if not rows:
-            return None
-        fresh = [math.exp((at - now) / _DAY) for _, _, at in rows]
-        number = random.choices(range(len(rows)), fresh)[0]  # noqa: S311
-        name, what, _ = rows[number]
-        text = escape(f"it still stirs in you, {name}: {what}", quote=False)
-        return Piece(_STIRRED * fresh[number], text)
 
     def _person(self, now: float) -> Piece | None:
         rows = self._db.rows(
@@ -150,7 +133,9 @@ class Wandering:
     def _note(self) -> Piece | None:
         rows = self._db.rows(
             "SELECT title, body FROM notes WHERE user_id IS NULL "
-            "ORDER BY RANDOM() LIMIT 1"
+            "AND ? - recalled <= ? * strength ORDER BY RANDOM() LIMIT 1",
+            time.time(),
+            UNUSED,
         )
         if not rows:
             return None

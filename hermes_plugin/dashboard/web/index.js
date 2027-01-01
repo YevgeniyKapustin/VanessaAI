@@ -91,7 +91,6 @@
   const SOURCE = { telegram: "chat", cron: "on her own", api_server: "API", subagent: "helper", oneshot: "one-off", tui: "terminal" };
   const sourceName = function (s) { return SOURCE[s] || s; };
   const KIND = { moment: "moment", event: "event", fact: "fact", glossary: "word", quote: "quote", recommendation: "advice" };
-  const INITIATIVE = { own: "on her own" };
   const cleanTitle = function (t) { return String(t || "").replace(/\s·\s.*$/, ""); };
   const failText = function (e) { return String((e && e.message) || e); };
 
@@ -390,8 +389,8 @@
     }
     if (e.kind === "initiative") {
       const x = e.x;
-      return { mark: "flag", title: "Wrote first · " + x.chat, tag: x.landed == null ? INITIATIVE[x.kind] || x.kind : x.landed ? "answered" : "no answer",
-        tone: x.landed ? "success" : "outline", body: x.text ? h(Said, null, x.text) : null };
+      return { mark: "flag", title: "Wrote first · " + x.chat, tag: x.answered ? "answered" : "no answer yet",
+        tone: x.answered ? "success" : "outline", body: x.text ? h(Said, null, x.text) : null };
     }
     if (e.kind === "commit") {
       return { mark: "code", title: e.own ? "Changed herself" : "Code", tag: e.own ? "her" : e.c.author.split(" ")[0], tone: e.own ? "success" : "outline",

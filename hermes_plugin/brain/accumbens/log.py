@@ -12,9 +12,7 @@ from html import escape
 
 from ...db import Database
 
-# How long people have to notice her message before it counts as unnoticed.
-_NOTICE = timedelta(hours=2).total_seconds()
-# An answer may still come the same day.
+# What she expected is before her eyes for a day.
 _HOPES = timedelta(days=1).total_seconds()
 _LENGTH = 200
 
@@ -23,11 +21,11 @@ _LENGTH = 200
 class Said:
     sent_at: float
     text: str
-    # True: somebody answered or reacted; False: nobody; None: too early to say.
-    landed: bool | None
     expected: str = ""
-    # The first answer, with its author.
+    # The first answer, with its author; empty while there is none.
     came: str = ""
+    # Seconds it took to come.
+    took: float | None = None
 
 
 class InitiativeLog:
@@ -73,9 +71,9 @@ class InitiativeLog:
 
     def recent(self, chat_id: int, limit: int) -> list[Said]:
         """Her last messages of her own, oldest first."""
-        self._settle(chat_id)
+        self._settle(chat_id, limit)
         rows = self._db.rows(
-            "SELECT i.sent_at, COALESCE(m.text, ''), i.landed, i.expected, i.came "
+            "SELECT i.sent_at, COALESCE(m.text, ''), i.expected, i.came, i.took "
             "FROM initiatives AS i "
             "LEFT JOIN messages AS m ON m.chat_id = i.chat_id "
             "AND m.message_id = i.message_id AND m.role = 'assistant' "
@@ -83,54 +81,55 @@ class InitiativeLog:
             chat_id,
             limit,
         )
-        return [
-            Said(at, text, None if landed is None else bool(landed), expected, came)
-            for at, text, landed, expected, came in reversed(rows)
-        ]
+        return [Said(*row) for row in reversed(rows)]
 
-    def _settle(self, chat_id: int) -> None:
-        """Decide the fate of messages whose time to be noticed is over."""
+    def _settle(self, chat_id: int, limit: int) -> None:
+        """Keeps the answers that have come, whenever they did."""
         pending = self._db.rows(
-            "SELECT id, message_id, user_id, sent_at FROM initiatives "
-            "WHERE chat_id = ? AND landed IS NULL AND sent_at < ?",
+            "SELECT id, message_id, user_id, sent_at FROM (SELECT * FROM initiatives "
+            "WHERE chat_id = ? ORDER BY id DESC LIMIT ?) WHERE came = ''",
             chat_id,
-            time.time() - _NOTICE,
+            limit,
         )
         for row_id, message_id, user_id, sent_at in pending:
             came = self._came(chat_id, message_id, user_id, sent_at)
+            if came is None:
+                continue
             self._db.write(
-                "UPDATE initiatives SET landed = ?, came = ? WHERE id = ?",
-                int(came is not None),
-                came or "",
+                "UPDATE initiatives SET came = ?, took = ? WHERE id = ?",
+                came[0],
+                came[1] - sent_at,
                 row_id,
             )
 
     def _came(
         self, chat_id: int, message_id: int, user_id: int | None, sent_at: float
-    ) -> str | None:
+    ) -> tuple[str, float] | None:
         """The first reply or reaction to it, or word from the one she wrote to.
 
-        In a private chat that is its person: the chat id is their id. Her
-        paragraphs go out as messages of their own, and ``message_id`` is the first.
+        With the moment it came. In a private chat that is its person: the chat id
+        is their id. Her paragraphs go out as messages of their own, and
+        ``message_id`` is the first.
         """
         rows = self._db.rows(
-            "SELECT sender_name, text FROM messages "
-            "WHERE chat_id = ? AND created_at BETWEEN ? AND ? "
+            "SELECT sender_name, text, created_at FROM messages "
+            "WHERE chat_id = ? AND created_at >= ? "
             "AND role IN ('user', 'reaction') "
-            "AND (sender_id IN (?, ?) OR reply_to_message_id IN ("
+            "AND (sender_id IN (?, ?) OR reply_to_message_id = ? "
+            "OR reply_to_message_id IN ("
             "SELECT message_id FROM messages WHERE chat_id = ? "
             "AND role = 'assistant' AND message_id >= ? AND created_at <= ?)) "
             "ORDER BY id LIMIT 1",
             chat_id,
             sent_at,
-            sent_at + _NOTICE,
             user_id,
             chat_id,
+            message_id,
             chat_id,
             message_id,
             sent_at,
         )
         if not rows:
             return None
-        name, text = rows[0]
-        return f"{name or '?'}: {' '.join(text.split())}"[:_LENGTH]
+        name, text, at = rows[0]
+        return f"{name or '?'}: {' '.join(text.split())}"[:_LENGTH], at

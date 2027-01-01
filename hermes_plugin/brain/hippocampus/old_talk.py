@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from ...core.messages import ContextMessage
 from ...db import Database
 from .cues import Cues, best
-from .journal import COLUMNS, to_context
+from .rows import COLUMNS, to_context
 
 _PLACES = 3
 # Newest matches of one word that are read through.

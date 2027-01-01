@@ -13,20 +13,22 @@ SELECT at, what, pull FROM thoughts
 WHERE date(at, 'unixepoch', 'localtime') = date('now', 'localtime') ORDER BY id DESC
 """
 _PROMPT = 240
-# As in the initiative log: two hours to answer or react before it is unnoticed.
-_NOTICE = 2 * 3600
+# As in the initiative log: any reply or reaction to it, or word from the one she
+# wrote to, whenever it comes.
 _INITIATIVES = """
 SELECT i.kind, i.sent_at, COALESCE(m.text, '') AS text,
        COALESCE(NULLIF(g.title, ''), 'private chat') AS chat,
-       CASE WHEN EXISTS (
+       i.came != '' OR EXISTS (
            SELECT 1 FROM messages r WHERE r.chat_id = i.chat_id
            AND r.role IN ('user', 'reaction')
-           AND r.created_at BETWEEN i.sent_at AND i.sent_at + ?
-           AND (r.sender_id IN (i.user_id, i.chat_id) OR r.reply_to_message_id IN (
+           AND r.created_at >= i.sent_at
+           AND (r.sender_id IN (i.user_id, i.chat_id)
+               OR r.reply_to_message_id = i.message_id
+               OR r.reply_to_message_id IN (
                SELECT own.message_id FROM messages own WHERE own.chat_id = i.chat_id
                AND own.role = 'assistant' AND own.message_id >= i.message_id
                AND own.created_at <= i.sent_at))
-       ) THEN 1 WHEN i.sent_at < strftime('%s', 'now') - ? THEN 0 END AS landed
+       ) AS answered
 FROM initiatives i
 LEFT JOIN messages m ON m.chat_id = i.chat_id AND m.message_id = i.message_id
      AND m.role = 'assistant'
@@ -42,7 +44,7 @@ def ahead() -> dict[str, Any]:
             "SELECT text, wish, cron, task, next_run FROM posts "
             "WHERE done_at IS NULL ORDER BY next_run"
         ),
-        "initiatives": data_rows(_INITIATIVES, _NOTICE, _NOTICE),
+        "initiatives": data_rows(_INITIATIVES),
         "unsaid": data_rows(
             "SELECT text, created_at FROM unsaid ORDER BY id DESC LIMIT 30"
         ),

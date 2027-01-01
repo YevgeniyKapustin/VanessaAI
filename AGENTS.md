@@ -120,9 +120,23 @@ your own on top of it without the owner's agreement.
 - A region does for her what it does in a person, and the map says it once for both
   (owner's decision, 2027-01-01): a difference is closed in the code, not described.
 - Feelings come by themselves: the first step ends with a `FELT` line and a `CAME OUT`
-  line (better or worse than she expected), `amygdala/feelings.py` and
-  `accumbens/outcomes.py` keep them for some hours. `Inside.stir` must run before
-  anything else reads such an answer, or these lines and `REMINDS` go to the chat.
+  line (better or worse than she expected), each with its strength from 1 to 5, and
+  `amygdala/feelings.py` and `accumbens/outcomes.py` keep them with the words they came
+  from. `Inside.stir` must run before anything else reads such an answer, or these lines
+  and `REMINDS` go to the chat.
+- A stronger trace lasts longer (`hippocampus/fading.py`, `trace_store.py`): a live one
+  is over in one to seventeen hours, a stronger one comes back with its person for days
+  or months, and by her words as a moment. In sleep the strongest of the day play back
+  (`hippocampus/replay.py`). What is before her eyes is picked in one place, so nothing
+  is told twice; `temporal/elsewhere.py` is the same for her other chats, which she keeps
+  by what they mean to her.
+- Notes fade unused and grow strong by use (`hippocampus/forgetting.py`), in a turn
+  only. A forgotten one stops coming by itself, looking on purpose still finds it.
+- A reaction to a message of hers is an outcome, read from the journal
+  (`hippocampus/reactions.py`): no model call, no second copy. Her answers in a talk have
+  no id in the journal, Hermes's index of sent messages tells they are hers.
+- No verdict on her message of her own: it is answered, whenever that happens, or not
+  yet.
 - A message brings back what it is connected with, and no RAG does it (owner's decision,
   2027-01-01): in the same first step she names under `REMINDS` what it reminds her of,
   and `hippocampus/recall.py` finds people, notes and old talk by these words and the

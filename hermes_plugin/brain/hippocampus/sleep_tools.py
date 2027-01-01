@@ -80,7 +80,7 @@ class SleepTools:
 
     def _person(self, args: dict[str, Any]) -> Any:
         person = self._known(args)
-        notes = self._archive.facts(person.user_id, 40)
+        notes = self._archive.facts(person.user_id)
         return {
             "name": person.name,
             "also_called": list(person.aliases),

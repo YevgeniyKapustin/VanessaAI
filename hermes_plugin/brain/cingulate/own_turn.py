@@ -59,10 +59,10 @@ class OwnTurn:
 
         moment = datetime.now(UTC) + _SOON
         local = f"{datetime.now(self._zone):%A %Y-%m-%d %H:%M}"
-        recalled = self._recall.blocks([_NOBODY], [], thought)
+        recalled = self._recall.blocks([_NOBODY], [], thought, turn=True)
         inside = (self._inside.alone(now), at_it, *recalled)
         chats = (self._listing(now), still_running())
-        chats += (elsewhere(self._journal, 0, self._zone),)
+        chats += (elsewhere(self._db, self._journal, 0, 0, self._zone),)
         prompt = _TEXT.replace("{now}", local).replace("{pull}", pull)
         prompt = prompt.replace("{thought}", thought)
         prompt = prompt.replace("{inside}", "\n".join(filter(None, inside)))

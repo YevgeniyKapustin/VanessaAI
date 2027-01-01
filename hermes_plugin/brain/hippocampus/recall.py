@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import tzinfo
+from functools import partial
 
 from ...config.settings import settings
 from ...core.messages import ContextMessage
@@ -21,6 +22,7 @@ from ..temporal.people import Archive
 from .cues import cues
 from .days import Days
 from .journal import Journal
+from .moments import moments
 from .old_talk import Held, Place, places
 from .people_recall import known
 
@@ -40,25 +42,39 @@ class Recall:
     days: Days
 
     def blocks(
-        self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
+        self,
+        messages: Sequence[Signal],
+        log: list[ContextMessage],
+        hers: str,
+        *,
+        turn: bool = False,
     ) -> tuple[str, ...]:
-        """``hers``: her words for what the messages remind her of."""
+        """``hers``: her words for what the messages remind her of.
+
+        ``turn``: her full turn, where what comes to mind grows stronger.
+        """
         if not settings.memory:
             return ()
         return (
-            _safely(self._known, messages, log, hers),
+            _safely(partial(self._known, turn=turn), messages, log, hers),
             _safely(self._older, messages, log, hers),
         )
 
     def _known(
-        self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
+        self,
+        messages: Sequence[Signal],
+        log: list[ContextMessage],
+        hers: str,
+        *,
+        turn: bool,
     ) -> str:
-        return known(self.archive, self.journal.groups(), messages, log, hers)
+        groups = self.journal.groups()
+        return known(self.archive, groups, messages, log, hers, turn=turn)
 
     def _older(
         self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
     ) -> str:
-        """Old days and old talk come by her words alone."""
+        """Old days, moments and old talk come by her words alone."""
         wanted = cues("", hers)
         if not wanted:
             return ""
@@ -66,13 +82,16 @@ class Recall:
         held = self._held(messages, log)
         only = None if settings.other_chats else held.here
         found = places(self.db, wanted, held, only)
-        return _block([days, *(self._place(place, held.here) for place in found)])
+        felt = _safely(moments, self.db, wanted, messages, self.zone)
+        places_ = (self._place(place, held.here) for place in found)
+        return _block([days, *felt, *places_])
 
     def _held(self, messages: Sequence[Signal], log: list[ContextMessage]) -> Held:
         here = messages[-1].chat_id
         talks = [(here, log)]
         if settings.other_chats:
-            talks += recent_talks(self.journal, here)
+            writer = messages[-1].sender_id
+            talks += recent_talks(self.db, self.journal, here, writer)
         shown = {(chat, item.created_at) for chat, talk in talks for item in talk}
         return Held(here, {item.message_id for item in messages}, shown)
 

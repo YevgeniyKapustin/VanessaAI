@@ -10,11 +10,13 @@ from ..temporal.people import Archive, Note, Person
 from ..temporal.people.cards import card, note_line
 from ..temporal.people.named import named
 from .cues import cues, said
+from .forgetting import comes
 
 _PEOPLE = 8
 # The sender and the person they reply to, and anybody they speak of.
 _FIRST, _FULL_CARDS = 2, 4
 _NOTES = 5
+_FACTS = 8
 
 # The people of this talk, and whether each one's card has the facts.
 type _Cards = list[tuple[Person, list[Note] | None]]
@@ -26,6 +28,8 @@ def known(
     messages: Sequence[Signal],
     log: list[ContextMessage],
     hers: str,
+    *,
+    turn: bool,
 ) -> str:
     """Cards of the people in this talk and notes that the messages touch."""
     here = messages[-1].chat_id
@@ -35,6 +39,11 @@ def known(
     found = archive.ranked(cues(said(messages), hers))
     notes = [note for note in found if note.user_id is None][:_NOTES]
     facts = [note for note in found if note.user_id and note.id not in shown]
+    if turn:
+        # What the words touched grows, not what only stands on a card.
+        came = [note for note in found if note.id in shown]
+        came += notes + facts[:_NOTES]
+        archive.recalled(note.id for note in came)
     names = {person.user_id: person.name for person in archive.people()}
     lines += [note_line(note, "", here, groups) for note in notes]
     lines += [
@@ -71,6 +80,11 @@ def _cards(
         if index < _FIRST or person.user_id in of_them
     ][:_FULL_CARDS]
     return [
-        (person, archive.facts(person.user_id) if person.user_id in full else None)
+        (person, _held(archive, person.user_id) if person.user_id in full else None)
         for person in people
     ]
+
+
+def _held(archive: Archive, user_id: int) -> list[Note]:
+    """The facts of a card: the best held of those she has not forgotten."""
+    return [note for note in archive.facts(user_id, _FACTS) if comes(note.held)]

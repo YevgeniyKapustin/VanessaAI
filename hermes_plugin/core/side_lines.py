@@ -11,12 +11,25 @@ _EDGES = " \t\r\n.*_`<>•—-"
 # Several may stand on one line: each ends where the next begins.
 _WORDS = ("FELT", "CAME OUT", "REMINDS", "THOUGHT", "PULLS")
 _LENGTH = 120
+# A lone 1..5 at the very end, whatever stands before it: «, 4», «(4)», «4/5», «- 4».
+_STRENGTH = re.compile(
+    r"(?:^|(?<=[\s,;:(\[*—–-]))(?<!\d[,—–-])([1-5])(?:\s*/\s*5)?[\s)\]*.,;]*$"
+)
+_UNSAID = 2
 
 
 def value(text: str, length: int = _LENGTH) -> str:
     """What stands after a word, in one line; empty for "nothing"."""
     plain = " ".join(text.split()).strip(_EDGES)
     return "" if _NOTHING.fullmatch(plain) else plain[:length]
+
+
+def split_strength(said: str) -> tuple[str, int]:
+    """What was said without the number at its end, and how strongly: 1 to 5."""
+    found = _STRENGTH.search(said)
+    if found is None:
+        return said, _UNSAID
+    return value(said[: found.start()].rstrip(" ,;:([*—–-")), int(found[1])
 
 
 def take_line(answer: str, word: str, length: int = _LENGTH) -> tuple[str, str]:

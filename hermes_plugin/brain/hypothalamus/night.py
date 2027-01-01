@@ -19,6 +19,7 @@ from ..broca.visible import visible
 from ..cingulate.chats import SLEEP, occupied, your_chats
 from ..cortex.inside import Inside
 from ..hippocampus.journal import Journal
+from ..hippocampus.replay import replayed
 from .rhythm import State
 from .tiredness import UNTIL
 
@@ -89,7 +90,8 @@ class Sleep:
 
         moment = datetime.now(UTC) + _SOON
         slept = self._tiredness.slept_at() or asleep - _DAY
-        parts = (*self._inside.of_day(slept), self._listing(since))
+        again = replayed(self._db, self._journal, slept, self._zone)
+        parts = (*self._inside.of_day(slept), again, self._listing(since))
         prompt = self._text.replace("{date}", day).replace(
             "{day}", "\n".join(filter(None, parts))
         )

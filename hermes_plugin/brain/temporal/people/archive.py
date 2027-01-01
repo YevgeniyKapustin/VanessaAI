@@ -7,10 +7,12 @@ the chat it came from, so she knows what she was told in private.
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ....db import Database
-from ...hippocampus.cues import Cues, best, cues
+from ...hippocampus import forgetting
+from ...hippocampus.cues import Cues, cues, scores
 
 KINDS = ("moment", "fact", "quote", "glossary", "event", "recommendation")
 # Kinds that are about one person, not about the chat.
@@ -18,7 +20,7 @@ PERSONAL = frozenset({"moment", "fact", "quote"})
 _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400
-_NOTE = "id, user_id, kind, title, body, chat_id"
+_NOTE = "id, user_id, kind, title, body, chat_id, strength, recalled"
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +39,13 @@ class Note:
     title: str
     body: str
     chat_id: int | None = None
+    strength: float = 2
+    # When it last came to her mind.
+    recalled: float = 0
+
+    @property
+    def held(self) -> float:
+        return forgetting.now_held(self.recalled, self.strength)
 
 
 def _person(row: tuple) -> Person:
@@ -98,45 +107,61 @@ class Archive:
         )
         if known:
             return False
+        now = time.time()
         self._db.write(
-            "INSERT INTO notes (user_id, kind, title, body, created_at, chat_id) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO notes (user_id, kind, title, body, created_at, chat_id, "
+            "strength, recalled) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             user_id,
             kind,
             title.strip()[:120],
             text,
-            time.time(),
+            now,
             chat_id,
+            forgetting.new_strength(self._db, chat_id),
+            now,
         )
         limit = _MAX_FACTS if user_id is not None else _MAX_NOTES
-        self._db.write(
-            "DELETE FROM notes WHERE user_id IS ?1 AND chat_id = ?2 AND id <= ("
-            "SELECT id FROM notes WHERE user_id IS ?1 AND chat_id = ?2 "
-            "ORDER BY id DESC LIMIT 1 OFFSET ?3)",
-            user_id,
-            chat_id,
-            limit,
-        )
+        forgetting.trim(self._db, user_id, chat_id, limit)
         return True
 
     def forget(self, note_id: int) -> bool:
         return self._db.write("DELETE FROM notes WHERE id = ?", note_id) > 0
 
-    def facts(self, user_id: int, limit: int = 8) -> list[Note]:
+    def recalled(self, numbers: Iterable[int]) -> None:
+        """These came to her mind in a turn of hers."""
+        forgetting.grow(self._db, numbers)
+
+    def facts(self, user_id: int, limit: int = -1) -> list[Note]:
+        """What she keeps about a person, the best held first; -1: all of it."""
         rows = self._db.rows(
             f"SELECT {_NOTE} FROM notes WHERE user_id = ? "  # noqa: S608 - constants only
-            "ORDER BY id DESC LIMIT ?",
+            "ORDER BY id DESC",
             user_id,
-            limit,
         )
-        return [Note(*row) for row in reversed(rows)]
+        notes = sorted((Note(*row) for row in rows), key=lambda note: -note.held)
+        return notes if limit < 0 else notes[:limit]
 
     def search(self, query: str, limit: int = 6) -> list[Note]:
-        """What she looks up on purpose."""
-        return self.ranked(cues("", query))[:limit]
+        """What she looks up on purpose: forgotten ones too."""
+        found = self._scored(cues("", query))
+        found.sort(key=lambda one: (-one[0], -one[1].held))
+        return [note for _, note in found[:limit]]
 
     def ranked(self, wanted: Cues) -> list[Note]:
-        """Notes that answer to the cues, the best first, the newer of equals."""
+        """Those that come by themselves: the touched and still held, best first."""
+        found = [
+            (score * note.held, note)
+            for score, note in self._scored(wanted)
+            if forgetting.comes(note.held)
+        ]
+        return [note for _, note in sorted(found, key=lambda one: -one[0])]
+
+    def _scored(self, wanted: Cues) -> list[tuple[float, Note]]:
+        """Notes that answer to the cues with how well, the newer first."""
         rows = self._db.rows(f"SELECT {_NOTE} FROM notes ORDER BY id DESC")  # noqa: S608 - constants only
-        texts = [f"{row[3]} {row[4]}" for row in rows]
-        return [Note(*rows[number]) for number in best(wanted, texts)]
+        found = scores(wanted, [f"{row[3]} {row[4]}" for row in rows])
+        return [
+            (score, Note(*row))
+            for score, row in zip(found, rows, strict=True)
+            if score > 0
+        ]

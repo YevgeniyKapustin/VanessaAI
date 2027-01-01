@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 
 from ...config.settings import settings
+from ...core.messages import ContextMessage
 from ...spinal_cord.signal import Signal
 from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
@@ -32,15 +34,19 @@ class Inside:
     said: InitiativeLog
     reminded: Reminded
 
-    def anywhere(self, message: Signal) -> tuple[str, ...]:
+    def anywhere(
+        self, messages: Sequence[Signal], log: Sequence[ContextMessage]
+    ) -> tuple[str, ...]:
         """With her in every talk, an app's too."""
+        message = messages[-1]
         now, chat_id = datetime.now(self.zone), message.chat_id
+        persons = {item.sender_id for item in messages}
         return (
             f"<now>{now:%Y-%m-%d %H:%M, %A}</now>",
             self.tiredness.shown(now.timestamp()),
             self.on_mind(),
-            self.feelings.shown(chat_id),
-            self.outcomes.shown(chat_id),
+            self.feelings.shown(chat_id, persons),
+            self.outcomes.shown(chat_id, persons, log),
             self._thought(),
             self._besides(message) if settings.other_chats else "",
         )

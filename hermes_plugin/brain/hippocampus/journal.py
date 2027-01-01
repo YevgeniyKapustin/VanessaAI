@@ -6,18 +6,12 @@ need the talk in between.
 
 from __future__ import annotations
 
-import time
-from datetime import UTC, datetime
-
 from ...core.messages import ContextMessage
 from ...db import Database
 from ...spinal_cord.signal import Signal
+from . import reactions
+from .rows import COLUMNS, insert, to_context
 
-COLUMNS = (
-    "message_id, role, text, sender_id, sender_name, created_at, "
-    "reply_to_message_id, reply_to_text, reply_to_sender_id, reply_to_sender_name"
-)
-_KEEP_PER_CHAT = 2000
 # Roles the gate reads as talk; a reaction is shown to the model only.
 _TALK = ("user", "assistant")
 
@@ -47,20 +41,30 @@ class Journal:
         )
 
     def add_reaction(
-        self, chat_id: int, message_id: int, user: tuple[int | None, str], emoji: str
+        self,
+        chat_id: int,
+        message_id: int,
+        user: tuple[int | None, str | None],
+        emoji: str,
+        sent: str | None = None,
     ) -> None:
         """Somebody's reaction, with the text it belongs to when it is known."""
-        text, name = self._message(chat_id, message_id)
-        self._insert(
-            chat_id, None, "reaction", *user, emoji, message_id, None, name, text
-        )
+        reactions.record(self._db, chat_id, message_id, user, emoji, sent)
+
+    def take_back(self, chat_id: int, message_id: int, user_id: int) -> None:
+        reactions.take_back(self._db, chat_id, message_id, user_id)
 
     def add_own_reaction(self, chat_id: int, message_id: int, emoji: str) -> None:
         """Nobody reports it back to her, so it is written down here."""
         self.add_reaction(chat_id, message_id, (None, None), emoji)
 
     def text_of(self, chat_id: int, message_id: int) -> str | None:
-        return self._message(chat_id, message_id)[0]
+        rows = self._db.rows(
+            "SELECT text FROM messages WHERE chat_id = ? AND message_id = ?",
+            chat_id,
+            message_id,
+        )
+        return rows[0][0] if rows else None
 
     def edit(self, message: Signal) -> None:
         self._db.write(
@@ -136,16 +140,6 @@ class Journal:
     def groups(self) -> dict[int, str]:
         return dict.fromkeys(self._configured, "") | self.enabled_groups()
 
-    def _message(self, chat_id: int, message_id: int) -> tuple[str | None, str | None]:
-        """Text and sender, when the message is known."""
-        rows = self._db.rows(
-            "SELECT text, sender_name FROM messages "
-            "WHERE chat_id = ? AND message_id = ?",
-            chat_id,
-            message_id,
-        )
-        return rows[0] if rows else (None, None)
-
     def _select(
         self, chat_id: int, limit: int, roles: tuple[str, ...]
     ) -> list[ContextMessage]:
@@ -160,35 +154,4 @@ class Journal:
         return [to_context(row) for row in reversed(rows)]
 
     def _insert(self, chat_id: int, *values: object) -> None:
-        self._db.write(
-            "INSERT INTO messages (chat_id, message_id, role, sender_id, "
-            "sender_name, text, reply_to_message_id, reply_to_sender_id, "
-            "reply_to_sender_name, reply_to_text, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            chat_id,
-            *values,
-            time.time(),
-        )
-        self._db.write(
-            "DELETE FROM messages WHERE chat_id = ? AND id <= ("
-            "SELECT id FROM messages WHERE chat_id = ? "
-            "ORDER BY id DESC LIMIT 1 OFFSET ?)",
-            chat_id,
-            chat_id,
-            _KEEP_PER_CHAT,
-        )
-
-
-def to_context(row: tuple) -> ContextMessage:
-    return ContextMessage(
-        id=row[0] or 0,
-        role=row[1],
-        content=row[2],
-        sender_id=row[3],
-        sender_name=row[4],
-        created_at=datetime.fromtimestamp(row[5], UTC),
-        reply_to_message_id=row[6],
-        reply_to_text=row[7],
-        reply_to_sender_id=row[8],
-        reply_to_sender_name=row[9],
-    )
+        insert(self._db, chat_id, *values)

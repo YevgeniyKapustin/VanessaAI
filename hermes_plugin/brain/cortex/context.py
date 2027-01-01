@@ -50,7 +50,7 @@ class TurnContext:
         log = self._talk.unread(messages[-1].chat_id, asked)
         hers = self._inside.reminded.of(messages)
         notes = (FOLLOW_UP if follow_up else "", SHAPE)
-        return self._block(messages, log, hers, *notes)
+        return self._block(messages, log, hers, *notes, turn=True)
 
     def glance(self, message: Signal) -> str:
         """For a short look at one message: what she has not read stays unread."""
@@ -60,25 +60,36 @@ class TurnContext:
     def beside(self, message: Signal) -> str:
         """For a chat whose talk Hermes keeps itself: all but that talk."""
         parts = (
-            *self._mind([message], [], ""),
+            *self._mind([message], [], "", turn=True),
             besides(message.chat_id, self._zone),
             self._elsewhere(message),
         )
         return "\n".join(filter(None, parts))
 
     def _mind(
-        self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
+        self,
+        messages: Sequence[Signal],
+        log: list[ContextMessage],
+        hers: str,
+        *,
+        turn: bool,
     ) -> tuple[str, ...]:
         """What she brings herself, and what the messages bring back to her."""
         return (
-            *self._inside.anywhere(messages[-1]),
-            *self._recall.blocks(messages, log, hers),
+            *self._inside.anywhere(messages, log),
+            *self._recall.blocks(messages, log, hers, turn=turn),
         )
 
     def _elsewhere(self, message: Signal) -> str:
         if not settings.other_chats:
             return ""
-        return elsewhere(self._journal, message.chat_id, self._zone)
+        return elsewhere(
+            self._recall.db,
+            self._journal,
+            message.chat_id,
+            message.sender_id,
+            self._zone,
+        )
 
     def _block(
         self,
@@ -86,11 +97,12 @@ class TurnContext:
         log: list[ContextMessage],
         hers: str,
         *notes: str,
+        turn: bool = False,
     ) -> str:
         message = messages[-1]
         kind = "private" if message.private else "group"
         parts = [
-            *self._mind(messages, log, hers),
+            *self._mind(messages, log, hers, turn=turn),
             self._groups(message),
             besides(message.chat_id, self._zone),
             *self._inside.here(message.chat_id),

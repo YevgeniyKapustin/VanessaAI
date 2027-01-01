@@ -37,6 +37,13 @@ def cues(text: str, hers: str = "") -> Cues:
 
 def best(wanted: Cues, texts: Sequence[str]) -> list[int]:
     """Numbers of the texts that answer to the cues, the best first; ties as given."""
+    found = scores(wanted, texts)
+    ranked = sorted(range(len(texts)), key=lambda number: -found[number])
+    return [number for number in ranked if found[number] > 0]
+
+
+def scores(wanted: Cues, texts: Sequence[str]) -> list[float]:
+    """How well each text answers to the cues."""
     found = [stems(text) & wanted.keys() for text in texts]
     seen = Counter(word for hits in found for word in hits)
     most = max(_COMMON_IN, len(texts) / 4)
@@ -45,6 +52,4 @@ def best(wanted: Cues, texts: Sequence[str]) -> list[int]:
         for word, count in seen.items()
         if count <= most or wanted[word] == _HERS
     }
-    scores = [sum(weights.get(word, 0.0) for word in hits) for hits in found]
-    ranked = sorted(range(len(texts)), key=lambda number: -scores[number])
-    return [number for number in ranked if scores[number] > 0]
+    return [sum(weights.get(word, 0.0) for word in hits) for hits in found]

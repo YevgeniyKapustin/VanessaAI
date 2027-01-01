@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ...brain.hippocampus.journal import Journal
+from ...config.owners import is_owner
 from ...miniapp import show_button
 from ..outbox import Outbox
 from ..platforms import TELEGRAM
@@ -71,15 +72,28 @@ class Connection:
 
     async def _on_reaction(self, update: Any, _context: Any) -> None:
         change = update.message_reaction
+        chat_id = change.chat.id
+        # Her groups, and the private chats she answers in: nobody else's.
+        if chat_id not in self._journal.groups() and not is_owner(chat_id):
+            return
+        user = change.user
+        if user:
+            self._journal.take_back(chat_id, change.message_id, user.id)
         emoji = " ".join(
             item.emoji for item in change.new_reaction if getattr(item, "emoji", None)
         )
-        if not emoji or change.chat.id not in self._journal.groups():
-            return
-        user = change.user
+        if emoji:
+            self._note_reaction(chat_id, change.message_id, user, emoji)
+
+    def _note_reaction(
+        self, chat_id: int, message_id: int, user: Any, emoji: str
+    ) -> None:
+        from gateway import rich_sent_store
+
         name = (user.first_name or user.username) if user else "anonymous"
         if user and user.is_bot:
             name = bot_label(name)
-        self._journal.add_reaction(
-            change.chat.id, change.message_id, (user.id if user else None, name), emoji
-        )
+        # The journal has no ids of her answers in a talk: Hermes knows what it sent.
+        sent = rich_sent_store.lookup(str(chat_id), str(message_id))
+        who = (user.id if user else None, name)
+        self._journal.add_reaction(chat_id, message_id, who, emoji, sent)

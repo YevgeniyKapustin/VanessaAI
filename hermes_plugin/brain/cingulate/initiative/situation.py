@@ -14,15 +14,24 @@ from ...accumbens.log import InitiativeLog, Said
 
 _OWN_SHOWN = 5
 _HOUR, _TWO_DAYS = 60, 48
-_FATE = {True: "somebody answered", False: "nobody answered", None: "just now"}
 
 
-def _ago(seconds: float) -> str:
+def _span(seconds: float) -> str:
     minutes = int(seconds // 60)
     if minutes < _HOUR:
-        return f"{minutes} min ago"
+        return f"{minutes} min"
     hours = minutes // _HOUR
-    return f"{hours} h ago" if hours < _TWO_DAYS else f"{hours // 24} days ago"
+    return f"{hours} h" if hours < _TWO_DAYS else f"{hours // 24} days"
+
+
+def _fate(item: Said) -> str:
+    if not item.came:
+        return "no answer yet"
+    name, _, text = item.came.partition(": ")
+    after = "" if item.took is None else f" after {_span(item.took)}"
+    return (
+        f"answered by {escape(name, quote=False)}{after}: {escape(text, quote=False)}"
+    )
 
 
 class Situation:
@@ -55,14 +64,14 @@ class Situation:
         if not rows:
             return "The chat has no messages yet."
         at, name = rows[0]
-        return f"Last message in the chat: {_ago(now - at)}, from {escape(name)}."
+        return f"Last message in the chat: {_span(now - at)} ago, from {escape(name)}."
 
     @staticmethod
     def _own(item: Said, now: float) -> str:
         text = escape(" ".join(item.text.split())[:200], quote=False)
-        fate = f"answered by {escape(item.came, quote=False)}" if item.came else ""
         hope = escape(item.expected, quote=False)
-        known = (f"you expected: {hope}" if hope else "", fate or _FATE[item.landed])
+        known = (f"you expected: {hope}" if hope else "", _fate(item))
         return (
-            f"{_ago(now - item.sent_at)}: «{text}» ({'; '.join(filter(None, known))})"
+            f"{_span(now - item.sent_at)} ago: "
+            f"«{text}» ({'; '.join(filter(None, known))})"
         )

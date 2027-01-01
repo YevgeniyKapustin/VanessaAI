@@ -45,6 +45,8 @@ lines of your own words: what moved, annoyed or amused you, what you keep
 thinking about, what you understood, and what from before still does not let go.
 You wake up with it, nobody else sees it. Nothing stayed: `nothing`.
 
+What stirred you most comes back to you by itself, with the talk around it.
+
 Your day: what stirred in you, and your chats with how much was said in each since
 you last slept:
 <your_day date="{date}">

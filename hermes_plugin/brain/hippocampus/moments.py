@@ -1,0 +1,69 @@
+"""A moment that touched her comes back by itself, long after the talk is gone.
+
+A trace keeps the words it came from, so it is found by her own words for what a
+message reminds her of, as an old day is.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Sequence
+from datetime import datetime, tzinfo
+from html import escape
+
+from ...db import Database
+from ...spinal_cord.signal import Signal
+from . import trace_store
+from .cues import Cues, best
+from .traces import place
+
+# Moments that come back at once.
+_BACK = 2
+_ABOUT = {trace_store.FELT: "you felt", trace_store.CAME_OUT: "it came out"}
+
+type Moment = list[trace_store.Trace]
+
+
+def moments(
+    db: Database, wanted: Cues, messages: Sequence[Signal], zone: tzinfo
+) -> list[str]:
+    """Lines of the moments that answer to the cues, but those before her eyes."""
+    found = _unseen(db, messages)
+    texts = [
+        " ".join((part[0].name, part[0].said, *(trace.what for trace in part)))
+        for part in found
+    ]
+    return [_line(found[number], zone) for number in best(wanted, texts)[:_BACK]]
+
+
+def _unseen(db: Database, messages: Sequence[Signal]) -> list[Moment]:
+    here, now = messages[-1].chat_id, time.time()
+    only = trace_store.only_chat(here)
+    persons = {item.sender_id for item in messages}
+    shown = {
+        trace.id
+        for kind in _ABOUT
+        for part in trace_store.before_eyes(db, kind, here, persons, now)
+        for trace in part
+    }
+    asked = {(here, item.sender_id, item.text[:250]) for item in messages}
+    parts: dict[tuple, Moment] = {}
+    for trace in trace_store.select(db, "? IS NULL OR chat_id = ?1", only):
+        words = (trace.chat_id, trace.user_id, trace.said)
+        # Both traces of one message are one moment.
+        parts.setdefault((*words, int(trace.at // 60)), []).append(trace)
+    return [
+        part
+        for key, part in reversed(parts.items())
+        if key[:3] not in asked and shown.isdisjoint(trace.id for trace in part)
+    ]
+
+
+def _line(part: Moment, zone: tzinfo) -> str:
+    first = part[0]
+    day = f"{datetime.fromtimestamp(first.at, zone):%d.%m}"
+    said = " ".join(first.said.split())
+    words = f" said «{said}»;" if said else ""
+    felt = "; ".join(f"{_ABOUT[trace.kind]}: {trace.what}" for trace in part)
+    text = escape(f"{first.name}{place(first.chat_id)}{words} {felt}", quote=False)
+    return f"- {day}, {text}"

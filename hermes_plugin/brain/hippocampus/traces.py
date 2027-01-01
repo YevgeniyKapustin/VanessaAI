@@ -1,23 +1,27 @@
-"""What a moment leaves in her for a while: about whom, what and when.
+"""What a moment leaves in her: a trace with a strength, and how she reads it.
 
 The regions that make a trace say what it means: `amygdala/feelings.py` a feeling,
-`accumbens/outcomes.py` how something came out. It fades by itself in some hours,
-and in the night she sees those of the day.
+`accumbens/outcomes.py` how something came out. It fades by its strength, comes back
+with its person, and in the night she sees those of the day.
 """
 
 from __future__ import annotations
 
 import time
-from datetime import datetime, timedelta, tzinfo
+from collections.abc import Collection
+from datetime import datetime, tzinfo
 from html import escape
 
-from ...config.settings import settings
+from ...core.side_lines import split_strength, take_line
 from ...db import Database
 from ...spinal_cord.signal import Signal, is_group
+from . import trace_store
 
-_LASTS = timedelta(hours=6).total_seconds()
-_KEPT = timedelta(days=7).total_seconds()
-_SHOWN, _OF_DAY = 5, 40
+_OF_DAY = 40
+# A line with the number at its end, and of it what she keeps.
+_LINE, _WHAT = 300, 120
+# From this level she feels it strongly, under that one faintly.
+_STRONGLY, _FAINTLY = 3, 1
 
 
 class Traces:
@@ -26,56 +30,59 @@ class Traces:
         self._zone = zone
         self._kind = kind
 
-    def leave(self, message: Signal, what: str) -> None:
-        if not what:
-            return
-        now = time.time()
-        self._db.write(
-            "INSERT INTO traces (kind, chat_id, user_id, name, what, at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            self._kind,
-            message.chat_id,
-            message.sender_id,
-            message.sender_name,
-            what,
-            now,
-        )
-        self._db.write("DELETE FROM traces WHERE at < ?", now - _KEPT)
+    def take(self, message: Signal, answer: str, word: str) -> tuple[str, str]:
+        """Keeps what the line on ``word`` says; the answer without that line."""
+        rest, said = take_line(answer, word, _LINE)
+        what, strength = split_strength(said)
+        what = what[:_WHAT]
+        if what:
+            trace_store.leave(self._db, self._kind, message, what, strength)
+        return rest, what
 
-    def fresh(self, chat_id: int) -> str:
-        """For a talk in this chat, the newest about each person; 0: for her alone."""
-        rows = self._db.rows(
-            # SQLite takes the other columns from the row with MAX(id).
-            "SELECT chat_id, name, what, at, MAX(id) FROM traces WHERE kind = ? "
-            "AND at > ? AND (? OR chat_id = ?) GROUP BY chat_id, user_id "
-            "ORDER BY MAX(id) DESC LIMIT ?",
-            self._kind,
-            time.time() - _LASTS,
-            int(settings.other_chats or not chat_id),
-            chat_id,
-            _SHOWN,
-        )
-        return "\n".join(self._line(row, chat_id) for row in reversed(rows))
+    def lines(self, chat_id: int, persons: Collection[int]) -> str:
+        """For a talk in this chat with these people; 0: for her alone."""
+        now = time.time()
+        on, back = trace_store.before_eyes(self._db, self._kind, chat_id, persons, now)
+        shown = [
+            self._line(trace, chat_id, _clock, strength_word(trace.level(now)))
+            for trace in on
+        ]
+        shown += [self._line(trace, chat_id, _day, "") for trace in back]
+        return "\n".join(shown)
 
     def since(self, moment: float) -> str:
-        rows = self._db.rows(
-            "SELECT chat_id, name, what, at FROM traces WHERE kind = ? AND at > ? "
-            "ORDER BY id DESC LIMIT ?",
+        found = trace_store.select(
+            self._db,
+            "kind = ? AND at > ? ORDER BY id DESC LIMIT ?",
             self._kind,
             moment,
             _OF_DAY,
         )
-        return "\n".join(self._line(row, 0) for row in reversed(rows))
+        return "\n".join(self._line(t, 0, _clock, "") for t in reversed(found))
 
-    def _line(self, row: tuple, here: int) -> str:
-        chat_id, name, what, at = row[:4]
-        where = "" if chat_id == here else _place(chat_id)
-        moment = f"{datetime.fromtimestamp(at, self._zone):%H:%M}"
-        who, text = escape(name, quote=False), escape(what, quote=False)
-        return f"- {moment}, {who}{where}: {text}"
+    def _line(self, trace: trace_store.Trace, here: int, moment, how: str) -> str:
+        where = "" if trace.chat_id == here else place(trace.chat_id)
+        when = moment(datetime.fromtimestamp(trace.at, self._zone))
+        who = escape(trace.name, quote=False)
+        return f"- {when}, {who}{where}{how}: {escape(trace.what, quote=False)}"
 
 
-def _place(chat_id: int) -> str:
+def _clock(moment: datetime) -> str:
+    return f"{moment:%H:%M}"
+
+
+def _day(moment: datetime) -> str:
+    """A feeling that is over comes back marked as of its day."""
+    return f"back from {moment:%d.%m}"
+
+
+def strength_word(level: float) -> str:
+    if level >= _STRONGLY:
+        return ", strongly"
+    return ", faintly" if level < _FAINTLY else ""
+
+
+def place(chat_id: int) -> str:
     return " (in a group)" if is_group(chat_id) else " (in private)"
 
 

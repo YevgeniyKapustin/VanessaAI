@@ -21,7 +21,8 @@ from ..hypothalamus import boredom
 from ..prefrontal.identity import identity
 from .chats import occupied
 from .own_turn import OwnTurn
-from .wandering import Piece, Wandering
+from .piece import Piece
+from .wandering import Wandering
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +124,7 @@ class Thinking:
             self._inside.tiredness.shown(now),
             self._inside.on_mind(),
             self._inside.feelings.shown(0),
+            self._inside.outcomes.shown(0),
             self._inside.stream.shown(_LATELY),
             f"<came_to_mind>\n{came}\n</came_to_mind>" if came else "",
         )

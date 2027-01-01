@@ -30,6 +30,8 @@ QUIET: dict[str, Any] = {
     "onboarding.profile_build": "off",
     # A voice message is for her to hear, the chat does not need it back in writing.
     "stt.echo_transcripts": False,
+    # People speak to her in their own language. Hermes expects English from everybody.
+    "stt.language": "",
     # What she saves is no news for the chat.
     "display.memory_notifications": "off",
     # A helper works on its own and she is free to talk. With interim messages off
@@ -54,6 +56,7 @@ STOCK: dict[str, Any] = {
     "display.background_process_notifications": "concise",
     "display.busy_input_mode": "interrupt",
     "display.busy_ack_enabled": True,
+    "stt.language": "en",
     "gateway.bot_loop_guard.bot_replies_expect_reply": False,
     "gateway.bot_loop_guard.max_hops": 4,
 }

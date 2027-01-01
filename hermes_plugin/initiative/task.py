@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from ..schedule import Post
+from ..prefrontal.schedule import Post
 from ..visible import visible
 
 # The job fires on the next cron tick after this.

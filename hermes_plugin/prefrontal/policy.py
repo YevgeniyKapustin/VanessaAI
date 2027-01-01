@@ -13,10 +13,10 @@ from collections.abc import Iterable
 from fnmatch import fnmatchcase
 from typing import Any
 
-from .config.owners import is_owner
-from .config.settings import DEFAULT_GUEST_TOOLS, OWN_GUEST_TOOLS, settings
+from ..config.owners import is_owner
+from ..config.settings import DEFAULT_GUEST_TOOLS, OWN_GUEST_TOOLS, settings
+from ..thalamus.turns import Turns
 from .proxy import is_proxy_question
-from .thalamus.turns import Turns
 
 logger = logging.getLogger(__name__)
 

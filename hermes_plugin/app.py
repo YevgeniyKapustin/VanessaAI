@@ -16,14 +16,14 @@ from .heard import heard
 from .humor.stickers import Stickers
 from .inbound import Inbound
 from .platforms import TELEGRAM
-from .policy import called_names, check_tool, full_access
+from .prefrontal.policy import called_names, check_tool, full_access
+from .prefrontal.work import Work, noted
 from .reply import SILENT, parse
 from .review import in_review
 from .scope import adapter_for
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turn, Turns, going_on, is_background_result
-from .work import Work, noted
 
 logger = logging.getLogger(__name__)
 

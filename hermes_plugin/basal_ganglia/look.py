@@ -19,7 +19,7 @@ from typing import Any
 
 from ..decision.alarm import Alarm
 from ..inbound import Inbound, answers_other
-from ..prompt import identity
+from ..prefrontal import identity
 from ..prompt.context import TurnContext
 from ..reply import REACTIONS
 

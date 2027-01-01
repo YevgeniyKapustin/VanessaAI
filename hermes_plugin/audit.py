@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .db import Database
-from .schedule import Posts
+from .prefrontal.schedule import Posts
 
 _MARK = "audit_seeded"
 _WISH = (

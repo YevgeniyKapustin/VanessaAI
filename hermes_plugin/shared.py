@@ -15,9 +15,9 @@ from .llm import Writer
 from .outbox import Outbox
 from .people import Archive
 from .photos import Album
+from .prefrontal.schedule import Posts
 from .prompt.context import TurnContext
 from .prompt.talk import Talk
-from .schedule import Posts
 from .vpn import Lease, build_lease
 from .zone import chat_zone
 

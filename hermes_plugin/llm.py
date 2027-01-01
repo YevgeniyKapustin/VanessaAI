@@ -8,7 +8,7 @@ import mimetypes
 from pathlib import Path
 from typing import Any
 
-from .prompt import identity
+from .prefrontal import identity
 
 _WRITE_TIMEOUT = 120.0
 _DESCRIBE = (

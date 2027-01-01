@@ -13,9 +13,9 @@ from .bootstrap import quiet_plugin_update_notice, use_owner_chat_as_home
 from .chips import register as register_chips
 from .config.settings import settings
 from .decision.alarm import Alarm
-from .decision.onward import Onward
 from .humor.stickers import Stickers
 from .miniapp import register_door
+from .prefrontal.onward import Onward
 from .shared import Shared
 from .thalamus.gate import Gate
 from .thalamus.turns import Turns

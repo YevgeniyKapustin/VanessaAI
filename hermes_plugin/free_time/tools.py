@@ -10,9 +10,9 @@ from typing import Any
 
 from ..api_chat.ids import in_app
 from ..attach import lost
-from ..doing import in_chat
 from ..journal import Journal
-from .plans import Plans
+from ..prefrontal.doing import in_chat
+from ..prefrontal.plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)

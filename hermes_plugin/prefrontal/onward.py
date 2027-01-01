@@ -33,14 +33,14 @@ from ..prompt.context import TurnContext
 from ..reply import SILENT
 from ..scope import is_restarting
 from ..thalamus.turns import GO_ON, Turn, Turns, nobody_wrote
-from ..work import Job, Work
+from .work import Job, Work
 
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = 30.0
 # Less than the 30 seconds Hermes gives a hook.
 _HOLD_SECONDS = 20.0
-_PROMPT = Path(__file__).parent.parent / "prompt" / "onward.md"
+_PROMPT = Path(__file__).with_name("onward.md")
 # "Current" reads as written after her answer, as if it replied to it.
 _CURRENT = re.compile(r"(?<=<)(/?)current_message\b")
 _ASK = (

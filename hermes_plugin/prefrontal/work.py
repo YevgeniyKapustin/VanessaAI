@@ -15,7 +15,7 @@ from typing import Any
 
 from gateway.session_context import get_session_env
 
-from .inbound import Inbound
+from ..inbound import Inbound
 
 _SHELF = "vanessa_work"
 _MAX_JOBS = 256

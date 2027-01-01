@@ -10,12 +10,12 @@ def register(ctx: Any) -> None:
 
     from .api_chat import ApiChat, Ids
     from .bootstrap import give_back_forms, read_rules, set_up_hermes
-    from .character import Character
     from .config.settings import configure
     from .humor.stickers import Stickers
     from .jobs import build_heart
     from .memory_tools import MemoryTools
     from .platforms import has_telegram
+    from .prefrontal.character import Character
     from .shared import build_shared
     from .telegram_chat import prepare_telegram, register_telegram
     from .thalamus.turns import Turns

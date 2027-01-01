@@ -13,10 +13,10 @@ from .files import for_guest
 from .journal import Journal
 from .outbox import Outbox
 from .platforms import TELEGRAM
-from .policy import full_access
-from .proxy import is_proxy_question
-from .schedule import Posts
-from .schedule.posts import ScheduleError
+from .prefrontal.policy import full_access
+from .prefrontal.proxy import is_proxy_question
+from .prefrontal.schedule import Posts
+from .prefrontal.schedule.posts import ScheduleError
 from .text_format import polish
 from .thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk

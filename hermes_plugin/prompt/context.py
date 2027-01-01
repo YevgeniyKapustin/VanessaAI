@@ -10,13 +10,13 @@ from ..config.owners import is_owner
 from ..config.settings import settings
 from ..core.messages import ContextMessage
 from ..diary import Diary
-from ..doing import besides
 from ..inbound import Inbound, addressed, answers_other
 from ..journal import Journal
 from ..people import Archive, Person, origin
 from ..photos import Album
-from ..policy import full_access
-from ..proxy import is_proxy_question
+from ..prefrontal.doing import besides
+from ..prefrontal.policy import full_access
+from ..prefrontal.proxy import is_proxy_question
 from .elsewhere import elsewhere
 from .lines import clean as _clean
 from .lines import quote as _quote

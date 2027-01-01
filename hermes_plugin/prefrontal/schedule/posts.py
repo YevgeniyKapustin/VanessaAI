@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 
-from ..db import Database
+from ...db import Database
 
 _COLUMNS = "id, chat_id, text, wish, task, next_run, done_at"
 

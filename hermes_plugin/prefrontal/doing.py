@@ -20,7 +20,7 @@ from typing import Any
 
 from hermes_constants import get_hermes_home
 
-from .config.settings import settings
+from ..config.settings import settings
 from .work import step_line
 
 logger = logging.getLogger(__name__)

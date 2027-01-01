@@ -6,8 +6,8 @@ import logging
 from functools import partial
 
 from ..journal import Journal
-from ..schedule import Post, Posts, keep_urls
-from ..schedule.posts import local
+from ..prefrontal.schedule import Post, Posts, keep_urls
+from ..prefrontal.schedule.posts import local
 from . import task
 from .next_time import NextTime
 from .offer import CHOICE, Ask, Later, Offer, decide, retry_later, transcript

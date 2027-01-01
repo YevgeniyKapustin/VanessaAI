@@ -7,7 +7,7 @@ import re
 from datetime import datetime, tzinfo
 
 from ..initiative.offer import Ask, retry_later
-from .plans import Plans
+from ..prefrontal.plans import Plans
 
 logger = logging.getLogger(__name__)
 

@@ -13,15 +13,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..db import Database
-from ..doing import still_running
 from ..initiative.situation import Situation
 from ..journal import Journal
 from ..outbox import Outbox
+from ..prefrontal.doing import still_running
+from ..prefrontal.plans import Plans
 from ..prompt.elsewhere import elsewhere
 from ..visible import visible
 from .chats import FREE_TIME, occupied, your_chats
 from .next_time import NextTime
-from .plans import Plans
 from .unsaid import Unsaid
 
 logger = logging.getLogger(__name__)

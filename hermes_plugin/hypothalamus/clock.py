@@ -1,7 +1,7 @@
 """When her free time begins: at the moment she has planned, never by itself.
 
 She is one person, so there is one free time for all her chats. With nothing
-planned she is asked when she wants the next one (``next_time.py``). It runs
+planned she is asked when she wants the next one (``cingulate/free_time``). It runs
 as a one-time Hermes cron job: her full agent turn, with every tool.
 """
 

@@ -33,7 +33,7 @@ class Job:
     asked: str
     started: float = field(default_factory=time.monotonic)
     steps: deque[str] = field(default_factory=lambda: deque(maxlen=_STEPS))
-    # Her look back at its end (`decision/onward.py`) and the turn it started.
+    # Her look back at its end (`onward.py`) and the turn it started.
     looked_back: bool = False
     onward: str = ""
 

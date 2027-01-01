@@ -25,7 +25,7 @@ restart() {
 }
 
 only_texts() {
-    # The plugin reads these two again by itself, see prompt/identity.py. The other
+    # The plugin reads these two again by itself, see prefrontal/identity.py. The other
     # prompts go with the code that reads their answers. An installed version nobody
     # has confirmed yet still needs its own restart and check.
     local old changed
@@ -33,14 +33,14 @@ only_texts() {
     git merge-base --is-ancestor "$old" origin/main 2>/dev/null || return 1
     changed=$(git diff --name-only "$old" HEAD -- hermes_plugin) || return 1
     [ -n "$changed" ] || return 1
-    ! grep -qvxE 'hermes_plugin/prompt/(chat|persona)\.md' <<<"$changed"
+    ! grep -qvxE 'hermes_plugin/prefrontal/(chat|persona)\.md' <<<"$changed"
 }
 
 install_texts() {
     # File by file: a turn may be reading them right now.
     local file
     rm -rf "$keep/prev" && cp -a "$live" "$keep/prev"
-    for file in prompt/chat.md prompt/persona.md VERSION; do
+    for file in prefrontal/chat.md prefrontal/persona.md VERSION; do
         mv -f "$keep/new/$file" "$live/$file"
     done
     rm -rf "$keep/new"

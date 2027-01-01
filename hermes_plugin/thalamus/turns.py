@@ -23,7 +23,7 @@ from ..spinal_cord.platforms import TELEGRAM
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048
 _SHELF = "vanessa_turns"
-# Opens the message of a turn she started herself, see `decision/onward.py`.
+# Opens the message of a turn she started herself, see `prefrontal/onward.py`.
 GO_ON = "[You go on with your work]"
 # Hermes puts this above every message it hands over late.
 _LATE_ID = re.compile(

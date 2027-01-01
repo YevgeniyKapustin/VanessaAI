@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мозг Ванессы</title>
+<meta name="claude:search" content="Интерактивная 3D-модель человеческого мозга по снимкам МРТ, на которую разложен код плагина Ванессы. Мозг крутят, отдел нажимают и видят, что он делает у человека, что у неё и какие файлы в нём живут. Три сценария показывают путь сигнала по шагам. Схема архитектуры в виде анатомической модели на чёрном фоне.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1f171b);--ink:light-dark(#1b1418,#f6eef1);--dim:light-dark(#6a5960,#b9a5ad);--line:light-dark(#e6d5db,#43323a);--wine:light-dark(#9c1f50,#f08bac);--cyan:#19cdf2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(16px,3vw)}.band>*{max-width:1280px;margin-inline:auto}
+.stage{background:#120d10;color:#f6eef1;--line:#4a3841;--dim:#c5b0b9}
+h1{font:600 clamp(28px,4.4vw,46px)/1.05 Unbounded,system-ui,sans-serif;margin:0 auto 8px}
+h2{font:600 24px/1.2 Unbounded,system-ui,sans-serif;margin-block:36px 8px}
+p{margin-block:0}.band>p{max-width:1280px}
+button{font:500 16px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;background:none;border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--cyan)}button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#120d10}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-block:18px 6px}.bar span{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+#view{position:relative;height:clamp(320px,41vw,520px);touch-action:pan-y;cursor:grab}#view:active{cursor:grabbing}
+#view canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#view svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#view line{stroke:#c5b0b9;stroke-width:1}#view line.on{stroke:var(--cyan);stroke-width:2}
+#view button{position:absolute;min-height:32px;padding:4px 8px;border:0;font-size:15px;white-space:nowrap;transform:translateY(-50%);text-shadow:0 0 6px #120d10}
+#view button[aria-pressed=true]{text-shadow:none}#view button:hover:not([aria-pressed=true]){color:var(--cyan)}
+#fail{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:var(--dim)}
+#step{display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border-top:2px solid var(--cyan);padding-top:12px;min-height:88px}#step.on{display:grid}#step b{display:block}
+#card{background:#241a1f;border-radius:12px;padding:22px 22px 26px}#card h2{margin:0 0 4px;font-size:clamp(18px,1.75vw,22px);hyphens:auto}#card code{color:var(--cyan)}
+#card h3{font-size:15px;font-weight:500;color:var(--dim);margin:16px 0 2px}
+ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+code{font:14px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.state{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:6px;background:#3a2a32;font-size:15px}.state.none{background:#f6eef1;color:#8f2450;font-weight:600}.state.part{background:#8f2450}
+.chips{display:none;gap:6px;overflow-x:auto;padding-block:8px}.chips button{flex:none;padding:8px 12px}.nogl .chips{display:flex}.nogl #fail{display:grid}
+small{display:block;font-size:14px;color:var(--dim);margin-top:14px}small a{color:inherit}
+.map{margin-block:16px 0;border-top:2px solid var(--ink)}
+.map>div{display:grid;grid-template-columns:200px 160px minmax(0,1fr);gap:4px 20px;padding:11px 0;border-bottom:1px solid var(--line)}
+.map strong{font-weight:600}.map .to{color:var(--wine);font-weight:600}.map li code{color:var(--dim)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.map>div{grid-template-columns:minmax(0,1fr) auto}.map ul{grid-column:1/-1}}
+@media(max-width:600px){.chips{display:flex}.bar span{flex-basis:100%}#step{grid-template-columns:1fr 1fr}#step p{grid-column:1/-1;grid-row:1}}
+</style>
+</head>
+<body>
+<div class="band stage">
+<h1>Мозг Ванессы</h1>
+<p>Каждый отдел это папка в её коде. Мозг можно крутить, отделы нажимать, а по кнопке пустить сигнал.</p>
+<div class="bar"><div id="runs" style="display:contents"></div><span></span><button id="out">Снаружи</button><button id="in">Внутри</button><button id="turn">Повернуть</button></div>
+<div class="top">
+<div>
+<div id="view"><svg id="lines"></svg><div id="tags"></div><div id="fail">3D не загрузилось. Отделы можно выбрать ниже.</div></div>
+<div class="chips" id="chips"></div>
+<div id="step" aria-live="polite"><button id="prev">Назад</button><p id="say"></p><button id="next">Дальше</button></div>
+<small>Модель: Anderson Winkler, <a href="https://brainder.org/brain-for-blender">Brain for Blender</a>, по снимкам МРТ, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Здесь она упрощена и раскрашена. Границы гипоталамуса приблизительные, спинной мозг дорисован.</small>
+</div>
+<section id="card" aria-live="polite"></section>
+</div>
+</div>
+<div class="band">
+<h2>Что где лежит</h2>
+<p>Слева отдел, дальше папка в <code>hermes_plugin/</code> и файлы в ней.</p>
+<div class="map" id="map"></div>
+<h2>Что осталось телом</h2>
+<p>База данных, настройки и экраны мозгом не являются, поэтому лежат отдельно.</p>
+<div class="map" id="body"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="mesh.js"></script>
+<script>
+{
+const R={
+prefrontal:{n:'Префронтальная кора',d:'prefrontal',h:'Планы, самоконтроль, доведение дел до конца, представление о себе.',v:'Помнит, чем занята и что задумала, знает, кто она, и не даёт чужим людям её инструменты. После ответа проверяет, не бросила ли дело на полпути.',f:'api.md character.py chat.md doing.py identity.py onward.md onward.py persona.md plans.py policy.py proxy.py schedule/ work.py'},
+cortex:{n:'Ассоциативная кора',d:'cortex',h:'Сводит вместе ощущения, память и знания. Здесь идёт мышление.',v:'Сама языковая модель. В коде лежит только то, что ей подают на вход: обстановка этого хода и её вызовы.',f:'context.py llm.py notes.py'},
+motor:{n:'Моторная кора',d:'motor_cortex',h:'Произвольные движения.',v:'Действия: инструменты, реакции, стикеры, рабочий VPN.',f:'gestures.py stickers.py tool_call.py tool_schemas.py tools.py vpn/'},
+broca:{n:'Зона Брока',d:'broca',h:'Превращает мысль в связную речь.',v:'Делит ответ на сообщения, чистит текст, прикладывает файлы и кнопки с продолжением.',f:'chips/ delivery.py files.py reply.py text_format.py visible.py'},
+temporal:{n:'Височная доля',d:'temporal',h:'Понимание речи, узнавание людей, знания о мире.',v:'Читает разговор с её прошлого хода и соседние чаты, узнаёт людей и помнит, что о них известно.',f:'elsewhere.py lines.py people/ talk.py'},
+occipital:{n:'Затылочная кора',d:'occipital',h:'Зрение.',v:'Видит картинки и стикеры, описывает их словами и хранит в альбоме.',f:'heard.py photos.py seen.py'},
+cingulate:{n:'Поясная кора',d:'cingulate',h:'Внутренняя инициатива и блуждание мыслей в покое. При её тяжёлом повреждении человек может перестать говорить и действовать сам.',v:'Свободное время и желание заговорить первой.',f:'free_time/ initiative/'},
+basal:{n:'Базальные ядра',d:'basal_ganglia',h:'Выбирают, какое действие запустить, а какие придержать.',v:'Быстрый взгляд на сообщение: ответить, поставить реакцию или пройти мимо. Здесь же предохранитель от бесконечных споров с ботами.',f:'bot_peer_budget.py look.md look.py typing_hold.py'},
+thalamus:{n:'Таламус',d:'thalamus',h:'Через него к коре идут почти все сигналы органов чувств.',v:'Принимает каждое сообщение и решает, пойдёт ли оно дальше.',f:'call.py gate.py gate_parts.py turns.py'},
+hypothalamus:{n:'Гипоталамус',d:'hypothalamus',s:'part',h:'Сон, голод, температура, суточный ритм.',v:'Знает время суток, ложится спать, чувствует, что её ждут.',m:'Усталости и других внутренних потребностей нет.',f:'clock.py free_time.md night.py sleep.md waiting.py zone.py'},
+reward:{n:'Прилежащее ядро',d:'accumbens',s:'part',h:'Вознаграждение: было лучше или хуже, чем ожидалось.',v:'Видит, ответил ли кто-нибудь на то, что она написала первой.',m:'Чего она ждала, нигде не записано, поэтому удивиться или разочароваться ей не от чего.',f:'log.py'},
+amygdala:{n:'Миндалина',d:'amygdala',s:'none',h:'Мгновенная эмоциональная оценка: важно, опасно, приятно.',v:'Отдельного кода нет. Настроение живёт только словами в её дневнике.',m:'Нужна оценка, которая возникает сама и меняет решения.',f:''},
+hippocampus:{n:'Гиппокамп',d:'hippocampus',h:'Запоминает события и во сне переносит их в долгую память.',v:'Журнал чатов, дневник, её прошлые ответы и ночной разбор дня.',f:'answers.py diary.py journal.py memory_tools.py sleep_schemas.py sleep_tools.py'},
+cerebellum:{n:'Мозжечок',d:'cerebellum',s:'part',h:'Оттачивает навыки на ошибках.',v:'После долгого хода обновляет свои навыки, время от времени проверяет саму себя.',m:'Навыки хранятся текстом. Сама модель от опыта не меняется.',f:'audit.md audit.py review.py'},
+stem:{n:'Ствол мозга',d:'brainstem',h:'Дыхание, сердцебиение, бодрствование.',v:'Сердце, которое бьётся каждые 30 секунд, фоновые дела, запуск и сигнал тревоги, если модель не отвечает.',f:'alarm.py bootstrap.py heart.py jobs.py scope.py'},
+spinal:{n:'Спинной мозг',d:'spinal_cord',h:'Проводит сигналы между мозгом и телом.',v:'Связь с Telegram и приложением: сообщения приходят и уходят.',f:'api_chat/ app.py arrival.py attach.py inbound.py outbox.py platforms.py telegram_chat.py'}};
+const BODY=[['Сборка плагина','__init__.py shared.py'],['Хранилище','db.py'],['Настройки','config/'],['Общие типы','core/'],['Экраны владельца','dashboard/ miniapp/']];
+const RUNS=[
+['Сообщение в группе',[['spinal','Сообщение приходит из Telegram.'],['thalamus','Гейт принимает его. В чатах, где она отвечает только по зову, остальное дальше не идёт.'],['hippocampus','В журнал попадает всё, даже то, на что она промолчит.'],['basal','Быстрый взгляд: ответить, поставить реакцию или пройти мимо. Чаще всего путь кончается здесь.'],['temporal','Если решила ответить, поднимает разговор и всё, что знает о людях в нём.'],['cortex','Модель думает над ответом.'],['motor','Если нужно дело, берёт инструменты.'],['broca','Готовый ответ делится на сообщения и уходит в чат.'],['prefrontal','Оглядывается: осталось ли дело? Если да, начинает следующий ход сама.']]],
+['Свободное время',[['hypothalamus','Наступил час, который она сама себе назначила.'],['cingulate','Никто её не звал: это её собственное время.'],['prefrontal','Достаёт то, что собиралась сделать.'],['cortex','Думает, чем заняться и стоит ли кому-то писать.'],['motor','Делает, что решила, всеми своими инструментами.'],['spinal','Если что-то написала, сообщение уходит в чат.'],['reward','Через два часа видно, ответил ли кто-нибудь.']]],
+['Ночь',[['hypothalamus','День сменился, в чатах стало тихо: пора спать.'],['hippocampus','Перечитывает прошедший день.'],['temporal','Если впечатление о ком-то изменилось, переписывает его портрет.'],['cerebellum','Может пересмотреть свои навыки: что устарело, чего не хватает.'],['hippocampus','Записывает день в дневник, своими словами.'],['prefrontal','Задумывает, чем займётся завтра.']]]];
+const $=i=>document.getElementById(i),ids=Object.keys(R);
+const DEEP='cingulate basal thalamus hypothalamus reward amygdala hippocampus'.split(' ');
+const OUTER='prefrontal motor cortex broca temporal occipital cerebellum stem spinal'.split(' ');
+const COLOR={prefrontal:0xd98a92,motor:0xb9586f,cortex:0xe3a79c,broca:0xf0b9a0,temporal:0xb083a8,occipital:0x8f4a70,other:0xcdaaa2,cingulate:0xb04a6c,cerebellum:0xa9745f,stem:0xd9b3a4,spinal:0xd9b3a4,basal:0xc2477a,thalamus:0xe0a04e,hypothalamus:0xe9757a,reward:0xf2c572,amygdala:0xf4ecee,hippocampus:0x9a78d0};
+const SAY={part:'Работает частично',none:'Пусто',ok:'Работает'};
+const files=f=>f.split(' ').filter(Boolean).map(x=>`<li><code>${x.replace('*','')}</code>${x.endsWith('*')?' остальное':''}</li>`).join('');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let run=-1,step=0,sel='prefrontal',inner=false,view=null;
+
+function card(){
+  const r=R[sel],s=r.s||'ok';
+  $('card').innerHTML=`<h2>${r.n}</h2><code>${r.d}/</code><br><span class="state ${s}">${SAY[s]}</span><h3>У человека</h3><p>${r.h}</p><h3>У Ванессы</h3><p>${r.v}</p>${r.m?`<h3>Чего не хватает</h3><p>${r.m}</p>`:''}${r.f?`<h3>Файлы</h3><ul>${files(r.f)}</ul>`:''}`;
+}
+function update(){
+  card();
+  $('out').setAttribute('aria-pressed',!inner);$('in').setAttribute('aria-pressed',inner);
+  document.querySelectorAll('#runs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===run));
+  document.querySelectorAll('#chips button').forEach(b=>{const on=b.dataset.r===sel;b.setAttribute('aria-pressed',on);if(on)$('chips').scrollLeft=b.offsetLeft-$('chips').offsetLeft-16});
+  $('step').classList.toggle('on',run>=0);
+  if(run>=0){const s=RUNS[run][1];$('say').innerHTML=`<b>${R[sel].n}, шаг ${step+1} из ${s.length}</b>${s[step][1]}`;$('prev').disabled=!step;$('next').disabled=step===s.length-1}
+  if(view)view.sync();
+}
+function pick(id){run=-1;sel=id;if(DEEP.includes(id))inner=true;else if(!['cerebellum','stem','spinal'].includes(id))inner=false;update()}
+function play(i,n){run=i;step=n;if(i>=0){sel=RUNS[i][1][n][0];inner=true}update()}
+
+function build(){
+  const T=THREE,host=$('view'),gl=new T.WebGLRenderer({antialias:true,alpha:true});
+  gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.outputEncoding=T.sRGBEncoding;host.prepend(gl.domElement);
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,10,2000),head=new T.Group(),mats={};
+  scene.add(head,new T.HemisphereLight(0xfff1ea,0x3a1626,.7));
+  const key=new T.DirectionalLight(0xffffff,1.25),rim=new T.DirectionalLight(0x19cdf2,1.1),low=new T.DirectionalLight(0xff9fb5,.25);
+  key.position.set(-120,190,220);rim.position.set(170,110,-220);low.position.set(60,-160,120);scene.add(key,rim,low);
+  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),B=BRAIN,mid=[0,-15,-8];
+  const to=(x,y,z)=>new T.Vector3(-(y-mid[1]),z-mid[2],-(x-mid[0]));
+  const lin=h=>new T.Color(h).convertSRGBToLinear();
+  function mat(id){
+    if(mats[id])return mats[id];
+    const m=new T.MeshStandardMaterial({color:lin(COLOR[id]),roughness:.48,metalness:.02,vertexColors:true,side:T.DoubleSide});
+    m.userData={id,base:lin(COLOR[id]),glass:{value:0},a:1,c:m.color.clone()};
+    m.onBeforeCompile=s=>{s.uniforms.glass=m.userData.glass;s.fragmentShader='uniform float glass;\n'+s.fragmentShader.replace('#include <dithering_fragment>','float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.2);gl_FragColor.a*=mix(1.,.25+2.6*fr,glass);')};
+    return mats[id]=m;
+  }
+  const meshes=B.meshes.map(m=>{
+    const q=new Uint16Array(bytes(m.v).buffer),s=bytes(m.s),n=q.length/3,p=new Float32Array(n*3),c=new Float32Array(n*3),g=new T.BufferGeometry();
+    for(let i=0;i<n;i++){
+      const k=B.scale/65535,v=to(B.lo[0]+q[i*3]*k,B.lo[1]+q[i*3+1]*k,B.lo[2]+q[i*3+2]*k);
+      p.set([v.x,v.y,v.z],i*3);const d=.1+.9*Math.pow(s[i]/255,.9);c.set([d,d*.9+.1*d*d,d*.92+.08*d*d],i*3);
+    }
+    g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(m.i).buffer),1));
+    m.groups.forEach((x,i)=>g.addGroup(x[1],x[2],i));g.computeVertexNormals();
+    const o=new T.Mesh(g,m.groups.map(x=>mat(x[0])));o.renderOrder=m.name==='deep'?0:1;head.add(o);return o;
+  });
+  const at={};for(const k in B.anchors)at[k]=to(...B.anchors[k]);
+  const path=new T.Group();head.add(path);
+  const cy=new T.MeshBasicMaterial({color:lin(0x19cdf2),depthTest:false,transparent:true}),ink=new T.MeshBasicMaterial({color:lin(0x120d10),depthTest:false,transparent:true});
+  let yaw=.06,pitch=.1,goal=null,t0=0,from=null,W=1,H=1,busy=false;
+  function trail(){
+    path.children.slice().forEach(o=>{path.remove(o);o.geometry.dispose()});
+    if(run<0)return;
+    const p=RUNS[run][1].slice(0,step+1).map(x=>at[x[0]]);
+    for(let i=1;i<p.length;i++){
+      const a=p[i-1],b=p[i],m=a.clone().add(b).multiplyScalar(.5),l=a.distanceTo(b);m.z+=l*.28;m.y+=l*.1;
+      const o=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a,m,b),30,i===p.length-1?1.15:.6,8),cy);o.renderOrder=5;path.add(o);
+    }
+    p.forEach((a,i)=>{const big=i===p.length-1;[[big?4:2.6,cy,6],[big?2.1:1.2,ink,7]].forEach(([r,m,n])=>{const o=new T.Mesh(new T.SphereGeometry(r,16,12),m);o.position.copy(a);o.renderOrder=n;path.add(o)})});
+  }
+  function want(m){
+    const id=m.userData.id,on=id===sel,cort=!['cerebellum','stem','spinal','basal','thalamus','hypothalamus','reward','amygdala','hippocampus'].includes(id);
+    const ghost=inner&&!on&&(cort||id==='cerebellum');
+    return{a:ghost?.2:1,g:ghost?1:0,c:on?lin(0x19cdf2):m.userData.base};
+  }
+  function sync(){
+    trail();from=Object.values(mats).map(m=>({m,a:m.userData.a,g:m.userData.glass.value,c:m.color.clone(),w:want(m)}));
+    t0=performance.now();tick();
+  }
+  function tick(){if(!busy){busy=true;requestAnimationFrame(frame)}}
+  function frame(now){
+    busy=false;
+    const k=calm?1:Math.min(1,Math.max(0,(now-t0)/420)),e=k*k*(3-2*k);
+    if(from){from.forEach(({m,a,g,c,w})=>{
+      m.userData.a=a+(w.a-a)*e;m.userData.glass.value=g+(w.g-g)*e;m.color.copy(c).lerp(w.c,e);
+      const clear=m.userData.a<.995;m.opacity=m.userData.a;m.transparent=clear;m.depthWrite=!clear;
+    });if(k===1)from=null}
+    if(goal){const d=calm?1:.16;yaw+=(goal[0]-yaw)*d;pitch+=(goal[1]-pitch)*d;if(Math.abs(goal[0]-yaw)+Math.abs(goal[1]-pitch)<.002)goal=null}
+    head.rotation.set(pitch,yaw,0);gl.render(scene,cam);tags();
+    if(from||goal)tick();
+  }
+  function tags(){
+    const small=W<600,set=small?[sel]:inner?[...DEEP,'cerebellum','stem','spinal',...(DEEP.includes(sel)||!OUTER.slice(0,6).includes(sel)?[]:[sel])]:OUTER;
+    const pts=set.map(id=>{const v=at[id].clone().applyEuler(head.rotation).project(cam);return{id,x:(v.x+1)/2*W,y:(1-v.y)/2*H}}).sort((a,b)=>a.x-b.x);
+    const half=Math.ceil(pts.length/2),sides=small?[[],pts]:[pts.slice(0,half),pts.slice(half)];
+    let html='',lines='';
+    sides.forEach((s,side)=>{
+      s.sort((a,b)=>a.y-b.y);const gap=38,ys=s.map(p=>Math.min(Math.max(p.y,20),H-20));
+      for(let i=1;i<ys.length;i++)ys[i]=Math.max(ys[i],ys[i-1]+gap);
+      for(let i=ys.length-1;i>=0;i--)ys[i]=Math.min(ys[i],i===ys.length-1?H-20:ys[i+1]-gap);
+      s.forEach((p,i)=>{const on=p.id===sel,y=small?18:ys[i];html+=`<button data-r="${p.id}" aria-pressed="${on}" style="top:${y}px;${side?'right':'left'}:0">${R[p.id].n}</button>`;p.ly=y;p.side=side;p.on=on});
+    });
+    const key=pts.map(p=>p.id+p.side).join()+sel+small;
+    if($('tags').dataset.k!==key){const f=document.activeElement?.closest?.('#tags')&&document.activeElement.dataset.r;$('tags').innerHTML=html;$('tags').dataset.k=key;if(f)$('tags').querySelector(`[data-r=${f}]`)?.focus()}
+    const box=host.getBoundingClientRect();
+    pts.forEach(p=>{const b=$('tags').querySelector(`[data-r=${p.id}]`);b.style.top=p.ly+'px';const r=b.getBoundingClientRect(),x=p.side?r.left-box.left-3:r.right-box.left+3;lines+=`<line class="${p.on?'on':''}" x1="${x}" y1="${p.ly}" x2="${p.x}" y2="${p.y}"/>`});
+    $('lines').innerHTML=lines;
+  }
+  function size(){
+    W=host.clientWidth;H=host.clientHeight;gl.setSize(W,H,false);cam.aspect=W/H;
+    const room=W<600?W-16:W-220,f=Math.tan(cam.fov*Math.PI/360);
+    const d=Math.max(166/(2*f),176/(2*f)*H/room);cam.position.set(0,-6,d+30);cam.lookAt(0,-6,0);cam.updateProjectionMatrix();tick();
+  }
+  let down=null;
+  host.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down={x:e.clientX,y:e.clientY,yaw,pitch,far:0};goal=null;host.setPointerCapture(e.pointerId)});
+  host.addEventListener('pointermove',e=>{if(!down)return;const x=e.clientX-down.x,y=e.clientY-down.y;down.far=Math.max(down.far,Math.hypot(x,y));yaw=down.yaw+x*.008;pitch=Math.max(-1.4,Math.min(1.4,down.pitch+y*.008));tick()});
+  host.addEventListener('pointercancel',()=>down=null);
+  host.addEventListener('pointerup',e=>{
+    const d=down;down=null;if(!d||d.far>6)return;
+    const b=host.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-b.left)/W*2-1,y:1-(e.clientY-b.top)/H*2},cam);
+    const hits=ray.intersectObjects(meshes).map(h=>h.object.material[h.face.materialIndex].userData),h=hits.find(u=>u.a>.5)||hits[0];
+    if(h&&R[h.id])pick(h.id);
+  });
+  $('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.r)});
+  const ro=new ResizeObserver(size);ro.observe(host);size();
+  return{sync,turn(){goal=[(goal?goal[0]:yaw)+Math.PI/4,.12];tick()},angles:()=>[yaw,pitch],at:id=>{const v=at[id].clone().applyEuler(head.rotation).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]}};
+}
+$('runs').innerHTML=RUNS.map(r=>`<button>${r[0]}</button>`).join('');
+$('chips').innerHTML=ids.map(i=>`<button data-r="${i}">${R[i].n}</button>`).join('');
+$('map').innerHTML=ids.map(i=>`<div><strong>${R[i].n}</strong><code class="to">${R[i].d}/</code><ul>${files(R[i].f)||'<li>кода ещё нет, папка появится вместе с ним</li>'}</ul></div>`).join('');
+$('body').innerHTML=BODY.map(b=>`<div><strong>${b[0]}</strong><span></span><ul>${files(b[1])}</ul></div>`).join('');
+document.querySelectorAll('#runs button').forEach((b,i)=>b.onclick=()=>run===i?play(-1,0):play(i,0));
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>pick(b.dataset.r));
+$('prev').onclick=()=>play(run,step-1);$('next').onclick=()=>play(run,step+1);
+$('out').onclick=()=>{run=-1;inner=false;update()};$('in').onclick=()=>{inner=true;update()};$('turn').onclick=()=>view&&view.turn();
+try{view=build()}catch(e){console.error(e);document.body.classList.add('nogl')}
+window.brainView=view;update();
+}
+</script>
+</body>
+</html>

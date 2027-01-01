@@ -10,7 +10,8 @@ from .sources import data_dir, data_rows, home, text_lines
 
 _DEPLOY = re.compile(r"^(\S+ \S+) (installed|confirmed|rolled back)\s*(.*)$")
 _FIELDS = "%h%x1f%an%x1f%at%x1f%s"
-_PERSONA = "hermes_plugin/prompt/persona.md"
+# Where it is and where it was before the code was laid out as a brain.
+_PERSONA = ("hermes_plugin/prefrontal/persona.md", "hermes_plugin/prompt/persona.md")
 _NOTE = 400
 
 
@@ -18,7 +19,7 @@ def growth() -> dict[str, Any]:
     return {
         "deploys": _deploys(),
         "commits": _commits(),
-        "persona": _commits(_PERSONA),
+        "persona": _commits(*_PERSONA),
         "notes": [_short(row) for row in _notes()],
         "kinds": data_rows("SELECT kind, COUNT(*) AS count FROM notes GROUP BY kind"),
         "people": data_rows("SELECT COUNT(*) AS count FROM people"),
@@ -35,11 +36,11 @@ def _deploys() -> list[dict[str, str]]:
     ]
 
 
-def _commits(path: str = "") -> list[dict[str, Any]]:
+def _commits(*paths: str) -> list[dict[str, Any]]:
     command = ["git", "log", "-n", "40", f"--format={_FIELDS}"]
     try:
         out = subprocess.run(  # noqa: S603 - fixed arguments
-            [*command, "--", path] if path else command,
+            [*command, "--", *paths] if paths else command,
             cwd=data_dir() / "repo",
             capture_output=True,
             text=True,

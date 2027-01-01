@@ -5,30 +5,38 @@ alwaysApply: true
 
 # Package layout
 
-One Hermes plugin, not a service. Group by **capability**. Do not invent
-`domain/use_cases/adapters`. Function style (class only for state or a DI
-boundary): `.agents/rules/python-clean-code.mdc`.
+One Hermes plugin, not a service. Group by the **region of the brain** that does
+the job in a person. Do not invent `domain/use_cases/adapters`. Function style
+(class only for state or a DI boundary): `.agents/rules/python-clean-code.mdc`.
 
 ## Where code goes
 
-| What | Path |
-|------|------|
-| Composition root, what all chats share | `hermes_plugin/__init__.py`, `shared.py` |
-| Chats with a Telegram bot | `telegram_chat.py`, `app.py` |
-| Chats of an app over the Hermes API | `api_chat/` |
-| What the plugin sets in Hermes, platforms, profile scope | `bootstrap.py`, `platforms.py`, `scope.py` |
-| Settings and YAML loaders | `config/` |
-| Incoming messages, journal, photos, database | `arrival.py`, `inbound.py`, `heard.py`, `journal.py`, `photos.py`, `db.py` |
-| Reply or stay silent | `gate.py`, `gate_parts.py`, `decision/` |
-| Character and turn context | `character.py`, `prompt/` |
-| Who may use which tool | `policy.py` |
-| Her own tools | `memory_tools.py` (any chat), `tools.py` (a bot), `tool_call.py`, `tool_schemas.py` |
-| Reply clean-up, stickers, files | `reply.py`, `delivery.py`, `gestures.py`, `answers.py`, `files.py`, `text_format.py`, `humor/` |
-| People and learning | `people/` |
-| Scheduled posts | `schedule/` |
-| WireGuard on demand | `vpn/` |
-| Background work | `heart.py`, `jobs.py` |
-| Shared DTOs, protocols, chat session | `core/` |
+| Region | What it does | For example |
+|--------|--------------|-------------|
+| `spinal_cord/` | The way in and out: Telegram, apps, messages both ways | `app.py`, `telegram_chat.py`, `api_chat/`, `inbound.py`, `outbox.py` |
+| `brainstem/` | Heartbeat, background jobs, start, profile scope, alarm | `heart.py`, `jobs.py`, `bootstrap.py`, `scope.py` |
+| `thalamus/` | What goes on to her and what stops | `gate.py`, `call.py`, `turns.py` |
+| `basal_ganglia/` | Speak, react or pass | `look.py`, `bot_peer_budget.py` |
+| `prefrontal/` | Who she is, plans, self-control, finishing work | `identity.py`, `onward.py`, `policy.py`, `schedule/` |
+| `cortex/` | The model and what it is given for a turn | `llm.py`, `context.py` |
+| `temporal/` | The talk as she reads it, the people she knows | `talk.py`, `people/` |
+| `occipital/` | Pictures and stickers she sees | `photos.py`, `heard.py` |
+| `hippocampus/` | Journal, diary, past answers, the night's sorting | `journal.py`, `diary.py`, `sleep_tools.py` |
+| `hypothalamus/` | Time of day, sleep, when free time begins | `night.py`, `clock.py`, `waiting.py` |
+| `cingulate/` | What she does unasked | `free_time/`, `initiative/` |
+| `accumbens/` | What came of what she said on her own | `log.py` |
+| `motor_cortex/` | Tools, reactions, stickers, the work VPN | `tools.py`, `gestures.py`, `vpn/` |
+| `broca/` | The answer as the chat gets it | `reply.py`, `delivery.py`, `chips/` |
+| `cerebellum/` | Getting better: review of skills, self-audit | `review.py`, `audit.py` |
+
+No region for feelings yet: `amygdala/` comes with its first code.
+
+Not a part of the mind, so outside the regions: `__init__.py` and `shared.py`
+(composition root), `db.py`, `config/`, `core/` (shared DTOs, chat session),
+`dashboard/`, `miniapp/`.
+
+A prompt (`.md`) lies beside the module that reads it. A region's `__init__.py`
+holds only its docstring: import from the module itself.
 
 Small capabilities stay flat. Add a submodule only for a distinct job.
 
@@ -43,4 +51,6 @@ files to stay under a file count. Do not allowlist length.
 - Hermes modules: inside functions, except the light ones listed in
   `AGENTS.md`.
 - `core/` must not import other parts of the plugin.
-- `decision/` must not import the model client, the database or Hermes.
+- What decides for her (`thalamus/call.py`, `basal_ganglia/look.py` and
+  `bot_peer_budget.py`, `prefrontal/onward.py`) must not import the model client,
+  the database or Hermes.

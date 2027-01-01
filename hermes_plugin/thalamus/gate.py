@@ -5,10 +5,10 @@ chat and commands are her owner's, and talk with other bots stays within
 an hourly fuse against two bots answering each other forever.
 
 The rest is hers. Every group message first gets her quick look
-(``decision/look.py``), a tag or a reply to her too: a tag is not always
+(``basal_ganglia/look.py``), a tag or a reply to her too: a tag is not always
 a call. She speaks, reacts or lets it pass. In the chats the owner picked
 she looks only at the messages that call her and at the few after her own
-words (``decision/call.py``).
+words (``call.py``).
 """
 
 from __future__ import annotations

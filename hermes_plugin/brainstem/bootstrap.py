@@ -40,7 +40,7 @@ _QUIET: dict[str, Any] = {
     "onboarding.profile_build": "off",
     # A voice message is for her to hear, the chat does not need it back in writing.
     "stt.echo_transcripts": False,
-    # What she saved shows as a reaction, see `review.py`.
+    # What she saves is no news for the chat.
     "display.memory_notifications": "off",
     # A helper works on its own and she is free to talk. With interim messages off
     # Hermes would keep her waiting for it inside the turn.

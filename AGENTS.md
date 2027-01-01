@@ -10,7 +10,7 @@ Layout: `.agents/rules/package-layout.mdc`.
 
 `Hermes gateway → gate → Hermes agent loop → reply clean-up → Telegram`
 
-`Hermes API → Hermes agent loop → the app` (`api_chat/`)
+`Hermes API → Hermes agent loop → the app` (`spinal_cord/api_chat/`)
 
 The goal is fixed: bare Hermes plus one plugin install and everything
 works. No Postgres, no Redis, no manual edits of the Hermes config.
@@ -19,15 +19,19 @@ Use the native Hermes mechanism first (hooks, settings, `delegate_task`,
 `busy_input_mode`). Do not patch Hermes and do not add prohibitions of
 your own on top of it without the owner's agreement.
 
+- The code is laid out as a brain: a folder is a region and holds what that region
+  does in a person (`docs/brain/index.html` shows it). A prompt lies beside the
+  module that reads it. What is no part of a mind stays outside the regions:
+  `db.py`, `config/`, `core/`, `dashboard/`, `miniapp/`.
 - `__init__.py` is the composition root: `shared.py` is what all her chats have
-  in common, `telegram_chat.py` puts together the chats with a bot, `api_chat/`
-  the chats of an app. Nothing in the shared part may need a bot.
+  in common, `spinal_cord/telegram_chat.py` puts together the chats with a bot,
+  `spinal_cord/api_chat/` the chats of an app. Nothing in the shared part may need a bot.
 - An API turn skips `pre_gateway_dispatch`: no gate, no quick look, and Hermes keeps
   the talk itself. Never rewrite the answer there and never hold its stream:
   `hold_stream` stops the live text of the whole profile, so it is on only when the
   profile has a bot (`platforms.has_telegram`). The settings of `_QUIET` in
-  `bootstrap.py` are for a bot alone, an app lives by what they switch off.
-- An app names its chats and people by text; `api_chat/ids.py` gives them numbers
+  `brainstem/bootstrap.py` are for a bot alone, an app lives by what they switch off.
+- An app names its chats and people by text; `spinal_cord/api_chat/ids.py` gives them numbers
   above every Telegram id.
 - A set of tools is shown by platform as a whole. Tools that need no bot are in
   `vanessa_memory`, the rest in `vanessa`.
@@ -40,11 +44,12 @@ your own on top of it without the owner's agreement.
 - Imports inside the plugin are relative: Hermes loads it under its own
   package name.
 - The gateway may run several profiles. Process environment is then not
-  read for a profile and background jobs need `scope.py`.
+  read for a profile and background jobs need `brainstem/scope.py`.
 - No code decides for her whether to answer: the gate records messages
   and keeps the owner-only private chat and a fuse against two bots
-  answering each other forever (`decision/`). Every group message, a tag
-  or a reply to her too, first gets her quick look (`decision/look.py`,
+  answering each other forever (`thalamus/`,
+  `basal_ganglia/`). Every group message, a tag
+  or a reply to her too, first gets her quick look (`basal_ganglia/look.py`,
   her model with no tools: speak, react or pass, with a word of her own
   before the work if she likes), because in a full
   agent turn the model answers nearly everything and a tag is not always
@@ -52,23 +57,23 @@ your own on top of it without the owner's agreement.
   rules or a separate classifier without the owner's agreement. The one
   exception is the owner's: in `on_call_chats` only a message with her
   name, a tag or a reply to her and the 4 messages after her own words get
-  the look (`decision/call.py`, 2026-12-24).
+  the look (`thalamus/call.py`, 2026-12-24).
 - While she works the look only decides and never writes to the chat (owner's
   decision, 2026-12-24): it does not know what the work has come to, and every third
   line of it was made up; more facts in it made that worse. `work.noted` marks the
   message instead, and the running turn answers it with `vanessa_meanwhile`.
-- A turn ends with her words and nothing runs after it. `decision/onward.py`
+- A turn ends with her words and nothing runs after it. `prefrontal/onward.py`
   looks back after an answer and starts the next turn when work is left.
 - A private chat has no quick look, so nothing of hers is seen there before the end
   of her work. Rules in the prompt did not make her write earlier; the end of every
-  request does, it says who waits and for how long (`waiting.py`).
-- A turn reads all the talk since her last one (`prompt/talk.py`), a quick look
+  request does, it says who waits and for how long (`hypothalamus/waiting.py`).
+- A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to
-  its first and last 500 characters without a warning. `bootstrap.py` raises
+  its first and last 500 characters without a warning. `brainstem/bootstrap.py` raises
   the limit; keep the block short anyway, it stays in the history.
 - Hermes keeps in the history what `transform_llm_output` returns, and that is
-  only the last block of an answer sent in parts. `answers.py` keeps the whole
+  only the last block of an answer sent in parts. `hippocampus/answers.py` keeps the whole
   text and puts it back into every request; whatever reads her past answers
   must take them from there or from the journal.
 - `gateway.adapters` holds only the main profile's bots; take the bot of a

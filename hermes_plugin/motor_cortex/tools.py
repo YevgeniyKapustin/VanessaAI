@@ -1,4 +1,4 @@
-"""Her own tools that need her bot. Who may call which is decided in ``policy``."""
+"""Her own tools that need her bot. Who may call which is for ``policy`` to say."""
 
 from __future__ import annotations
 

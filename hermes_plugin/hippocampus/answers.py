@@ -1,6 +1,6 @@
 """Her answers as the chat got them, for her own history.
 
-An answer of several blocks goes out in parts (`delivery.py`), and Hermes keeps
+An answer of several blocks goes out in parts (`broca/delivery.py`), and Hermes keeps
 only the text it sent itself: the last block. Without the rest she forgets what
 she has just told people, tells it again and copies the short ending. Hermes has
 no hook to send one text and keep another, so the whole answer stays here and

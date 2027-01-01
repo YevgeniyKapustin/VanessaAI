@@ -7,7 +7,9 @@ from functools import cache
 
 # "Nothing, it waits for an OK" is nothing too, and «ничего себе» is a feeling.
 _NOTHING = re.compile(r"(?:(?:nothing|none)\b.*|ничего|нет)?", re.IGNORECASE)
-_EDGES = " \t\r\n.*_`<>—-"
+_EDGES = " \t\r\n.*_`<>•—-"
+# Several may stand on one line: each ends where the next begins.
+_WORDS = ("FELT", "CAME OUT", "REMINDS")
 _LENGTH = 120
 
 
@@ -17,19 +19,23 @@ def value(text: str, length: int = _LENGTH) -> str:
     return "" if _NOTHING.fullmatch(plain) else plain[:length]
 
 
-def take_line(answer: str, word: str) -> tuple[str, str]:
+def take_line(answer: str, word: str, length: int = _LENGTH) -> tuple[str, str]:
     """The answer without its line on ``word``, and what that line says."""
     line = _line(word)
     found = line.search(answer)
     if found is None:
         return answer, ""
-    return line.sub("", answer).strip(), value(found[1])
+    return line.sub("", answer).strip(), value(found[1], length)
 
 
 @cache
 def _line(word: str) -> re.Pattern[str]:
     """On a line of its own in any case, in the middle of a line only in capitals:
-    a line of hers that goes to the chat must not carry it along."""
+    a line of hers that goes to the chat must not carry it along. A list under it
+    is a part of it."""
+    after = rf"[ \t*`]*\b(?:{'|'.join(_WORDS)})[ \t*]*:"
     return re.compile(
-        rf"(?:^[ \t*`>\d.)-]*(?i:{word})|[ \t*`]*\b{word})[ \t*]*:(.*)", re.MULTILINE
+        rf"(?:^[ \t*`>\d.)-]*(?i:{word})|[ \t*`]*\b{word})[ \t*]*:"
+        rf"(.*?(?:\n[ \t]*[-•][ \t].*?)*)(?={after}|$)",
+        re.MULTILINE,
     )

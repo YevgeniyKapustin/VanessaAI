@@ -21,7 +21,10 @@ logger = logging.getLogger(__name__)
 # Her turn waits for it.
 _TIMEOUT = 10.0
 _PROMPT = Path(__file__).with_name("stir.md")
-_ASK = "\n\nYour two lines about <current_message>: FELT: <what>, then CAME OUT: <how>."
+_ASK = (
+    "\n\nYour three lines about <current_message>: FELT: <what>, then CAME OUT: <how>, "
+    "then REMINDS: <what>."
+)
 
 
 @cache

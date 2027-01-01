@@ -121,7 +121,13 @@ your own on top of it without the owner's agreement.
 - Feelings come by themselves: the first step ends with a `FELT` line and a `CAME OUT`
   line (better or worse than she expected), `amygdala/feelings.py` and
   `accumbens/outcomes.py` keep them for some hours. `Inside.stir` must run before
-  anything else reads such an answer, or the lines go to the chat.
+  anything else reads such an answer, or these lines and `REMINDS` go to the chat.
+- A message brings back what it is connected with, and no RAG does it (owner's decision,
+  2027-01-01): in the same first step she names under `REMINDS` what it reminds her of,
+  and `hippocampus/recall.py` finds people, notes and old talk by these words and the
+  words of the message. No model call of its own. Words meet by their stems
+  (`hippocampus/stems.py`), never by a prefix. Old talk comes by her words alone, from
+  the FTS5 index of the journal (`db_index.py`); without FTS5 it is not searched.
 - A turn reads all the talk since her last one (`temporal/talk.py`), a quick look
   only the last messages.
 - Hermes cuts a plugin's context block over `hooks.output_spill.max_chars` to

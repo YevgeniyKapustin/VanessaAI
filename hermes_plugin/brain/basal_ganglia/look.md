@@ -41,3 +41,6 @@ Nobody sees what you add on lines of their own after it:
 - `CAME OUT: <better or worse than you expected, and how>`, when it comes back to
   something you said or did.
 Most messages stir nothing and come out as expected.
+When you answer (`SPEAK` or `SAY`), also:
+- `REMINDS: <what it brings back to you: names, things, topics, in other words
+  too>`, or `nothing`.

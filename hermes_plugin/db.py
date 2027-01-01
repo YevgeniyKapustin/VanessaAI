@@ -6,6 +6,8 @@ import sqlite3
 import threading
 from typing import Any
 
+from .db_index import index_talk
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -149,6 +151,7 @@ class Database:
             connection.executescript(_SCHEMA)
             _upgrade(connection)
             connection.commit()
+            self.searchable = index_talk(connection)
 
     def rows(self, sql: str, *params: Any) -> list[tuple]:
         with self._lock:

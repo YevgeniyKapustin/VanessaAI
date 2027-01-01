@@ -6,11 +6,11 @@ the chat it came from, so she knows what she was told in private.
 
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass
 
 from ....db import Database
+from ...hippocampus.cues import Cues, best, cues
 
 KINDS = ("moment", "fact", "quote", "glossary", "event", "recommendation")
 # Kinds that are about one person, not about the chat.
@@ -18,7 +18,6 @@ PERSONAL = frozenset({"moment", "fact", "quote"})
 _MAX_FACTS = 40
 _MAX_NOTES = 400
 _BODY_LIMIT = 400
-_WORD = re.compile(r"\w{3,}")
 _NOTE = "id, user_id, kind, title, body, chat_id"
 
 
@@ -133,14 +132,11 @@ class Archive:
         return [Note(*row) for row in reversed(rows)]
 
     def search(self, query: str, limit: int = 6) -> list[Note]:
-        """Notes that share the most word stems with the query, best first."""
-        stems = {word[:5] for word in _WORD.findall(query.casefold())}
-        scored = []
-        for row in self._db.rows(f"SELECT {_NOTE} FROM notes"):  # noqa: S608 - constants only
-            words = {
-                word[:5] for word in _WORD.findall(f"{row[3]} {row[4]}".casefold())
-            }
-            if hits := len(stems & words):
-                scored.append((hits, row[0], Note(*row)))
-        scored.sort(key=lambda item: item[:2], reverse=True)
-        return [note for _, _, note in scored[:limit]]
+        """What she looks up on purpose."""
+        return self.ranked(cues("", query))[:limit]
+
+    def ranked(self, wanted: Cues) -> list[Note]:
+        """Notes that answer to the cues, the best first, the newer of equals."""
+        rows = self._db.rows(f"SELECT {_NOTE} FROM notes ORDER BY id DESC")  # noqa: S608 - constants only
+        texts = [f"{row[3]} {row[4]}" for row in rows]
+        return [Note(*rows[number]) for number in best(wanted, texts)]

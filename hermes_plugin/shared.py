@@ -17,6 +17,8 @@ from .brain.hippocampus.answers import Answers
 from .brain.hippocampus.diary import Diary
 from .brain.hippocampus.journal import Journal
 from .brain.hippocampus.plans import Plans
+from .brain.hippocampus.recall import Recall
+from .brain.hippocampus.reminded import Reminded
 from .brain.hypothalamus.tiredness import Tiredness
 from .brain.hypothalamus.zone import chat_zone
 from .brain.motor_cortex.stickers import Stickers
@@ -64,6 +66,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         plans=Plans(db, zone),
         mind=Mind(db, zone),
         said=InitiativeLog(db),
+        reminded=Reminded(),
     )
     writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
@@ -81,6 +84,8 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         writer=writer,
         stickers=stickers,
         speech=Speech(llm, talk, inside, stickers),
-        context=TurnContext(journal, talk, archive, album, inside),
+        context=TurnContext(
+            journal, talk, Recall(db, journal, archive, zone), album, inside
+        ),
         lease=build_lease(db),
     )

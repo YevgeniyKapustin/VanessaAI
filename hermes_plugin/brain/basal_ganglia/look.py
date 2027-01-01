@@ -33,7 +33,7 @@ _PROMPT = Path(__file__).with_name("look.md")
 # message itself instead of deciding.
 _ASK = (
     "\n\nYour decision about <current_message>: PASS, REACT <emoji>, SPEAK or "
-    "SAY <line>."
+    "SAY <line>. With SPEAK or SAY, REMINDS: <what> on a line of its own."
 )
 # The model takes any "you" as itself, whoever is quoted above. Measured: only the
 # name here together with the same name in `to` helps, and quotes around it spoil it.

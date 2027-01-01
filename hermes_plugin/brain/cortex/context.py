@@ -13,6 +13,7 @@ from ...config.settings import settings
 from ...core.messages import ContextMessage
 from ...spinal_cord.signal import Signal, addressed, answers_other
 from ..hippocampus.journal import Journal
+from ..hippocampus.recall import Recall
 from ..occipital.photos import Album
 from ..prefrontal.doing import besides
 from ..temporal.elsewhere import elsewhere
@@ -20,13 +21,9 @@ from ..temporal.lines import clean as _clean
 from ..temporal.lines import quote as _quote
 from ..temporal.lines import stamp
 from ..temporal.lines import who as _who
-from ..temporal.people import Archive, Person, origin
 from ..temporal.talk import Talk, shown
 from .inside import Inside
 from .notes import FOLLOW_UP, PROXY, SEVERAL, SHAPE
-
-# The sender and the person they reply to; others get the portrait only.
-_FULL_CARDS = 2
 
 
 class TurnContext:
@@ -36,14 +33,14 @@ class TurnContext:
         self,
         journal: Journal,
         talk: Talk,
-        archive: Archive,
+        recall: Recall,
         album: Album,
         inside: Inside,
     ) -> None:
         self._inside = inside
         self._journal = journal
         self._talk = talk
-        self._archive = archive
+        self._recall = recall
         self._zone = inside.zone
         self._album = album
 
@@ -51,27 +48,31 @@ class TurnContext:
         """``follow_up``: background work for this message has just ended."""
         asked = {item.message_id for item in messages}
         log = self._talk.unread(messages[-1].chat_id, asked)
-        return self._block(messages, log, FOLLOW_UP if follow_up else "", SHAPE)
+        hers = self._inside.reminded.of(messages)
+        notes = (FOLLOW_UP if follow_up else "", SHAPE)
+        return self._block(messages, log, hers, *notes)
 
     def glance(self, message: Signal) -> str:
         """For a short look at one message: what she has not read stays unread."""
         log = self._talk.recent(message.chat_id, {message.message_id})
-        return self._block([message], log)
+        return self._block([message], log, "")
 
     def beside(self, message: Signal) -> str:
         """For a chat whose talk Hermes keeps itself: all but that talk."""
         parts = (
-            *self._mind(message, []),
+            *self._mind([message], [], ""),
             besides(message.chat_id, self._zone),
             self._elsewhere(message),
         )
         return "\n".join(filter(None, parts))
 
-    def _mind(self, message: Signal, log: list[ContextMessage]) -> tuple[str, ...]:
-        """What she brings herself, and the people of this talk."""
+    def _mind(
+        self, messages: Sequence[Signal], log: list[ContextMessage], hers: str
+    ) -> tuple[str, ...]:
+        """What she brings herself, and what the messages bring back to her."""
         return (
-            *self._inside.anywhere(message),
-            self._memory(message, log) if settings.memory else "",
+            *self._inside.anywhere(messages[-1]),
+            *self._recall.blocks(messages, log, hers),
         )
 
     def _elsewhere(self, message: Signal) -> str:
@@ -80,12 +81,16 @@ class TurnContext:
         return elsewhere(self._journal, message.chat_id, self._zone)
 
     def _block(
-        self, messages: Sequence[Signal], log: list[ContextMessage], *notes: str
+        self,
+        messages: Sequence[Signal],
+        log: list[ContextMessage],
+        hers: str,
+        *notes: str,
     ) -> str:
         message = messages[-1]
         kind = "private" if message.private else "group"
         parts = [
-            *self._mind(message, log),
+            *self._mind(messages, log, hers),
             self._groups(message),
             besides(message.chat_id, self._zone),
             *self._inside.here(message.chat_id),
@@ -143,45 +148,3 @@ class TurnContext:
             if lines
             else ""
         )
-
-    def _memory(self, message: Signal, log: list[ContextMessage]) -> str:
-        """Cards of the people in this talk and notes that match the message."""
-        ids = [message.sender_id, message.reply_to_sender_id]
-        ids += [item.sender_id for item in reversed(log)]
-        folded = message.text.casefold()
-        ids += [
-            person.user_id
-            for person in self._archive.people()
-            if any(name.casefold() in folded for name in (person.name, *person.aliases))
-        ]
-        people = [
-            person
-            for user_id in dict.fromkeys(ids)
-            if user_id and (person := self._archive.person(user_id))
-        ]
-        lines = [
-            self._card(person, message.chat_id, full=index < _FULL_CARDS)
-            for index, person in enumerate(people[:8])
-        ]
-        groups = self._journal.groups()
-        lines += [
-            f"- [{note.kind}] {escape(note.title)}: {_clean(note.body)}"
-            f"{origin(note, message.chat_id, groups)}"
-            for note in self._archive.search(message.text, 5)
-            if note.user_id is None
-        ]
-        if not lines:
-            return ""
-        return "<your_memory>\n{}\n</your_memory>".format("\n".join(lines))
-
-    def _card(self, person: Person, chat_id: int, *, full: bool) -> str:
-        names = ", ".join((person.name, *person.aliases))
-        text = f"- {escape(names)} (id:{person.user_id}): {_clean(person.portrait)}"
-        if not full:
-            return text
-        groups = self._journal.groups()
-        facts = "; ".join(
-            f"{_clean(note.body)}{origin(note, chat_id, groups)}"
-            for note in self._archive.facts(person.user_id)
-        )
-        return f"{text} Remembered: {facts or '—'}"

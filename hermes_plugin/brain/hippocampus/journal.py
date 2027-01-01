@@ -13,7 +13,7 @@ from ...core.messages import ContextMessage
 from ...db import Database
 from ...spinal_cord.signal import Signal
 
-_COLUMNS = (
+COLUMNS = (
     "message_id, role, text, sender_id, sender_name, created_at, "
     "reply_to_message_id, reply_to_text, reply_to_sender_id, reply_to_sender_name"
 )
@@ -104,14 +104,14 @@ class Journal:
     def since(self, chat_id: int, row_id: int) -> tuple[int, list[ContextMessage]]:
         """Talk newer than a row, and the newest row id."""
         rows = self._db.rows(
-            f"SELECT id, {_COLUMNS} FROM messages WHERE chat_id = ? AND id > ? "  # noqa: S608 - constants only
+            f"SELECT id, {COLUMNS} FROM messages WHERE chat_id = ? AND id > ? "  # noqa: S608 - constants only
             "AND role IN (?, ?) ORDER BY id",
             chat_id,
             row_id,
             *_TALK,
         )
         newest = rows[-1][0] if rows else row_id
-        return newest, [_to_context(row[1:]) for row in rows]
+        return newest, [to_context(row[1:]) for row in rows]
 
     def ids_after(self, chat_id: int, message_id: int) -> set[int]:
         """Ids of the chat's messages newer than one: none is an answer in words."""
@@ -151,13 +151,13 @@ class Journal:
     ) -> list[ContextMessage]:
         marks = ", ".join("?" for _ in roles)
         rows = self._db.rows(
-            f"SELECT {_COLUMNS} FROM messages WHERE chat_id = ? "  # noqa: S608 - constants only
+            f"SELECT {COLUMNS} FROM messages WHERE chat_id = ? "  # noqa: S608 - constants only
             f"AND role IN ({marks}) ORDER BY id DESC LIMIT ?",
             chat_id,
             *roles,
             limit,
         )
-        return [_to_context(row) for row in reversed(rows)]
+        return [to_context(row) for row in reversed(rows)]
 
     def _insert(self, chat_id: int, *values: object) -> None:
         self._db.write(
@@ -179,7 +179,7 @@ class Journal:
         )
 
 
-def _to_context(row: tuple) -> ContextMessage:
+def to_context(row: tuple) -> ContextMessage:
     return ContextMessage(
         id=row[0] or 0,
         role=row[1],

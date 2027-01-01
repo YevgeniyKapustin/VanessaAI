@@ -12,6 +12,7 @@ from ..accumbens.outcomes import Outcomes
 from ..amygdala.feelings import Feelings
 from ..hippocampus.diary import Diary
 from ..hippocampus.plans import Plans
+from ..hippocampus.reminded import Reminded
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
 
@@ -26,6 +27,7 @@ class Inside:
     plans: Plans
     mind: Mind
     said: InitiativeLog
+    reminded: Reminded
 
     def anywhere(self, message: Signal) -> tuple[str, ...]:
         """With her in every talk, an app's too."""
@@ -59,7 +61,8 @@ class Inside:
         """
         answer, came = self.outcomes.take(message, answer)
         answer, felt = self.feelings.take(message, answer)
-        return answer, f"felt: {felt} / came out: {came}"
+        answer, back = self.reminded.take(message, answer)
+        return answer, f"felt: {felt} / came out: {came} / reminds: {back}"
 
     def of_day(self, since: float) -> tuple[str, ...]:
         """What came to her by itself since she last slept."""

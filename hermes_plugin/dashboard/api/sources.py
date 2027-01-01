@@ -35,11 +35,6 @@ def data_dir() -> Path:
     return Path(plugin_data_dir(_PLUGIN))
 
 
-def plugin_dir() -> Path:
-    """The installed plugin: this file sits in ``<plugin>/dashboard/api``."""
-    return Path(__file__).resolve().parents[2]
-
-
 @contextmanager
 def _open(path: Path) -> Iterator[sqlite3.Connection | None]:
     if not path.exists():

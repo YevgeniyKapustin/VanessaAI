@@ -24,11 +24,8 @@ class Signal:
     is_command: bool = False
     for_other_bot: bool = False
     is_edit: bool = False
-    bare_media: bool = False
     mentions_bot: bool = False
-    mentions_other_user: bool = False
     reply_to_bot: bool = False
-    reply_to_other_user: bool = False
     reply_to_message_id: int | None = None
     reply_to_sender_id: int | None = None
     reply_to_sender_name: str | None = None

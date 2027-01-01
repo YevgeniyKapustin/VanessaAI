@@ -10,11 +10,9 @@ secrets.env
 
 plans/
 data/
-/knowledge/
 logs/
 *.log
 tmp/
-tmp_out.txt
 *.sqlite
 *.sqlite3
 *.db
@@ -22,8 +20,6 @@ tmp_out.txt
 .venv/
 venv/
 .cache/
-.huggingface/
-HF_HOME/
 __pycache__/
 *.py[cod]
 *$py.class

@@ -61,13 +61,11 @@ def _for_other_bot(text: str, bot: BotIdentity) -> bool:
     return bool(command) and command[1].casefold() != bot.username.casefold()
 
 
-def _mentions(raw: Any, text: str, bot: BotIdentity) -> tuple[bool, bool]:
-    """(the bot is tagged, somebody else is tagged)."""
+def _mentions_bot(raw: Any, text: str, bot: BotIdentity) -> bool:
     entities = _entities(raw)
     if not entities:
-        return _names_bot(text, bot), False
-    own = [_is_own(entity, fragment, bot) for entity, fragment in entities.items()]
-    return any(own), not all(own)
+        return _names_bot(text, bot)
+    return any(_is_own(entity, fragment, bot) for entity, fragment in entities.items())
 
 
 def _reply_fields(raw: Any, bot: BotIdentity) -> dict[str, Any]:
@@ -80,7 +78,6 @@ def _reply_fields(raw: Any, bot: BotIdentity) -> dict[str, Any]:
     text = reply.text or reply.caption
     return {
         "reply_to_bot": own,
-        "reply_to_other_user": not own,
         "reply_to_message_id": reply.message_id,
         "reply_to_sender_id": author.id,
         "reply_to_sender_name": bot_label(name) if author.is_bot and not own else name,
@@ -104,7 +101,6 @@ def from_event(event: Any, bot: BotIdentity) -> Signal | None:
     original = getattr(raw, "text", None) or getattr(raw, "caption", None) or ""
     # Hermes puts what it sees on a sticker into the text of the event.
     text = (event.text if kind in ("text", "sticker") else original) or original
-    own, other = _mentions(raw, original, bot)
     name = source.user_name or str(sender_id)
     return Signal(
         chat_id=chat_id,
@@ -117,9 +113,7 @@ def from_event(event: Any, bot: BotIdentity) -> Signal | None:
         is_command=kind == "command" or text.lstrip().startswith("/"),
         for_other_bot=_for_other_bot(original, bot),
         is_edit=bool(getattr(event, "edit_revision", None)),
-        bare_media=not text.strip() and kind in _PLACEHOLDERS,
-        mentions_bot=own,
-        mentions_other_user=other,
+        mentions_bot=_mentions_bot(raw, original, bot),
         sent_at=event.timestamp,
         pictures=_pictures(event),
         place=PLACE,

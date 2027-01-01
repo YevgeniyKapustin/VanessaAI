@@ -97,6 +97,9 @@ your own on top of it without the owner's agreement.
   not: the line of her quick look, a reflex, and the result of a scheduled task, which
   Hermes sends itself. Her words may tell a fact otherwise than the point did, the owner
   wants no check of that. Files and pictures go beside the words, from the point alone.
+- A turn whose last request failed has no thought: `spinal_cord/notices.py` knows it by
+  Hermes' hooks and lets its notice go out as it is. Given to her voice, it came back as
+  a made up answer that said the thing was done (seen live).
 - Rules of how she talks stand in `broca/*.md` and in the part `# Voice` of
   `prefrontal/persona.md`; her cortex is given neither.
 - The thought never goes to the chat, also when no words came. Every text of hers

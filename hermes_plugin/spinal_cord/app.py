@@ -25,6 +25,7 @@ from ..brain.thalamus.gate import Gate
 from ..brain.thalamus.turns import Turn, Turns, going_on, is_background_result
 from ..shared import Shared
 from .body import Body
+from .notices import Notices
 from .signal import Signal
 
 logger = logging.getLogger(__name__)
@@ -58,9 +59,11 @@ class Vanessa:
         self._mind = shared.inside.mind
         self._tiredness = shared.inside.tiredness
         self._work = Work()
+        self._notices = Notices()
 
     def register(self, ctx: Any, *, hold_stream: bool) -> None:
         """The hold stops the live text in every chat of the profile, an app's too."""
+        self._notices.register(ctx)
         ctx.register_hook("pre_llm_call", self.on_turn_start)
         ctx.register_hook("pre_tool_call", self.on_tool)
         ctx.register_hook("post_tool_call", self.on_tool_done)
@@ -147,16 +150,22 @@ class Vanessa:
         turns = self._turns.waiting()
         turn = turns[-1] if turns else None
         guest = turn is None or not full_access(turn.message.sender_id)
-        thought = read(for_guest(response_text) if guest else response_text)
+        text = for_guest(response_text) if guest else response_text
+        if self._notices.holds(session_id, text):
+            return text or SILENT
+        thought = read(text)
         words = self._speech.of(thought, [item.message for item in turns])
         if guest:
             words = for_guest(words)
+        sent = self._sent(turn, thought, words, session_id) if turn else None
+        return sent or parse(words).text or SILENT
+
+    def _sent(self, turn: Turn, *answer: Any) -> str | None:
         try:
-            sent = self._deliver(turn, thought, words, session_id) if turn else None
+            return self._deliver(turn, *answer)
         except Exception:
             logger.exception("delivery failed, sending the answer in one piece")
-            sent = None
-        return sent or parse(words).text or SILENT
+            return None
 
     def _deliver(
         self, turn: Turn, thought: Thought, words: str, session_id: str

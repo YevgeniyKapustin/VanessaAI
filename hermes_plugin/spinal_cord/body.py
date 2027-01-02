@@ -85,5 +85,8 @@ class Walking(Body, Protocol):
     async def move(self, how: str, **more: Any) -> bool:
         """``go``, ``turn``, ``jump`` or ``gesture``, done to the end."""
 
+    async def free(self) -> bool:
+        """Waits till nobody speaks. False when they have gone on meanwhile."""
+
     async def look(self) -> str:
         """What is before her eyes, in words; empty when they show nothing."""

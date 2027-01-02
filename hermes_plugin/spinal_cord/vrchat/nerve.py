@@ -36,6 +36,10 @@ class Nerve:
             logger.exception("gate failed, staying silent")
             return {**_SKIP, "reason": "gate_error"}
 
+    async def quiet(self, event: Any, adapter: Any, why: str) -> None:
+        """Nobody has said anything, and something comes to her all the same."""
+        await self._her.quiet(_signal(event), RoomBody(event, adapter), why)
+
     async def _admit(self, event: Any, gateway: Any) -> dict | None:
         work = self._work.busy(running_key(gateway, event.source))
         body = RoomBody(event, adapter_for(gateway, event.source))

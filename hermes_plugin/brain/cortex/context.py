@@ -58,7 +58,10 @@ class TurnContext:
         return self._block(messages, log, hers, *notes, tone=tone, turn=True)
 
     def glance(self, message: Signal) -> str:
-        """For a short look at one message: what she has not read stays unread."""
+        """For a short look at one message: what she has not read stays unread.
+
+        One without words is no message: only where she is and with whom.
+        """
         log = self._talk.recent(message.chat_id, {message.message_id})
         return self._block([message], log, "", tone=self._inside.tone())
 
@@ -121,7 +124,7 @@ class TurnContext:
             self._elsewhere(message, tone),
             _around(message),
             PROXY if is_proxy_question(message) else "",
-            *(self._current(item, turn=turn) for item in messages),
+            *(self._current(item, turn=turn) for item in messages if item.text),
             SEVERAL if len(messages) > 1 else "",
             *notes,
         ]

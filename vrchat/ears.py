@@ -23,7 +23,7 @@ _WINDOW, _LOUD = 6, 4
 # What was before that belongs to the phrase too.
 _BEFORE = 20
 # So many quiet frames end it, and no phrase is longer.
-_PAUSE, _LONGEST = 35, 1250
+_PAUSE, _LONGEST = 24, 1250
 # Loud frames after which it is surely a voice and no knock.
 _SURE = 12
 # Louder than the background so many times, and not a whisper of the usual voice.

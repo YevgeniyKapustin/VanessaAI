@@ -44,5 +44,8 @@ class RoomBody:
     async def move(self, how: str, **more: Any) -> bool:
         return await self._adapter.move(how, **more)
 
+    async def free(self) -> bool:
+        return await self._adapter.company.free()
+
     async def look(self) -> str:
         return await self._adapter.look()

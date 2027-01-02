@@ -91,6 +91,13 @@ class Gate:
         )
         return verdict
 
+    async def quiet(self, here: Signal, why: str) -> Verdict:
+        """Nobody has said anything: nothing to record and nothing to let through."""
+        glance = await self._look.quiet(here, why)
+        return Verdict(
+            reply=False, reason=glance.reason, line=glance.line, moves=glance.moves
+        )
+
     @staticmethod
     def _is_met(message: Signal) -> bool:
         """A stranger in private is turned away at the door, she never meets them."""

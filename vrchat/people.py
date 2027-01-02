@@ -13,8 +13,8 @@ import numpy as np
 from PIL import Image
 
 # The ground of the plate and the letters of a friend's name, and how far off they may be.
-_GROUND, _GROUND_OFF = np.array((15, 15, 25)), 6
-_LETTERS, _LETTERS_OFF = np.array((235, 185, 10)), 45
+_GROUND, _GROUND_OFF = (15, 15, 25), 6
+_LETTERS, _LETTERS_OFF = (235, 185, 10), 45
 # A dot of a letter has the ground so far to its left and to its right, by the size.
 _BESIDE = (1, 2, 4, 8, 14)
 # Fewer yellow dots than this on the ground are no name.
@@ -38,10 +38,12 @@ class Person:
 
 def friend(picture: Image.Image) -> Person | None:
     """The nearest one; None when no friend is before her."""
-    dots = np.asarray(picture.convert("RGB"), np.int16)
+    dots = np.asarray(picture.convert("RGB"))
+    yellow = _like(dots, _LETTERS, _LETTERS_OFF)
+    if np.count_nonzero(yellow) < _LEAST:
+        return None
     ground = _like(dots, _GROUND, _GROUND_OFF)
-    letters = _like(dots, _LETTERS, _LETTERS_OFF) & _beside(ground)
-    rows, columns = np.nonzero(letters)
+    rows, columns = np.nonzero(yellow & _beside(ground))
     if len(rows) < _LEAST:
         return None
     row, gap = int(np.median(rows)), len(dots) * _GAP
@@ -53,8 +55,12 @@ def friend(picture: Image.Image) -> Person | None:
     return Person(_angle(middle, dots.shape[1], dots.shape[0]), size / len(dots))
 
 
-def _like(dots: np.ndarray, colour: np.ndarray, off: int) -> np.ndarray:
-    return (np.abs(dots - colour) <= off).all(axis=2)
+def _like(dots: np.ndarray, colour: tuple[int, ...], off: int) -> np.ndarray:
+    alike = np.ones(dots.shape[:2], bool)
+    for part, usual in enumerate(colour):
+        least, most = max(0, usual - off), min(255, usual + off)
+        alike &= (dots[..., part] >= least) & (dots[..., part] <= most)
+    return alike
 
 
 def _beside(ground: np.ndarray) -> np.ndarray:

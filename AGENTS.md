@@ -66,6 +66,14 @@ your own on top of it without the owner's agreement.
   (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a
   plan move the same legs: `motor_cortex/moves.py` reads one move in words, from the look
   and from the tool.
+- There her body lives without her mind: `vrchat/standing.py` keeps the other in sight and
+  fidgets, with no model call, and tells only where they are (`cortex/space.py`). Silence
+  beside somebody presses in seconds (`hypothalamus/company.py`), longer each time nobody
+  takes it up, and she may then say or do something by the same quick look
+  (`basal_ganglia/quiet.md`). `spinal_cord/vrchat/company.py` knows whose word it is: a
+  pause inside a thought does not cut it in two, and a line of hers is dropped when they
+  have gone on meanwhile. Her own voice in their microphone is known as hers
+  (`temporal/own_voice.py`).
 - How she is comes to her as a word, and as nothing while she is well
   (`hypothalamus/tiredness.py`). Told as a story with hours ("you have just been woken") it
   came back as the answer, from two bots at once (seen live, 2027-01-02). The same goes for

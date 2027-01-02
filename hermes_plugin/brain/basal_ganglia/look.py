@@ -8,7 +8,8 @@ runs only when she chose to speak. What the message stirs in her comes with the 
 step, so her turn begins with it.
 
 Where people hear each other nobody waits for a turn: there the look is the answer
-itself, and her turn comes after it only when she needs more.
+itself, and her turn comes after it only when she needs more. When nobody speaks there,
+something may come to her by itself, by the same way.
 """
 
 from __future__ import annotations
@@ -32,9 +33,9 @@ from .glance import FAILED, Glance, spoken, written
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = 20.0
-_WRITTEN, _LIVE, _STIRS, _ALOUD = (
+_WRITTEN, _LIVE, _QUIET, _STIRS, _ALOUD = (
     Path(__file__).parent / name
-    for name in ("look.md", "live.md", "stirs.md", "../broca/aloud.md")
+    for name in ("look.md", "live.md", "quiet.md", "stirs.md", "../broca/aloud.md")
 )
 # Last in the message: with the request far above, the model answers the
 # message itself instead of deciding.
@@ -45,6 +46,9 @@ _ASK = (
 _ASK_LIVE = (
     "\n\nYour decision about <current_message>: PASS or SAY <words>, and on lines of "
     "their own MORE and DO <move> when there is a need."
+)
+_ASK_QUIET = (
+    "\n\n{why} Your decision: PASS or SAY <words>, and DO <move> on a line of its own."
 )
 # The model takes any "you" as itself, whoever is quoted above. Measured: only the
 # name here together with the same name in `to` helps, and quotes around it spoil it.
@@ -61,11 +65,9 @@ _BUSY = (
 
 
 @cache
-def _rules(place: Place, *, live: bool) -> str:
-    """``live``: for a talk where people hear each other."""
+def _rules(place: Place, what: Path) -> str:
     rules, stirs, aloud = (
-        path.read_text(encoding="utf-8").strip()
-        for path in (_LIVE if live else _WRITTEN, _STIRS, _ALOUD)
+        path.read_text(encoding="utf-8").strip() for path in (what, _STIRS, _ALOUD)
     )
     for name, text in (
         ("stirs", stirs),
@@ -101,7 +103,6 @@ class Look:
     async def glance(self, message: Signal, work: str | None = None) -> Glance:
         """Any failure lets the message pass: silence is the safe side."""
         live = is_heard(message.chat_id)
-        system = f"{identity()}\n\n{_rules(message.place, live=live)}"
         content = self._context.glance(message)
         if draws := self._inside.draws([message], self._inside.tone()):
             content += f"\n{draws}"
@@ -110,6 +111,19 @@ class Look:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
         else:
             content += _ASK_LIVE if live else _ASK
+        answer = await self._decided(message, _LIVE if live else _WRITTEN, content)
+        if answer is None:
+            return FAILED
+        return _read(answer, message, live=live, busy=bool(work))
+
+    async def quiet(self, here: Signal, why: str) -> Glance:
+        """Nobody speaks where she is with somebody: what comes to her then."""
+        content = self._context.glance(here) + _ASK_QUIET.format(why=why)
+        answer = await self._decided(here, _QUIET, content)
+        return FAILED if answer is None else spoken(answer)
+
+    async def _decided(self, message: Signal, rules: Path, content: str) -> str | None:
+        system = f"{identity()}\n\n{_rules(message.place, rules)}"
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": content},
@@ -121,9 +135,8 @@ class Look:
         except Exception as error:
             logger.warning("look failed, letting the message pass", exc_info=True)
             await self._alarm.failed(error)
-            return FAILED
+            return None
         self._alarm.worked()
         answer, stirred = self._inside.stir(message, (result.text or "").strip())
-        glance = _read(answer, message, live=live, busy=bool(work))
         logger.info("look %s: %s / %s", message.message_id, answer[:160], stirred)
-        return glance
+        return answer

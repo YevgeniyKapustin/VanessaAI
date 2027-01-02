@@ -6,9 +6,11 @@ whose voice it is, so among strangers she could not know who speaks.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import Any
 
+from ...brain.cortex.space import Space
 from ...brain.occipital.sight import Sight
 from ...config.settings import settings
 from ...shared import Shared
@@ -16,9 +18,11 @@ from .place import ROOM, TITLE
 
 _AROUND = (
     "You are in VRChat, in a body of your own, in a closed room, alone with {name}. "
-    "You hear each other's voices."
+    "You hear each other's voices. {where}"
 )
 _SEEN = " Before your eyes: {view}"
+# However sleepy she is, somebody beside her keeps her from nodding off.
+_ROUSED = 0.3
 
 
 class Room:
@@ -27,7 +31,9 @@ class Room:
         self._journal = shared.journal
         self._archive = shared.archive
         self._outbox = shared.outbox
+        self._tiredness = shared.inside.tiredness
         self.sight = Sight(shared.writer.describe)
+        self.space = Space()
 
     def enter(self, adapter: Any) -> None:
         """The channel is on: she can speak there first."""
@@ -44,8 +50,17 @@ class Room:
         name = known.name if known else next(iter(settings.owner_names), "your owner")
         return owner, name
 
+    def alertness(self) -> float:
+        """Asleep she speaks to nobody, till somebody has woken her."""
+        now, rhythm = time.time(), self._tiredness.rhythm
+        state = rhythm.state(now)
+        if state.asleep and not rhythm.up(state, now):
+            return 0.0
+        return max(_ROUSED, self._tiredness.alertness(now))
+
     async def around(self) -> str:
         """Where she is, and what she sees at this moment."""
-        around = _AROUND.format(name=self.speaker()[1])
+        name = self.speaker()[1]
+        around = _AROUND.format(name=name, where=self.space.told(name))
         view = await self.sight.seen()
         return around + _SEEN.format(view=view) if view else around

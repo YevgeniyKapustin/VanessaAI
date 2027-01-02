@@ -8,6 +8,9 @@ only ears, mouth, eyes and legs between them.
 - **mouth**: her voice goes into a virtual audio cable, and her client takes the other end
   as its microphone. Her words also stand above her head;
 - **eyes**: the picture of her client's window when somebody begins to speak;
+- **standing**: nobody stands still. While she means nothing by it, her body keeps you in
+  sight, looks aside for a moment, shifts from foot to foot and steps back when you come
+  too close. A voice or a move of her own ends it at once;
 - **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a
   friend by the plate with the name, which is yellow for friends, so she comes up, keeps
   by your side and turns to you when you speak. The accounts have to be friends, and the
@@ -41,8 +44,12 @@ If yours is open already, leave it so. Both files are for a double click: a prog
 keeps its own copy of the registry would start them with the settings of that copy.
 
 Open an invite-only room without music, invite her and bring her client into it by hand.
-Wear headphones, or your microphone gives her own voice back to her. Do not minimise her
+Wear headphones: without them your microphone gives her own voice back to her. She knows
+her words again and does not answer them, but yours under them are lost. Do not minimise her
 window, or she sees nothing; it may lie under others.
+
+When nobody speaks she may begin by herself, at first after some ten seconds, and ever
+later while you do not take it up. At night she sleeps, and your voice wakes her.
 
 She is told that you are the only one there. Do not let others in: she would take them for
 you.

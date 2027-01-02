@@ -9,6 +9,8 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from ...brain.temporal.own_voice import OwnVoice
+from .company import Company
 from .link import Link
 
 logger = logging.getLogger(__name__)
@@ -16,11 +18,14 @@ logger = logging.getLogger(__name__)
 _SEND = 10.0
 # What the voice performs and does not say: [laughs].
 _ACTED = re.compile(r"\s*\[[^\[\]\n]*\]")
+_SAMPLE = 2
 
 
 class Mouth:
-    def __init__(self, link: Link) -> None:
+    def __init__(self, link: Link, company: Company, own_voice: OwnVoice) -> None:
         self._link = link
+        self._own_voice = own_voice
+        self._company = company
         self._phrases: asyncio.Queue[str] = asyncio.Queue()
 
     def say(self, text: str) -> bool:
@@ -33,25 +38,36 @@ class Mouth:
     async def run(self) -> None:
         while True:
             text = await self._phrases.get()
+            await self._company.free()
             # People see the words too: a phrase is not lost with the voice.
-            await self._link.tell(op="say", text=_ACTED.sub("", text).strip())
+            shown = _ACTED.sub("", text).strip()
+            self._own_voice.says(shown)
+            await self._link.tell(op="say", text=shown)
+            loop, lasts = asyncio.get_running_loop(), 0.0
             try:
-                await asyncio.to_thread(self._voice, text, asyncio.get_running_loop())
+                lasts = await asyncio.to_thread(self._voice, text, loop)
             except Exception:
                 logger.warning("the phrase was only shown", exc_info=True)
+            self._company.speaks(lasts)
             await self._link.tell(op="said")
 
-    def _voice(self, text: str, loop: asyncio.AbstractEventLoop) -> None:
-        """Runs aside: the sound comes in pieces while it is still being made."""
+    def _voice(self, text: str, loop: asyncio.AbstractEventLoop) -> float:
+        """Runs aside: the sound comes in pieces while it is still being made.
+
+        How many seconds it lasts.
+        """
         voice = _streamer()
         if voice is None:
             logger.warning("no voice that streams is set in Hermes, only words go")
-            return
+            return 0.0
+        told_of = 0
         for piece in _even(voice.stream(text)):
             sound = base64.b64encode(piece).decode("ascii")
             told = self._link.tell(op="sound", rate=voice.sample_rate, pcm=sound)
             if not asyncio.run_coroutine_threadsafe(told, loop).result(_SEND):
-                return
+                break
+            told_of += len(piece)
+        return told_of / _SAMPLE / voice.sample_rate
 
 
 def _streamer() -> Any:

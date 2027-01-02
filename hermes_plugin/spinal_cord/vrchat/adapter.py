@@ -16,9 +16,11 @@ from hermes_constants import get_hermes_home
 
 from ...brain.brainstem.scope import profile_scope
 from ..platforms import VRCHAT
-from . import ears
+from .company import Company
+from .hearing import Hearing
 from .link import Link, Told
 from .mouth import Mouth
+from .nerve import Nerve
 from .place import ROOM, TITLE
 from .room import Room
 
@@ -26,19 +28,23 @@ logger = logging.getLogger(__name__)
 
 # The longest walk of hers, and the way of the answer.
 _MOVING = 20.0
+# How often she may feel that nobody speaks.
+_BEAT = 1.0
 
 
 class VRChat(BasePlatformAdapter):
     SUPPORTS_MESSAGE_EDITING = False
 
-    def __init__(self, config: PlatformConfig, room: Room) -> None:
+    def __init__(self, config: PlatformConfig, room: Room, nerve: Nerve) -> None:
         super().__init__(config=config, platform=Platform(VRCHAT))
         self._room = room
+        self._nerve = nerve
         self._home: Path = get_hermes_home()
-        self._clips: asyncio.Queue[bytes] = asyncio.Queue()
+        self.company = Company()
+        self._hearing = Hearing(self.company, self._heard)
         self._jobs: list[asyncio.Task[None]] = []
         self.link = Link(self._on_body)
-        self._mouth = Mouth(self.link)
+        self._mouth = Mouth(self.link, self.company, self._hearing.own_voice)
 
     async def connect(self, *, is_reconnect: bool = False) -> bool:
         del is_reconnect
@@ -47,10 +53,9 @@ class VRChat(BasePlatformAdapter):
         except OSError:
             logger.exception("the line for her body did not open")
             return False
-        self._jobs = [
-            asyncio.create_task(self._scoped(job))
-            for job in (self._mouth.run, self._hear)
-        ]
+        hearing = self._hearing
+        jobs = (self._mouth.run, hearing.listen, hearing.pass_on, self._beside)
+        self._jobs = [asyncio.create_task(self._scoped(job)) for job in jobs]
         self._room.enter(self)
         self._mark_connected()
         self._wire_plugin_handlers(None)
@@ -89,32 +94,67 @@ class VRChat(BasePlatformAdapter):
         if not found or not found.get("jpeg"):
             return ""
         self._room.sight.look(base64.b64decode(found["jpeg"]))
-        return await self._room.sight.seen(_MOVING)
+        return await self._room.sight.anew(_MOVING)
 
     def _on_body(self, told: Told) -> None:
         """What her body tells by itself."""
-        if told["op"] == "here":
-            self._room.open()
-            logger.info("her body is here")
-        elif told["op"] == "heard":
-            self._clips.put_nowait(base64.b64decode(told["wav"]))
-        elif told["op"] == "seen":
-            self._room.sight.look(base64.b64decode(told["jpeg"]))
+        known = {
+            "here": self._on_here,
+            "voice": self._on_voice,
+            "heard": self._on_heard,
+            "seen": self._on_seen,
+            "where": self._on_where,
+        }
+        if takes := known.get(told["op"]):
+            takes(told)
+
+    def _on_here(self, _told: Told) -> None:
+        self._room.open()
+        self.company.alone()
+        logger.info("her body is here")
+
+    def _on_voice(self, _told: Told) -> None:
+        self.company.voice()
+
+    def _on_heard(self, told: Told) -> None:
+        self._hearing.clip(base64.b64decode(told["wav"]))
+
+    def _on_seen(self, told: Told) -> None:
+        self._room.sight.look(base64.b64decode(told["jpeg"]))
+
+    def _on_where(self, told: Told) -> None:
+        if self._room.space.take(str(told["person"]), walks=bool(told["walks"])):
+            self.company.moved()
 
     async def _scoped(self, job: Any) -> None:
         """Her voice and her ears need the keys of this profile."""
         async with profile_scope(self._home):
             await job()
 
-    async def _hear(self) -> None:
-        """One after another: words keep their order."""
+    async def _heard(self, said: str) -> None:
+        await self.handle_message(await self._event(said))
+
+    async def _beside(self) -> None:
+        """Somebody is with her and nobody speaks: sooner or later something comes."""
         while True:
-            clip = await self._clips.get()
+            await asyncio.sleep(_BEAT)
+            if self._is_taken():
+                continue
             try:
-                if said := await ears.words(clip):
-                    await self.handle_message(await self._event(said))
+                await self._quiet(self.company.presses(self._room.alertness(), _BEAT))
             except Exception:
-                logger.warning("what was said did not reach her", exc_info=True)
+                logger.warning("nothing came to her", exc_info=True)
+
+    def _is_taken(self) -> bool:
+        """She answers, a turn of hers goes on, or there is nobody to speak to."""
+        taken = self._hearing.busy or bool(self._active_sessions)
+        return taken or not (self.link.up and self._room.space.beside)
+
+    async def _quiet(self, why: str) -> None:
+        if not why:
+            return
+        await self.look()
+        await self._nerve.quiet(await self._event(""), self, why)
 
     async def _event(self, said: str) -> MessageEvent:
         number, (speaker, name) = _number(), self._room.speaker()

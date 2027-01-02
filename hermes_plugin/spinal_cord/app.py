@@ -22,11 +22,12 @@ from ..brain.motor_cortex.moves import at_once
 from ..brain.prefrontal.doing import running_here
 from ..brain.prefrontal.thought import Thought, read
 from ..brain.prefrontal.work import Work
-from ..brain.thalamus.gate import Gate
+from ..brain.thalamus.gate import Gate, Verdict
 from ..brain.thalamus.turns import Turn, Turns, going_on, is_background_result
 from ..shared import Shared
 from .body import Body
 from .notices import Notices
+from .reach import is_heard
 from .signal import Signal
 
 logger = logging.getLogger(__name__)
@@ -83,17 +84,27 @@ class Vanessa:
         # With what she has heard or seen in it.
         message = verdict.heard or message
         # Before a turn of hers, or all she has to say to it.
-        said = await self._delivery.say(body, message, verdict.line)
-        if verdict.moves:
-            self._moving = asyncio.create_task(
-                at_once(body, message.place, verdict.moves)
-            )
+        said = await self._act(body, message, verdict)
         if not verdict.reply:
             await self._gestures.react(body, message, verdict.reaction)
             return Taken(reply=False, reason=verdict.reason)
         pictures = self._album.show(message)
         self._turns.open(Turn(message, body, asyncio.get_running_loop()))
         return Taken(reply=True, reason=verdict.reason, said=said, pictures=pictures)
+
+    async def quiet(self, here: Signal, body: Body, why: str) -> None:
+        """Nobody speaks where she is with somebody: she may, or may move."""
+        await self._act(body, here, await self._gate.quiet(here, why))
+
+    async def _act(self, body: Body, message: Signal, verdict: Verdict) -> str | None:
+        """Her line, and her move with it. Whoever has gone on is not talked over."""
+        if verdict.moves:
+            self._moving = asyncio.create_task(
+                at_once(body, message.place, verdict.moves)
+            )
+        if verdict.line and is_heard(message.chat_id) and not await body.free():
+            return None
+        return await self._delivery.say(body, message, verdict.line)
 
     def on_turn_start(
         self, session_id: str = "", platform: str = "", sender_id: str = "", **_: Any

@@ -17,6 +17,7 @@ from vrchat.line import Line, open_line
 from vrchat.mouth import Mouth
 from vrchat.osc import Osc
 from vrchat.people import Person, friend
+from vrchat.standing import Standing
 from vrchat.way import Way
 
 logger = logging.getLogger(__name__)
@@ -36,9 +37,11 @@ class Body:
         self._eyes = Eyes()
         self._legs = Legs(Osc())
         self._way = Way(self._legs, self._friend)
+        self._standing = Standing(self._way, self._where)
         self._loop = asyncio.get_running_loop()
         self._doing: set[asyncio.Task[Any]] = set()
         self._dots: asyncio.TimerHandle | None = None
+        self._silent = True
 
     async def live(self) -> None:
         stop = threading.Event()
@@ -46,16 +49,17 @@ class Body:
         hearing = asyncio.create_task(asyncio.to_thread(ears.listen, self._pid, stop))
         game_over = asyncio.create_task(self._till_the_game_ends())
         orders = asyncio.create_task(self._obey())
+        standing = asyncio.create_task(self._standing.live())
         try:
             await self._line.tell("here")
             logger.info("she is here")
-            lives = (hearing, game_over, orders)
+            lives = (hearing, game_over, orders, standing)
             done, _ = await asyncio.wait(lives, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()
         finally:
             stop.set()
-            for task in (game_over, orders, *self._doing):
+            for task in (game_over, orders, standing, *self._doing):
                 task.cancel()
             self._way.stay()
             self._legs.stand()
@@ -67,10 +71,13 @@ class Body:
 
     def _voice(self, side: float) -> None:
         """Somebody begins to speak: she turns to them and looks."""
+        self._standing.listens = True
+        self._do(self._line.tell("voice"))
         self._do(self._heed(side))
 
     def _phrase(self, clip: bytes) -> None:
         logger.info("heard %.1f s", len(clip) / 32000)
+        self._standing.listens = False
         self._thinks(on=True)
         self._do(self._line.tell("heard", wav=clip))
 
@@ -94,16 +101,24 @@ class Body:
 
     def _say(self, order: dict[str, Any]) -> None:
         logger.info("says: %s", order["text"])
+        self._silent = True
         self._thinks(on=False)
         self._legs.caption(order["text"])
 
     def _sound(self, order: dict[str, Any]) -> None:
+        if self._silent:
+            self._silent = False
+            logger.info("her voice begins")
         self._mouth.say(order["rate"], base64.b64decode(order["pcm"]))
 
     async def _move(self, order: dict[str, Any]) -> None:
         more = {k: v for k, v in order.items() if k not in ("op", "id")}
         logger.info("moves: %s", more)
         await self._line.tell("did", id=order["id"], done=await self._way.do(**more))
+
+    async def _where(self, person: str, walks: bool) -> None:
+        logger.info("beside her: %s", person or "nobody")
+        await self._line.tell("where", person=person, walks=walks)
 
     def _friend(self) -> Person | None:
         window = game.window(self._pid)

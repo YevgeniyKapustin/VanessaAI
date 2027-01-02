@@ -14,7 +14,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# An answer waits for her eyes so long and no longer.
+# The first time an answer waits for her eyes, so long and no longer.
 _WAIT = 0.7
 
 
@@ -29,8 +29,12 @@ class Sight:
         if self._looking is None or self._looking.done():
             self._looking = asyncio.create_task(self._take_in(picture))
 
-    async def seen(self, wait: float = _WAIT) -> str:
-        """The last view in words; empty when there was none."""
+    async def seen(self) -> str:
+        """The last view in words, at once; empty when there was none."""
+        return self._view or await self.anew(_WAIT)
+
+    async def anew(self, wait: float) -> str:
+        """The view she is taking in now, if it comes in time."""
         if self._looking is not None:
             await asyncio.wait({self._looking}, timeout=wait)
         return self._view

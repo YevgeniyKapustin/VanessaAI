@@ -33,14 +33,14 @@ def register_vrchat(
     ctx: Any, shared: Shared, her: Vanessa, start: Callable[[], None]
 ) -> None:
     """``start``: begins her life between the messages, if nothing has begun it yet."""
-    room = Room(shared, start)
+    room, nerve = Room(shared, start), Nerve(her)
     # Without a home Hermes tells everybody there to set one, and it would be said aloud.
     home = {"chat_id": str(ROOM), "name": TITLE}
 
     def body(config: Any) -> Any:
         from .adapter import VRChat
 
-        return VRChat(config, room)
+        return VRChat(config, room, nerve)
 
     ctx.register_platform(
         name=VRCHAT,
@@ -57,4 +57,4 @@ def register_vrchat(
         trusted_inbound=True,
         emoji="🥽",
     )
-    Nerve(her).register(ctx)
+    nerve.register(ctx)

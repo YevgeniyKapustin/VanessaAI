@@ -66,11 +66,22 @@ your own on top of it without the owner's agreement.
   (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a
   plan move the same legs: `motor_cortex/moves.py` reads one move in words, from the look
   and from the tool.
-- There her body lives without her mind: `vrchat/standing.py` keeps the other in sight and
-  fidgets, `vrchat/gaze.py` moves her eyes and lids, with no model call, and they tell only
-  where the other is (`cortex/space.py`). Her mind tells them one thing, how awake she is:
-  it stands on her face. Her body tells which gestures the avatar can show, and her mind
-  knows of no other. Silence
+- What goes on around her is one picture for all of her (owner's decision, 2027-01-02): no
+  behaviour is written in code for it, she is given the whole scene and decides herself.
+  `cortex/space.py` holds it: the place, who is there, came or left (`cortex/others.py`),
+  where the other is, also behind her back, what she sees and saw on each side
+  (`occipital/sight.py`), what her own body has just done. Every region takes it from
+  there at the moment it thinks: the quick look, her turn, her voice, her own thoughts, and
+  in one line her other chats. If she does something odd there, look first for what she
+  was not told.
+- There her body does by itself only what a body does without a thought:
+  `vrchat/standing.py` fidgets and keeps the eyes on the one before her, `vrchat/gaze.py`
+  moves her eyes and lids, with no model call. To turn back, to look for somebody or to step
+  away is hers. Her body tells what it knows: `vrchat/where.py` where the other is,
+  `vrchat/room.py` who is in the room, by the log of the game. Her mind tells it one thing,
+  how awake she is: it stands on her face. Her body tells which gestures the avatar can
+  show, and her mind knows of no other.
+- Silence
   beside somebody presses in seconds (`hypothalamus/company.py`), longer each time nobody
   takes it up, and she may then say or do something by the same quick look
   (`basal_ganglia/quiet.md`). `spinal_cord/vrchat/company.py` knows whose word it is: a

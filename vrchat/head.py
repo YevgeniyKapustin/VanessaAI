@@ -18,6 +18,8 @@ _FACING, _DRIFTED, _CORRECTIONS = 7.0, 12.0, 3
 _OFF, _HIGHEST = 6.0, 20.0
 # Nobody in sight: round, step by step.
 _STEP_ROUND, _STEPS_ROUND = 60.0, 6
+# She sees so far to each side.
+_SIGHT = 45.0
 # After a turn the picture has to stand still.
 SETTLES = 0.25
 # They were so near a moment ago: now they may be too near for their name to be seen.
@@ -44,23 +46,46 @@ class Head:
         self._tilt = 0.0
         # Her own head has moved since she last looked.
         self._moved = False
-        # When she last had somebody before her eyes, and where they are since.
-        self.seen_at = 0.0
-        self.seen: Seen | None = None
+        # When she last had somebody before her eyes, how they were then, and how far
+        # round from where she stood at first.
+        self._seen_at = 0.0
+        self._last: Seen | None = None
+        self._bearing = 0.0
+
+    @property
+    def heading(self) -> float:
+        return self._legs.heading
+
+    @property
+    def seen(self) -> Seen | None:
+        """Where they are from her now, if they have not moved since: she keeps it also
+        with her back to them."""
+        if self._last is None:
+            return None
+        return replace(self._last, side=around(self._bearing - self.heading))
 
     @property
     def before(self) -> Seen | None:
         """Who is there now, as far as she remembers a moment back."""
-        return self.seen if time.monotonic() - self.seen_at < _JUST else None
+        return self.seen if time.monotonic() - self._seen_at < _JUST else None
+
+    @property
+    def sees(self) -> bool:
+        """They are before her eyes, and it is not she who has turned away."""
+        return bool(self.before and abs(self.before.side) < _SIGHT)
+
+    def forget(self) -> None:
+        """They are not there any more, or she has walked away."""
+        self._last = None
 
     async def look(self) -> Seen | None:
         person = await asyncio.to_thread(self._see)
         if person is None:
             return None
         self._feel(person)
-        self.seen_at = time.monotonic()
-        self.seen = Seen(person.side, person.above, metres(person, self._tilt))
-        return self.seen
+        self._seen_at, self._bearing = time.monotonic(), self.heading + person.side
+        self._last = Seen(person.side, person.above, metres(person, self._tilt))
+        return self._last
 
     def _feel(self, person: Person) -> None:
         """What her own move has come to: by how far they slid before her eyes."""
@@ -78,15 +103,13 @@ class Head:
 
     async def turn(self, degrees: float) -> None:
         await self._legs.do("turn", degrees=degrees)
-        if self.seen:
-            self.seen = replace(self.seen, side=self.seen.side - degrees)
         await asyncio.sleep(SETTLES)
 
     async def tilt(self, degrees: float) -> None:
         await self._legs.do("tilt", degrees=degrees)
         self._tilt, self._moved = self._tilt + degrees, True
-        if self.seen:
-            self.seen = replace(self.seen, above=self.seen.above - degrees)
+        if self._last:
+            self._last = replace(self._last, above=self._last.above - degrees)
         await asyncio.sleep(SETTLES)
 
     async def begin(self) -> None:
@@ -130,7 +153,8 @@ class Head:
         return aside or off
 
     async def find(self) -> Seen | None:
-        if person := await self.look() or await self.regain():
+        person = await self.look() or await self.regain() or await self._remembered()
+        if person:
             return person
         for _ in range(_STEPS_ROUND):
             await self.turn(_STEP_ROUND)
@@ -138,12 +162,28 @@ class Head:
                 return person
         return None
 
+    async def _remembered(self) -> Seen | None:
+        """Where she last had them."""
+        if self.seen is None:
+            return None
+        await self.turn(self.seen.side)
+        return await self.look() or await self._up_close(self.seen)
+
     async def regain(self) -> Seen | None:
-        """They may have come close: up, then level again."""
-        if (seen := self.before) and seen.metres < _NEAR:
+        """They may have come close a moment ago."""
+        return await self._up_close(self.before if self.sees else None)
+
+    async def _up_close(self, seen: Seen | None) -> Seen | None:
+        """Their name may be above her sight: up, then level again."""
+        if seen and seen.metres < _NEAR:
             await self.tilt(_UP)
             # It is they who have moved.
             self._moved = False
             if person := await self.look():
                 return person
         return await self.look() if await self.level() else None
+
+
+def around(degrees: float) -> float:
+    """The same direction, by the shorter way round."""
+    return (degrees + 180.0) % 360.0 - 180.0

@@ -59,6 +59,7 @@ class Vanessa:
             shared.journal, self._gestures, shared.album, shared.answers, self._notes
         )
         self._mind = shared.inside.mind
+        self._space = shared.inside.space
         self._tiredness = shared.inside.tiredness
         self._work = Work()
         self._notices = Notices()
@@ -100,7 +101,7 @@ class Vanessa:
         """Her line, and her move with it. Whoever has gone on is not talked over."""
         if verdict.moves:
             self._moving = asyncio.create_task(
-                at_once(body, message.place, verdict.moves)
+                at_once(body, message.place, self._space, verdict.moves)
             )
         if verdict.line and is_heard(message.chat_id) and not await body.free():
             return None

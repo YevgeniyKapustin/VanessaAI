@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ...spinal_cord.body import Place
+from ..cortex.space import Space
 from ..thalamus.turns import Turn, Turns
 from .tool_call import ToolError, in_talk
 
@@ -25,9 +26,12 @@ _TIMEOUT = 60.0
 _STEPS, _FAR = 1.0, 10.0
 _WAYS = ("forward", "back", "left", "right")
 # Her eyes lead these, and need no numbers.
-_LED = ("come", "follow", "stay")
+_LED = ("come", "face", "follow", "stay")
+# After these she is in another spot.
+_WALKS = ("come", "follow", "go")
 _MOVES = (
-    "`come` (up to the one who is there with you), `follow` (you keep by their side), "
+    "`come` (up to the one who is there with you), `face` (you turn to them, wherever "
+    "they are), `follow` (you keep by their side), "
     "`stay` (no more), `go forward 2` (or back, left, right; the number is seconds), "
     "`turn 90` (degrees to the right, below zero to the left), `jump`, {gestures}"
 )
@@ -54,12 +58,25 @@ def read(text: str, place: Place) -> Move | None:
     return {"how": "gesture", "name": word} if word in place.gestures else None
 
 
-async def at_once(body: Any, place: Place, moves: tuple[str, ...]) -> None:
+async def _make(body: Any, space: Space, text: str, move: Move) -> bool:
+    """She knows what her own body did, and what it has come to."""
+    space.begins()
+    done = False
+    try:
+        done = await body.move(**move)
+    finally:
+        space.did(text, walked=move["how"] in _WALKS, done=done)
+    return done
+
+
+async def at_once(
+    body: Any, place: Place, space: Space, moves: tuple[str, ...]
+) -> None:
     """A reflex: nobody waits for the end of it."""
     for text in moves:
         move = read(text, place)
         try:
-            done = bool(move) and await body.move(**move)
+            done = bool(move) and await _make(body, space, text.strip(" .`"), move)
         except Exception:
             logger.warning("her body did not move", exc_info=True)
             return
@@ -67,8 +84,9 @@ async def at_once(body: Any, place: Place, moves: tuple[str, ...]) -> None:
 
 
 class Moves:
-    def __init__(self, turns: Turns, places: Mapping[str, Place]) -> None:
+    def __init__(self, turns: Turns, places: Mapping[str, Place], space: Space) -> None:
         self._turns = turns
+        self._space = space
         self._places = {name: it for name, it in places.items() if it.gestures}
 
     def register(self, ctx: Any) -> None:
@@ -95,25 +113,29 @@ class Moves:
         lines = str(args.get("do") or "").splitlines()
         if not place.gestures or not any(lines):
             raise ToolError("nothing to move")
-        doing = asyncio.run_coroutine_threadsafe(_all(turn, place, lines), turn.loop)
+        doing = asyncio.run_coroutine_threadsafe(
+            self._all(turn, place, lines), turn.loop
+        )
         try:
             return doing.result(_TIMEOUT)
         except TimeoutError as error:
             doing.cancel()
             raise ToolError("your body did not finish") from error
 
+    async def _all(self, turn: Turn, place: Place, lines: list[str]) -> dict[str, str]:
+        """With what they have come to: where she is now and what she sees."""
+        lines = [line.strip() for line in lines if line.strip()]
+        done = {line: await self._one(turn.body, place, line) for line in lines}
+        return {**done, "now": self._space.shown()}
 
-async def _all(turn: Turn, place: Place, lines: list[str]) -> dict[str, str]:
-    return {line: await _one(turn.body, place, line) for line in lines if line.strip()}
-
-
-async def _one(body: Any, place: Place, line: str) -> str:
-    if line.strip().lower() == _LOOK:
-        return await body.look() or "your eyes show nothing"
-    move = read(line, place)
-    if move is None:
-        return "your body does not know this"
-    return "done" if await body.move(**move) else "your body could not"
+    async def _one(self, body: Any, place: Place, line: str) -> str:
+        if line.lower() == _LOOK:
+            return "done" if await body.look() else "your eyes show nothing"
+        move = read(line, place)
+        if move is None:
+            return "your body does not know this"
+        done = await _make(body, self._space, line.strip("`"), move)
+        return "done" if done else "your body could not"
 
 
 def _walk(rest: list[str]) -> Move | None:

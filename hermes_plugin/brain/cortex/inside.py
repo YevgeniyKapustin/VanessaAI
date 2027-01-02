@@ -24,6 +24,7 @@ from ..hippocampus.reminded import Reminded
 from ..hypothalamus.tiredness import Tiredness
 from ..prefrontal.mind import Mind
 from ..thalamus.call import calls
+from .space import Space
 
 # Of her own thoughts: a glimpse in a talk, more when she is by herself.
 _IN_A_TALK, _BY_HERSELF = 2, 5
@@ -41,6 +42,7 @@ class Inside:
     mind: Mind
     said: InitiativeLog
     reminded: Reminded
+    space: Space
 
     def tone(self) -> Tone:
         """How awake she is and in what mood, right now."""
@@ -93,6 +95,12 @@ class Inside:
             slips.shown(self.db, chat_id, self.zone),
         )
 
+    def around(self, chat_id: int) -> str:
+        """Where her body is, all of it for a talk in that place."""
+        if self.space.is_in(chat_id):
+            return self.space.shown()
+        return self.space.in_short() if settings.other_chats else ""
+
     def draws(self, messages: Sequence[Signal], tone: Tone, *forms: str) -> str:
         """How the deed at hand draws her here, by what came of it before."""
         called = any(item.private or calls(item) for item in messages)
@@ -102,7 +110,8 @@ class Inside:
     def in_voice(self, chat_id: int) -> tuple[str, ...]:
         """How she is, for her words: it is heard in them."""
         now = datetime.now(self.zone).timestamp()
-        return self.day(now, self.tone()), self.feelings.shown(chat_id)
+        there = self.space.shown() if self.space.is_in(chat_id) else ""
+        return self.day(now, self.tone()), self.feelings.shown(chat_id), there
 
     def stir(self, message: Signal, answer: str) -> tuple[str, str]:
         """Keeps what the first step on a message says came to her by itself.
@@ -137,5 +146,6 @@ class Inside:
             self.mind.shown(0, tone),
             self.mind.take(now),
             self.stream.shown(_BY_HERSELF),
+            self.space.shown() if settings.other_chats else "",
         )
         return "\n".join(filter(None, blocks))

@@ -34,12 +34,12 @@ class Writer:
         )
         return result.text
 
-    async def describe(self, picture: Path) -> str:
+    async def describe(self, picture: Path, asked: str = _DESCRIBE) -> str:
         raw = await asyncio.to_thread(picture.read_bytes)
         kind = mimetypes.guess_type(picture.name)[0] or "image/jpeg"
         url = f"data:{kind};base64,{base64.b64encode(raw).decode('ascii')}"
         image = {"type": "image_url", "image_url": {"url": url}}
-        content = [{"type": "text", "text": _DESCRIBE}, image]
+        content = [{"type": "text", "text": asked}, image]
         result = await self._llm.acomplete(
             [{"role": "user", "content": content}],
             timeout=_WRITE_TIMEOUT,

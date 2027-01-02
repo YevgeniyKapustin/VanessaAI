@@ -10,7 +10,7 @@ from ...brain.hypothalamus import company
 
 # No phrase is longer: a body that went away in the middle of one.
 _LONGEST = 30.0
-# What has just changed moves her sooner than a silence does: as if it had lasted.
+# What has just changed moves her sooner than a silence does: as if it had lasted so long.
 _CAUGHT = 8.0
 
 
@@ -25,12 +25,15 @@ class Company:
         self._speaking = 0
         self._phrases = self._begun = 0
         self._since = time.time()
-        self._moved = False
+        self._moved, self._caught = False, 0.0
 
     def moved(self) -> None:
         """Somebody has come or gone aside: it catches her eye."""
-        self._begun, self._moved = 0, True
-        self._since = min(self._since, time.time() - _CAUGHT)
+        self._begun, self._moved, self._caught = 0, True, _CAUGHT
+
+    def stirred(self) -> None:
+        """She has moved herself: there is something else before her eyes."""
+        self._caught = _CAUGHT
 
     def voice(self) -> None:
         """Somebody begins to speak."""
@@ -64,11 +67,12 @@ class Company:
         quiet = time.time() - self._since
         if self._speaking or quiet <= 0:
             return ""
-        if not company.presses(quiet, self._begun, alertness, beat):
+        lasts = max(quiet, self._caught)
+        if not company.presses(lasts, self._begun, alertness, beat):
             return ""
         why = f"Nobody has spoken for {quiet:.0f} seconds."
         if self._moved:
             why = "Where they are has just changed."
-        self._begun, self._moved = self._begun + 1, False
+        self._begun, self._moved, self._caught = self._begun + 1, False, 0.0
         self._since = time.time()
         return why

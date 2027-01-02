@@ -15,17 +15,17 @@ import time
 from pathlib import Path
 
 from vrchat import game, osc
+from vrchat.room import LOGS, PROFILE, born, is_hers
 from vrchat.settings import Settings, Value, number, text, whole
 
 logger = logging.getLogger(__name__)
 
 _GAME = Path(os.environ["PROGRAMFILES(X86)"], "Steam/steamapps/common/VRChat")
-_LOGS = Path.home() / "AppData/LocalLow/VRChat/VRChat"
-_PROFILE, _ARRIVED = "--profile=1", "[Behaviour] Entering Room"
+_ARRIVED = "[Behaviour] Entering Room"
 _OPTIONS = (
     "--no-steam",
     "--no-vr",
-    _PROFILE,
+    PROFILE,
     f"--osc={osc.PORT}:127.0.0.1:{osc.PORT + 1}",
     "--fps=30",
     "--skip-registry-install",
@@ -80,13 +80,12 @@ def _wait(started: float) -> None:
 
 def _has_come(started: float) -> bool:
     """She stands in a world: the game writes it to the log of that start."""
-    fresh = (log for log in _LOGS.glob("output_log_*.txt") if _born(log) > started)
-    texts = (log.read_text(encoding="utf-8", errors="replace") for log in fresh)
-    return any(_PROFILE in text and _ARRIVED in text for text in texts)
-
-
-def _born(log: Path) -> float:
-    return log.stat().st_birthtime
+    fresh = (log for log in LOGS.glob("output_log_*.txt") if born(log) > started)
+    return any(
+        _ARRIVED in log.read_text(encoding="utf-8", errors="replace")
+        for log in fresh
+        if is_hers(log)
+    )
 
 
 def _lay_hers(settings: Settings) -> None:

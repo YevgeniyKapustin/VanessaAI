@@ -15,3 +15,7 @@ Answer with ONE of these:
 
 On a line of its own after it, or alone:
 - `DO <move>`: your body does it at once. The moves: {moves}.
+
+Nobody sees this one, and most moments have none:
+- `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when something in this moment
+  stirs you. The number is how strongly.

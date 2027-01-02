@@ -9,7 +9,7 @@ import threading
 from collections.abc import Coroutine
 from typing import Any
 
-from vrchat import avatar, game
+from vrchat import avatar, game, room
 from vrchat.ears import Ears
 from vrchat.eyes import Eyes, taken
 from vrchat.gaze import Gaze
@@ -22,6 +22,7 @@ from vrchat.osc import Osc
 from vrchat.people import Person, friend
 from vrchat.standing import Standing
 from vrchat.way import Way
+from vrchat.where import Whereabouts
 
 logger = logging.getLogger(__name__)
 
@@ -41,14 +42,21 @@ class Body:
         self._now = Now()
         osc = Osc()
         self._legs = Legs(osc)
-        head = Head(self._legs, self._friend)
+        self._head = head = Head(self._legs, self._friend)
         self._gaze = Gaze(osc, head, self._now)
-        self._way = Way(self._legs, head)
-        self._standing = Standing(self._way, head, self._now, self._where)
+        self._way = way = Way(self._legs, head)
+        self._where = Whereabouts(
+            head, lambda: way.follows, lambda where: line.tell("where", **where)
+        )
+        self._standing = Standing(way, head, self._now, self._where)
         self._loop = asyncio.get_running_loop()
         self._doing: set[asyncio.Task[Any]] = set()
 
     async def live(self) -> None:
+        shows = await asyncio.to_thread(avatar.gestures, self._pid)
+        # Before anything else: her mind waits for it.
+        await self._line.tell("here", gestures=shows)
+        logger.info("she is here, and can show %s", ", ".join(shows))
         stop = threading.Event()
         ears = Ears(self._from_ears(self._voice), self._from_ears(self._phrase))
         hearing = asyncio.create_task(asyncio.to_thread(ears.listen, self._pid, stop))
@@ -56,17 +64,15 @@ class Body:
         orders = asyncio.create_task(self._obey())
         standing = asyncio.create_task(self._standing.live())
         gaze = asyncio.create_task(self._gaze.live())
+        others = asyncio.create_task(room.watch(self._with))
         try:
-            shows = await asyncio.to_thread(avatar.gestures, self._pid)
-            await self._line.tell("here", gestures=shows)
-            logger.info("she is here, and can show %s", ", ".join(shows))
-            lives = (hearing, game_over, orders, standing, gaze)
+            lives = (hearing, game_over, orders, standing, gaze, others)
             done, _ = await asyncio.wait(lives, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()
         finally:
             stop.set()
-            for task in (game_over, orders, standing, gaze, *self._doing):
+            for task in (*lives[1:], *self._doing):
                 task.cancel()
             self._way.stay()
             self._legs.stand()
@@ -92,10 +98,14 @@ class Body:
 
     async def _heed(self, side: float) -> None:
         await self._way.heed(side)
+        await self._glance()
+
+    async def _glance(self) -> None:
+        """What is before her eyes now, if it is something else than before."""
         window = game.window(self._pid)
         seen = await asyncio.to_thread(self._eyes.glance, window) if window else None
         if seen:
-            await self._line.tell("seen", jpeg=seen)
+            await self._line.tell("seen", jpeg=seen, heading=self._head.heading)
 
     async def _obey(self) -> None:
         known = {
@@ -129,11 +139,17 @@ class Body:
     async def _move(self, order: dict[str, Any]) -> None:
         more = {k: v for k, v in order.items() if k not in ("op", "id")}
         logger.info("moves: %s", more)
-        await self._line.tell("did", id=order["id"], done=await self._way.do(**more))
+        done = await self._way.do(**more)
+        # Her mind has to know where the move has left her before it goes on.
+        await self._where.tell()
+        await self._line.tell("did", id=order["id"], done=done)
+        await self._glance()
 
-    async def _where(self, person: str, walks: bool) -> None:
-        logger.info("beside her: %s", person or "nobody")
-        await self._line.tell("where", person=person, walks=walks)
+    async def _with(self, there: dict[str, Any]) -> None:
+        """Who is in the room now."""
+        if not there["people"]:
+            self._head.forget()
+        await self._line.tell("room", **there)
 
     def _friend(self) -> Person | None:
         window = game.window(self._pid)
@@ -143,7 +159,8 @@ class Body:
     async def _look(self, number: int) -> None:
         window = game.window(self._pid)
         seen = await asyncio.to_thread(self._eyes.look, window) if window else None
-        await self._line.tell("did", id=number, jpeg=seen or "")
+        heading = self._head.heading
+        await self._line.tell("did", id=number, jpeg=seen or "", heading=heading)
 
     async def _till_the_game_ends(self) -> None:
         while game.process() == self._pid:  # noqa: ASYNC110 - only Windows knows

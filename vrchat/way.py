@@ -25,6 +25,9 @@ _ROUND_IT = (("right", 0.7), ("left", 1.4), ("right", 2.1))
 _FROM_ASIDE, _ALL_THE_WAY = 0.2, 90.0
 # She may do these on the way; anything else she begins ends the way she was on.
 _ON_THE_WAY = ("jump", "gesture")
+# After so many seconds of her own steps somebody out of her sight is no longer where she
+# remembers them.
+_WALKED = 1.0
 
 
 class Way:
@@ -54,9 +57,23 @@ class Way:
         if how == "follow":
             self._going = asyncio.create_task(self._follow())
             return True
-        return await self._go(
-            self.come() if how == "come" else self._legs.do(how, **more)
-        )
+        ways = {
+            "come": self.come,
+            "face": self._head.face,
+            "turn": self._turn,
+            "go": self._walks,
+        }
+        return how in ways and await self._go(ways[how](**more))
+
+    async def _turn(self, degrees: float) -> bool:
+        await self._head.turn(degrees)
+        return True
+
+    async def _walks(self, way: str, seconds: float) -> bool:
+        await self.step(way, seconds)
+        if seconds > _WALKED and await self._head.look() is None:
+            self._head.forget()
+        return True
 
     async def _beside(self, how: str, **more: Any) -> bool:
         """On a way she cannot tell her own head from the steps by her eyes."""

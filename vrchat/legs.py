@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -61,10 +62,20 @@ class Legs:
         self._osc = osc
         self._one = asyncio.Lock()
         self._caption: asyncio.Task[None] | None = None
+        # How far round she has turned, and the turn she is in: how fast, since when.
+        self._turned = 0.0
+        self._turning: tuple[float, float] | None = None
 
     @property
     def busy(self) -> bool:
         return self._one.locked()
+
+    @property
+    def heading(self) -> float:
+        """Degrees to the right from where she stood at first, also in the middle of a
+        turn. On a way to somebody her eyes lead her, and it is not counted."""
+        speed, since = self._turning or (0.0, 0.0)
+        return self._turned + speed * (time.monotonic() - since)
 
     async def do(self, how: str, **more: Any) -> bool:
         """One move after another. False for one this body does not know."""
@@ -94,8 +105,14 @@ class Legs:
             await asyncio.sleep(seconds)
 
     async def _turn(self, degrees: float) -> None:
-        async with self._held("LookHorizontal", 1.0 if degrees > 0 else -1.0):
-            await asyncio.sleep(abs(degrees) / TURNING)
+        aside = math.copysign(1.0, degrees)
+        async with self._held("LookHorizontal", aside):
+            self._turning = (aside * TURNING, time.monotonic())
+            try:
+                await asyncio.sleep(abs(degrees) / TURNING)
+            finally:
+                # One broken off has turned her too.
+                self._turned, self._turning = self.heading, None
 
     async def _tilt(self, degrees: float) -> None:
         async with self._held("LookVertical", math.copysign(_SOFTLY, degrees)):

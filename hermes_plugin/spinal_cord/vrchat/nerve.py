@@ -51,7 +51,7 @@ class Nerve:
 
 
 def _signal(event: Any) -> Signal:
-    source, scene = event.source, event.raw_message
+    source = event.source
     return Signal(
         chat_id=int(source.chat_id),
         private=False,
@@ -62,6 +62,5 @@ def _signal(event: Any) -> Signal:
         # There are only the two of them: whatever is said is said to her.
         mentions_bot=True,
         sent_at=event.timestamp,
-        place=scene.place,
-        around=scene.around,
+        place=event.raw_message,
     )

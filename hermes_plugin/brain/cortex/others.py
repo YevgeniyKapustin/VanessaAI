@@ -1,0 +1,76 @@
+"""Who is with her in the place where her body is, and who has just come or gone."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Mapping
+
+from .bearings import ago
+
+# So long it is news that somebody came.
+_FRESH = 180.0
+_ONE = 1
+# Names and avatars are chosen by people: nobody needs them longer.
+_LONGEST = 40
+
+
+class Others:
+    def __init__(self, name: str = "") -> None:
+        """``name``: whom she talks with there, as she knows them."""
+        self.name = name
+        self._world = self._avatar = ""
+        # None: nobody has told her yet.
+        self._people: dict[str, str] | None = None
+        self._came = self._left = 0.0
+
+    @property
+    def there(self) -> bool:
+        return bool(self._people)
+
+    def take(self, world: str, avatar: str, people: Mapping[str, str]) -> bool:
+        """The room as it is now. True when somebody has come in."""
+        before, now = self._people, time.time()
+        self._world, self._avatar = world[:_LONGEST], avatar[:_LONGEST]
+        self._people = {
+            name[:_LONGEST]: worn[:_LONGEST] for name, worn in people.items()
+        }
+        if before is None:
+            return False
+        came = bool(self._people.keys() - before.keys())
+        self._came = now if came else self._came
+        self._left = now if before.keys() - self._people.keys() else self._left
+        return came
+
+    def told(self, now: float) -> str:
+        """In words for her."""
+        world = f'It is the world "{self._world}".' if self._world else ""
+        avatar = f'You wear the avatar "{self._avatar}".' if self._avatar else ""
+        return " ".join(filter(None, (world, avatar, self._who(now))))
+
+    def for_eyes(self) -> str:
+        """Whom her eyes may meet, for the one that puts the picture in words."""
+        there = [_one(*person) for person in (self._people or {}).items()]
+        others = f"With them there: {', '.join(there)}. " if there else ""
+        own = f'They themselves wear the avatar "{self._avatar}".'
+        return others + own if self._avatar else others.strip()
+
+    def _who(self, now: float) -> str:
+        if self._people is None:
+            return ""
+        if not self._people:
+            left = f" {self.name} left {ago(now - self._left)}." if self._left else ""
+            return f"Nobody else is there.{left}"
+        fresh = now - self._came < _FRESH
+        came = f", came {ago(now - self._came)}" if fresh else ""
+        names = ", ".join(_one(*person) for person in self._people.items())
+        if len(self._people) == _ONE:
+            return (
+                f"{self.name} is there with you, nobody else: {names}{came}. "
+                "You hear each other's voices."
+            )
+        return f"There with you, and all hear your voice: {names}{came}."
+
+
+def _one(name: str, avatar: str) -> str:
+    worn = f' in the avatar "{avatar}"' if avatar else ""
+    return f'"{name}"{worn}'

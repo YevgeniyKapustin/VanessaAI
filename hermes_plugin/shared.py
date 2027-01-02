@@ -14,6 +14,7 @@ from .brain.cingulate.stream import Stream
 from .brain.cortex.context import TurnContext
 from .brain.cortex.inside import Inside
 from .brain.cortex.llm import Writer
+from .brain.cortex.space import Space
 from .brain.hippocampus.answers import Answers
 from .brain.hippocampus.days import Days
 from .brain.hippocampus.journal import Journal
@@ -24,6 +25,7 @@ from .brain.hypothalamus.zone import chat_zone
 from .brain.motor_cortex.stickers import Stickers
 from .brain.motor_cortex.vpn import Lease, build_lease
 from .brain.occipital.photos import Album
+from .brain.occipital.sight import Sight
 from .brain.prefrontal.mind import Mind
 from .brain.prefrontal.schedule import Posts
 from .brain.temporal.people import Archive
@@ -57,6 +59,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
 
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
     journal, archive, days = Journal(db), Archive(db), Days(db)
+    writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
     inside = Inside(
         db=db,
         zone=zone,
@@ -68,8 +71,8 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         mind=Mind(db, zone),
         said=InitiativeLog(db),
         reminded=Reminded(),
+        space=Space(Sight(writer.describe)),
     )
-    writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     recall = Recall(db, journal, archive, zone, days)
     return Shared(

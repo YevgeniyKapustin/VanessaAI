@@ -8,10 +8,14 @@ only ears, mouth, eyes and legs between them.
 - **mouth**: her voice goes into a virtual audio cable, and her client takes the other end
   as its microphone. Her words also stand above her head;
 - **eyes**: the picture of her client's window when somebody begins to speak;
-- **standing**: nobody stands still. While she means nothing by it, her body keeps you in
-  sight, looks aside for a moment, shifts from foot to foot and steps back when you come
-  too close, nods while you speak and moves her head with her own words. A voice or a move
-  of her own ends it at once;
+- **standing**: nobody stands still. While she means nothing by it, her body keeps its eyes
+  on you, looks aside for a moment, shifts from foot to foot, nods while you speak and moves
+  her head with her own words. A voice or a move of her own ends it at once. It does no
+  more than that: where to go, whom to face and what to look for she decides;
+- **where**: with her back to you she still knows where you are, by how far she has turned
+  since. Her mind is told of it each time it changes;
+- **room**: the log of her client tells in what world she is, who comes and who goes, and in
+  what avatar;
 - **gaze**: her eyes rest on your face, go aside while she thinks, and blink. Sleepy, her
   lids are heavy; asleep she stands with her eyes shut and her head down;
 - **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a

@@ -30,7 +30,7 @@ def build_her(
     attention = Attention(shared.db, inside.tiredness)
     gate = Gate(shared.journal, shared.archive, look, stir, attention, shared.album)
     tools.register(ctx, PLACES)
-    Moves(turns, PLACES).register(ctx)
+    Moves(turns, PLACES, inside.space).register(ctx)
     her = Vanessa(shared, turns, gate)
     her.register(ctx, hold_stream=hold_stream)
     Waiting(turns, shared.journal).register(ctx)

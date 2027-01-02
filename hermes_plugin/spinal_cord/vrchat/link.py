@@ -106,4 +106,4 @@ class Link:
             writer.close()
         if self._writer is writer:
             self._writer = None
-            logger.info("her body is gone")
+            self._heard({"op": "gone"})

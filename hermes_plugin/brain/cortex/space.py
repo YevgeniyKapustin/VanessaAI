@@ -18,7 +18,7 @@ from .bearings import Stand, ago, side
 from .others import Others
 
 # Her own moves stay with her so long, and so many of them.
-_RECENT, _MOVES = 600.0, 6
+_RECENT, _MOVES, _SHORT = 600.0, 6, 80
 # Nearer or farther by so many times catches her eye.
 _CAUGHT = 2.0
 # Within so many degrees she has not turned away herself.
@@ -131,7 +131,7 @@ class Space:
     def did(self, what: str, *, walked: bool, failed: str) -> None:
         """And the end of it."""
         self._moving = False
-        self._moves.append(Move(time.time(), what, failed))
+        self._moves.append(Move(time.time(), what[:_SHORT], failed))
         if walked:
             self._noticed = None
 

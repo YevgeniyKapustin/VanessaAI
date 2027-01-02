@@ -8,12 +8,14 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from ...spinal_cord.body import Place
 from ..cortex.space import Space
 from ..thalamus.turns import Turn, Turns
-from .move_words import Move, known, read
+from .move import Move
+from .move_words import known, read
 from .reaching import around, up_to
 from .tool_call import ToolError, in_talk
 
@@ -26,22 +28,49 @@ _TIMEOUT = 60.0
 # After these she is in another spot.
 _WALKS = ("go", "follow", "walk", "leap")
 # These do not end the way she is on.
-_BESIDE = ("jump", "gesture")
+_BESIDE = ("jump", "gesture", "switch", "size", "wear", "write")
 # What her body calls a move to the one who is there, and a walk without an aim.
 _TO_THEM = {"go": "come", "face": "face", "leap": "come"}
 _BLINDLY = {"walk": "go"}
 _FAILED = "it did not come off"
+_BLIND = "your eyes show nothing"
 
 
-async def _make(body: Any, space: Space, text: str, move: Move) -> str:
-    """She knows what her own body did, and what has come in the way; empty: nothing."""
-    failed = _FAILED
+@dataclass(frozen=True, slots=True)
+class Came:
+    """What a move has come to."""
+
+    # What has come in the way; empty: nothing.
+    failed: str = ""
+    # What she has of it.
+    got: str = ""
+
+
+async def _make(body: Any, space: Space, text: str, move: Move) -> Came:
+    """She knows what her own body did."""
+    came = Came(_FAILED)
     space.begins(way=move.how not in _BESIDE)
     try:
-        failed = await _do(body, space, move)
+        photo = move.how == "photo"
+        came = await (_photo if photo else _only)(body, space, move)
     finally:
-        space.did(text, walked=move.how in _WALKS, failed=failed)
-    return failed
+        space.did(text, walked=move.how in _WALKS, failed=came.failed)
+    return came
+
+
+async def _only(body: Any, space: Space, move: Move) -> Came:
+    return Came(await _do(body, space, move))
+
+
+async def _photo(body: Any, space: Space, move: Move) -> Came:
+    """Of what is before her eyes; she turns to what she wants on it."""
+    if move.to and (failed := await _do(body, space, Move("face", move.to))):
+        return Came(failed)
+    picture = await body.photo()
+    if not picture:
+        return Came(_BLIND)
+    file = await asyncio.to_thread(space.sight.keep, picture)
+    return Came(got=f"MEDIA:{file}")
 
 
 async def _do(body: Any, space: Space, move: Move) -> str:
@@ -66,11 +95,11 @@ async def at_once(
             logger.info("move %r: unknown", text[:40])
             continue
         try:
-            failed = await _make(body, space, text.strip(" .`"), move)
+            came = await _make(body, space, text.strip(" .`"), move)
         except Exception:
             logger.warning("her body did not move", exc_info=True)
             return
-        logger.info("move %r: %s", text[:40], failed or "done")
+        logger.info("move %r: %s", text[:40], came.failed or "done")
 
 
 class Moves:
@@ -120,8 +149,9 @@ class Moves:
 
     async def _one(self, body: Any, place: Place, line: str) -> str:
         if line.lower() == _LOOK:
-            return "done" if await body.look() else "your eyes show nothing"
+            return "done" if await body.look() else _BLIND
         move = read(line, place)
         if move is None:
             return "your body does not know this"
-        return await _make(body, self._space, line.strip("`"), move) or "done"
+        came = await _make(body, self._space, line.strip("`"), move)
+        return came.failed or f"done {came.got}".strip()

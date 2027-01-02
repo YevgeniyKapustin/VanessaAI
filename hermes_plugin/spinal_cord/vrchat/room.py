@@ -7,7 +7,7 @@ whose voice it is, so among strangers she could not know who speaks.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -18,6 +18,7 @@ from .place import PLACE, ROOM, TITLE
 
 # However sleepy she is, somebody beside her keeps her from nodding off.
 _ROUSED = 0.3
+_LONGEST = 40
 
 
 class Room:
@@ -35,12 +36,23 @@ class Room:
         self._outbox.connect(adapter, ROOM)
         self._start()
 
-    def open(self, gestures: Iterable[str]) -> None:
-        """Her body is there: the room is one of her chats from now on. ``gestures``:
-        what she can show in the avatar she wears."""
-        self.place = replace(PLACE, gestures=tuple(gestures) or PLACE.gestures)
+    def open(self) -> None:
+        """Her body is there: the room is one of her chats from now on."""
         self._journal.enable_group(ROOM, TITLE)
         self.space.enter(ROOM, TITLE, self.speaker()[1])
+
+    def able(self, told: Mapping[str, Any]) -> None:
+        """What she can show in the avatar she wears, and how she looks in it now. The
+        names are of strangers who made it: one short line each."""
+        things: Mapping[str, bool] = told.get("things", {})
+        self.place = replace(
+            PLACE,
+            gestures=tuple(told.get("gestures", ())) or PLACE.gestures,
+            things=tuple(map(_name, things)),
+            avatars=tuple(map(_name, told.get("avatars", ()))),
+        )
+        switched = [_name(name) for name, on in things.items() if on]
+        self.space.others.looks(float(told.get("size", 1.0)), switched)
 
     def speaker(self) -> tuple[int, str]:
         owner = min(settings.owner_ids, default=0)
@@ -55,3 +67,7 @@ class Room:
         if state.asleep and not rhythm.up(state, now):
             return 0.0
         return max(_ROUSED, self._tiredness.alertness(now))
+
+
+def _name(name: str) -> str:
+    return " ".join(name.split())[:_LONGEST]

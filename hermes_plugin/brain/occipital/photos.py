@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...config.settings import settings
 from ...db import Database
 from ...spinal_cord.signal import Signal
 from .glimpse import file_name
@@ -70,6 +71,15 @@ class Album:
         """Keep the pictures that came with this message."""
         for source in message.pictures:
             self._keep(message, Path(source))
+
+    def take(self, picture: bytes) -> Path:
+        """A photo of her own. It lies in her private chat with her owner."""
+        self._folder.mkdir(parents=True, exist_ok=True)
+        chat_id = min(settings.owner_ids, default=0)
+        name = f"{chat_id}_own_{time.time_ns() // 1_000_000}.jpg"
+        (self._folder / name).write_bytes(picture)
+        self._put(chat_id, settings.name, name, seen=True)
+        return self._folder / name
 
     def show(self, message: Signal) -> tuple[str, ...]:
         """She answers now: the fresh pictures of the chat she has not seen."""
@@ -141,15 +151,19 @@ class Album:
         except OSError:
             logger.warning("picture was not kept", exc_info=True)
             return
+        self._put(message.chat_id, message.sender_name, name, seen=False)
+
+    def _put(self, chat_id: int, sender: str, name: str, *, seen: bool) -> None:
         self._db.write(
-            "INSERT INTO photos (chat_id, sender_name, file, created_at) "
-            "VALUES (?, ?, ?, ?)",
-            message.chat_id,
-            message.sender_name,
+            "INSERT INTO photos (chat_id, sender_name, file, seen, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            chat_id,
+            sender,
             name,
+            int(seen),
             time.time(),
         )
-        self._forget_old(message.chat_id)
+        self._forget_old(chat_id)
 
     def _forget_old(self, chat_id: int) -> None:
         old = self._db.rows(

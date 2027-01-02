@@ -47,6 +47,9 @@ class RoomBody:
     async def picture(self) -> Picture | None:
         return await self._adapter.picture()
 
+    async def photo(self) -> bytes | None:
+        return await self._adapter.photo()
+
     async def reach(
         self, picture: Picture, x: float, y: float, **how: Any
     ) -> float | None:

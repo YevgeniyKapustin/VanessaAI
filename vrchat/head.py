@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
 from vrchat.people import Person
-from vrchat.range import face, level, metres
+from vrchat.range import Seen, face, level, metres
 
 # Within so many degrees aside she looks at them; her eyes alone do not go further.
 _FACING, _DRIFTED, _CORRECTIONS = 7.0, 12.0, 3
@@ -31,21 +31,19 @@ _LOWEST = -78.0
 _NODS_OFF = -25.0
 
 
-@dataclass(frozen=True)
-class Seen:
-    # Degrees to the right of where she looks, and of their name above it.
-    side: float
-    above: float
-    metres: float
-
-
 class Head:
     def __init__(
-        self, legs: Legs, balance: Balance, see: Callable[[], Person | None]
+        self,
+        legs: Legs,
+        balance: Balance,
+        see: Callable[[], Person | None],
+        eyes: Callable[[], float],
     ) -> None:
+        """``eyes``: how high above the floor they are now."""
         self._legs = legs
         self._balance = balance
         self._see = see
+        self._eyes = eyes
         # Up from level, as far as she knows: the game does not tell it.
         self._tilt = 0.0
         # Her own head has moved since she last looked.
@@ -92,14 +90,15 @@ class Head:
         if person is None:
             return None
         self._feel(person)
-        self._last = seen = Seen(person.side, person.above, metres(person, self._tilt))
+        far = metres(person, self._tilt, self._eyes())
+        self._last = seen = Seen(person.side, person.above, far)
         self._seen_at = time.monotonic()
         self._there = self.stand.off(seen.side, seen.metres)
         return seen
 
     def _feel(self, person: Person) -> None:
         """What her own move has come to: by how far they slid before her eyes."""
-        if (up := level(person)) is not None:
+        if (up := level(person, self._eyes())) is not None:
             self._tilt = up
         elif self._moved and self.before:
             self._tilt += self.before.above - person.above

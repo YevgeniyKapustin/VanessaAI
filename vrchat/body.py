@@ -8,11 +8,13 @@ import threading
 from collections.abc import Coroutine
 from typing import Any
 
-from vrchat import avatar, game, room
+from vrchat import game, room
 from vrchat.balance import Balance
+from vrchat.box import Box
 from vrchat.ears import Ears
 from vrchat.eyes import Eyes
 from vrchat.gaze import Gaze
+from vrchat.guise import Guise
 from vrchat.head import Head
 from vrchat.legs import Legs
 from vrchat.line import Line, open_line
@@ -34,15 +36,17 @@ _LOOKS_FOR_GAME, _AGAIN = 3.0, 10.0
 class Body:
     """One life of it, as long as the game and the line are there."""
 
-    def __init__(self, line: Line, pid: int, mouth: Mouth, height: float) -> None:
+    def __init__(self, line: Line, pid: int, mouth: Mouth) -> None:
         self._line = line
         self._pid = pid
         self._eyes = eyes = Eyes(pid)
         self._now = now = Now()
         osc = Osc()
         self._legs = legs = Legs(osc)
+        self._box = box = Box(osc)
+        self._guise = guise = Guise(osc, pid)
         self._balance = balance = Balance()
-        self._head = head = Head(legs, balance, self._friend)
+        self._head = head = Head(legs, balance, self._friend, lambda: guise.height)
         self._gaze = Gaze(osc, head, now)
         self._way = way = Way(legs, head, Stride(legs, head))
         where = Whereabouts(
@@ -51,11 +55,11 @@ class Body:
         self._standing = Standing(way, head, now, where)
         self._orders = Orders(
             line,
-            height=height,
+            guise=guise,
             now=now,
             mouth=mouth,
             eyes=eyes,
-            legs=legs,
+            box=box,
             head=head,
             way=way,
             where=where,
@@ -65,10 +69,11 @@ class Body:
         self._doing: set[asyncio.Task[Any]] = set()
 
     async def live(self) -> None:
-        shows = await asyncio.to_thread(avatar.gestures, self._pid)
+        await self._guise.learn()
+        shows = self._guise.told()
         # Before anything else: her mind waits for it.
-        await self._line.tell("here", gestures=shows)
-        logger.info("she is here, and can show %s", ", ".join(shows))
+        await self._line.tell("here", **shows)
+        logger.info("she is here")
         stop = threading.Event()
         ears = Ears(self._from_ears(self._voice), self._from_ears(self._phrase))
         hearing = asyncio.create_task(asyncio.to_thread(ears.listen, self._pid, stop))
@@ -78,6 +83,7 @@ class Body:
             self._balance.live(),
             self._standing.live(),
             self._gaze.live(),
+            self._guise.live(self._orders.looks),
             room.watch(self._with),
         )
         lives = [asyncio.create_task(one) for one in does]
@@ -108,9 +114,9 @@ class Body:
     def _phrase(self, clip: bytes) -> None:
         logger.info("heard %.1f s", len(clip) / 32000)
         self._now.heard()
-        self._legs.thinking(on=True)
+        self._box.thinking(on=True)
         # Nothing may come of it.
-        self._loop.call_later(THINKS, lambda: self._legs.thinking(on=self._now.thinks))
+        self._loop.call_later(THINKS, lambda: self._box.thinking(on=self._now.thinks))
         self._do(self._line.tell("heard", wav=clip))
 
     async def _heed(self, side: float) -> None:
@@ -148,10 +154,9 @@ async def run(host: str, port: int) -> None:
     mouth = Mouth()
     while True:
         pid = await _her_client()
-        height = await asyncio.to_thread(avatar.height, pid)
         try:
             async with open_line(host, port) as line:
-                await Body(line, pid, mouth, height).live()
+                await Body(line, pid, mouth).live()
         except (OSError, TimeoutError) as error:
             logger.warning("%s", error)
         logger.info("the line is closed")

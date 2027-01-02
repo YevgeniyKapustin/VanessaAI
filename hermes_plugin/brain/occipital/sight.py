@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -45,8 +46,10 @@ class View:
 
 
 class Sight:
-    def __init__(self, describe: Describe) -> None:
+    def __init__(self, describe: Describe, keep: Callable[[bytes], Path]) -> None:
+        """``keep``: a photo of hers, and the file it is in then."""
         self._describe = describe
+        self.keep = keep
         # Where she stands now and how she is turned.
         self.stand = Stand()
         self._views: list[View] = []

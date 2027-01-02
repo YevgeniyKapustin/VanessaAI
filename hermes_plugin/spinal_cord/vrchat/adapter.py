@@ -107,6 +107,10 @@ class VRChat(BasePlatformAdapter):
         self._room.space.sight.stand = stand(found)
         return Picture(int(found["id"]), base64.b64decode(found["jpeg"]))
 
+    async def photo(self) -> bytes | None:
+        found = await self.link.ask(_MOVING, op="photo")
+        return base64.b64decode(found["jpeg"]) if found else None
+
     async def reach(self, **to: Any) -> float | None:
         """A stride to a point of what she saw: metres still to go."""
         done = await self.link.ask(_MOVING, op="reach", **to)

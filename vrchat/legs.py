@@ -1,4 +1,4 @@
-"""Her legs, her hands and the words above her head, by OSC.
+"""Her legs and her hands, by OSC.
 
 An axis keeps its last value, so every move ends with a zero, also one that was broken
 off: otherwise she would walk into a wall for ever.
@@ -55,15 +55,12 @@ _TILTING, _SOFTLY = 92.0, 0.5
 _PRESS, _GESTURE = 0.15, 1.0
 # A leap: the run before it, and the time in the air.
 _RUN, _AIR = 0.25, 0.85
-# The box above her: at most so many letters, and a new one not too often.
-_BOX, _READING = 144, 3.5
 
 
 class Legs:
     def __init__(self, osc: Osc) -> None:
         self._osc = osc
         self._one = asyncio.Lock()
-        self._caption: asyncio.Task[None] | None = None
         self.gait = WALK
 
     @property
@@ -90,15 +87,6 @@ class Legs:
     def stand(self) -> None:
         for axis in _AXES:
             self._osc.send(f"/input/{axis}", 0.0)
-
-    def caption(self, text: str) -> None:
-        """Her words above her head, a long phrase by parts."""
-        if self._caption is not None:
-            self._caption.cancel()
-        self._caption = asyncio.create_task(self._show(parts(text)))
-
-    def thinking(self, *, on: bool) -> None:
-        self._osc.send("/chatbox/typing", on)
 
     async def _go(self, way: str, seconds: float) -> None:
         axis, value = _WAYS[way]
@@ -156,23 +144,5 @@ class Legs:
         finally:
             self._osc.send(f"/input/{axis}", 0.0)
 
-    async def _show(self, texts: list[str]) -> None:
-        for text in texts:
-            # At once, without the keyboard and without the sound of it.
-            self._osc.send("/chatbox/input", text, True, False)
-            await asyncio.sleep(_READING)
-
 
 _KNOWN = ("go", "turn", "tilt", "leap", "gesture")
-
-
-def parts(text: str) -> list[str]:
-    """Cut between words, each part fits the box."""
-    found = [""]
-    for word in text.split():
-        line = f"{found[-1]} {word}".strip()
-        if len(line) <= _BOX:
-            found[-1] = line
-        else:
-            found.append(word[:_BOX])
-    return [part for part in found if part]

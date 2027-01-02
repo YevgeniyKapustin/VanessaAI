@@ -9,7 +9,7 @@ from __future__ import annotations
 from ...spinal_cord.body import Picture, Walking
 from ..cortex.space import Space
 from ..occipital.finding import Point
-from .move_words import Move
+from .move import Move
 
 _STRIDES = 5
 # So many metres from where she stops before a thing she is there.

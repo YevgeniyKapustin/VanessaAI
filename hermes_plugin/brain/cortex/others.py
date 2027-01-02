@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from ..hippocampus.stems import stems
 from .bearings import ago
@@ -11,6 +11,8 @@ from .bearings import ago
 # So long it is news that somebody came.
 _FRESH = 180.0
 _ONE = 1
+# Nobody sees a smaller difference in her size.
+_USUAL = (0.9, 1.1)
 _THEM = ("him", "her", "them", "me", "you", "него", "нему", "ней", "нее", "тебе", "ним")
 # Names and avatars are chosen by people: nobody needs them longer.
 _LONGEST = 40
@@ -21,6 +23,8 @@ class Others:
         """``name``: whom she talks with there, as she knows them."""
         self.name = name
         self._world = self._avatar = ""
+        # How many times larger than usual she is, and what she has switched.
+        self._size, self._switched = 1.0, ""
         # None: nobody has told her yet.
         self._people: dict[str, str] | None = None
         self._came = self._left = 0.0
@@ -52,11 +56,21 @@ class Others:
         self._left = now if before.keys() - self._people.keys() else self._left
         return came
 
+    def looks(self, size: float, switched: Iterable[str]) -> None:
+        """How she herself looks there."""
+        self._size, self._switched = size, ", ".join(switched)
+
     def told(self, now: float) -> str:
         """In words for her."""
         world = f'It is the world "{self._world}".' if self._world else ""
         avatar = f'You wear the avatar "{self._avatar}".' if self._avatar else ""
-        return " ".join(filter(None, (world, avatar, self._who(now))))
+        return " ".join(filter(None, (world, avatar, self._own(), self._who(now))))
+
+    def _own(self) -> str:
+        switched = f"Switched in it: {self._switched}." if self._switched else ""
+        if _USUAL[0] < self._size < _USUAL[1]:
+            return switched
+        return f"You are {self._size:.1f} times your usual size. {switched}".strip()
 
     def for_eyes(self) -> str:
         """Whom her eyes may meet, for the one that puts the picture in words."""

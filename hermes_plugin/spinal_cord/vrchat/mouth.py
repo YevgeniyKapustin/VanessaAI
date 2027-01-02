@@ -39,15 +39,17 @@ class Mouth:
         while True:
             text = await self._phrases.get()
             await self._company.free()
-            # People see the words too: a phrase is not lost with the voice.
-            shown = _ACTED.sub("", text).strip()
-            self._own_voice.says(shown)
-            await self._link.tell(op="say", text=shown)
+            words = _ACTED.sub("", text).strip()
+            self._own_voice.says(words)
+            await self._link.tell(op="say", text=words)
             loop, lasts = asyncio.get_running_loop(), 0.0
             try:
                 lasts = await asyncio.to_thread(self._voice, text, loop)
             except Exception:
-                logger.warning("the phrase was only shown", exc_info=True)
+                logger.warning("no voice came", exc_info=True)
+            if not lasts:
+                # A phrase is not lost with the voice: it stands above her head.
+                await self._link.tell(op="write", text=words)
             self._company.speaks(lasts)
             await self._link.tell(op="said")
 

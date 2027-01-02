@@ -1,36 +1,79 @@
-"""What the avatar she wears can show and how tall she is in it: the game itself tells it,
-over HTTP (OSCQuery)."""
+"""The avatar she wears: how tall she is in it, what it can show and what of it can be
+switched. The game itself tells it, over HTTP (OSCQuery)."""
 
 from __future__ import annotations
 
 import json
 import subprocess
+from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 from typing import Any
 
 from vrchat.legs import EMOTES, HEAD
 
 _NETSTAT = (r"C:\Windows\System32\netstat.exe", "-ano", "-p", "TCP")
-_EMOTE, _EYES = "/avatar/parameters/VRCEmote", "/avatar/eyeheight"
-# Of her eyes above the floor, when the game does not tell.
-_USUAL = 1.45
 _HERE, _OK, _WAIT = "127.0.0.1:", 200, 1.0
+# Of her eyes above the floor, when the game does not tell.
+USUAL = 1.45
 # Nobody means it: her head moves so with her own words.
 _BY_ITSELF = "beat"
+_EMOTE, _SIZE = "VRCEmote", "ScaleFactor"
+# What the game may both tell and take, and that is on or off.
+_BOTH, _SWITCH = 3, ("T", "F")
+# These are about how the avatar moves by itself, nothing that people see on her.
+_INNER = ("VisemeControl", "EmotesControl", "BlinkEnable")
+# The names are of those who made the avatar.
+_MOST, _LONGEST = 24, 40
 
 
-def gestures(pid: int) -> list[str]:
-    """Her head moves in any avatar, the emotes only where there are some."""
-    emotes = any(_asked(port, _EMOTE) is not None for port in _ports(pid))
-    return [name for name in HEAD if name != _BY_ITSELF] + (
-        list(EMOTES) if emotes else []
+@dataclass(frozen=True)
+class Avatar:
+    number: str = ""
+    # Of her eyes, in metres, and how many times she is larger than it is made.
+    height: float = USUAL
+    size: float = 1.0
+    # Her head moves in any avatar, the emotes only where there are some.
+    gestures: tuple[str, ...] = tuple(name for name in HEAD if name != _BY_ITSELF)
+    # What of it can be switched, and whether it is switched now.
+    things: dict[str, bool] = field(default_factory=dict)
+
+
+def worn(port: int) -> Avatar | None:
+    """What she wears now; None when the game does not answer."""
+    told = _asked(port, "/avatar")
+    if told is None:
+        return None
+    avatar = told.get("CONTENTS", {})
+    shows = avatar.get("parameters", {}).get("CONTENTS", {})
+    emotes = tuple(EMOTES) if _EMOTE in shows else ()
+    return Avatar(
+        number=str(_value(avatar, "change", "")),
+        height=float(_value(avatar, "eyeheight", USUAL)),
+        size=float(_value(shows, _SIZE, 1.0)),
+        gestures=Avatar.gestures + emotes,
+        things=dict(_things(shows)[:_MOST]),
     )
 
 
-def height(pid: int) -> float:
-    """Of her eyes, in metres."""
-    told = (_asked(port, _EYES) for port in _ports(pid))
-    return next((float(d["VALUE"][0]) for d in told if d and d.get("VALUE")), _USUAL)
+def _things(shows: dict[str, Any]) -> list[tuple[str, bool]]:
+    return [
+        (name, bool(_value(shows, name, default=False)))
+        for name, one in shows.items()
+        if one.get("TYPE") in _SWITCH
+        and one.get("ACCESS") == _BOTH
+        and name not in _INNER
+        and len(name) <= _LONGEST
+    ]
+
+
+def _value(told: dict[str, Any], name: str, default: Any) -> Any:
+    values = told.get(name, {}).get("VALUE") or [default]
+    return default if values[0] is None else values[0]
+
+
+def port(pid: int) -> int | None:
+    """Where that client tells it; it takes another port at each start."""
+    return next((one for one in _ports(pid) if _asked(one, "/avatar")), None)
 
 
 def _asked(port: int, what: str) -> dict[str, Any] | None:
@@ -47,7 +90,6 @@ def _asked(port: int, what: str) -> dict[str, Any] | None:
 
 
 def _ports(pid: int) -> list[int]:
-    """Where that client listens; it takes other ports at each start."""
     told = subprocess.run(  # noqa: S603 - nothing of anybody else's goes into it
         _NETSTAT, capture_output=True, text=True, check=False
     )

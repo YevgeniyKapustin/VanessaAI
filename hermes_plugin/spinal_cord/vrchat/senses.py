@@ -33,6 +33,7 @@ class Senses:
     def take(self, told: Told) -> None:
         known = {
             "here": self._here,
+            "able": self._room.able,
             "gone": self._gone,
             "voice": self._voice,
             "heard": self._heard,
@@ -44,7 +45,8 @@ class Senses:
             takes(told)
 
     def _here(self, told: Told) -> None:
-        self._room.open(told.get("gestures", ()))
+        self._room.open()
+        self._room.able(told)
         self._company.alone()
         self.awake = None
         logger.info("her body is here")

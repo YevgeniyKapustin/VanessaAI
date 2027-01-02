@@ -7,15 +7,16 @@ it is none of a person: her body does it by itself.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import Any
 
 from ...spinal_cord.body import Place
+from .guise_words import read as read_guise
+from .guise_words import told as told_guise
+from .move import Move
 
 _TOLD = (
     "`go to <whom or what>`, `turn to <whom or what>`, `follow` (the one who is there "
     "with you), `stay` (no more), `look around`, `step back` (or forward, left, right), "
-    "`turn left` (or right, around), `jump`, `jump over <what>` (or onto), {gestures}. "
+    "`turn left` (or right, around), `jump`, `jump over <what>` (or onto), {gestures}, {guise}. "
     "Name a thing as you saw it; your body finds the way itself. In what manner may "
     "stand at the end: `slowly`, `running`, `jumping`"
 )
@@ -34,25 +35,20 @@ _TURNS = {"left": -90.0, "right": 90.0, "around": 180.0, "back": 180.0}
 _STEP, _WALK = 0.5, 1.5
 
 
-@dataclass(frozen=True, slots=True)
-class Move:
-    # How her body calls it.
-    how: str
-    # Whom or what it is to.
-    to: str = ""
-    manner: str = ""
-    more: dict[str, Any] = field(default_factory=dict)
-
-
 def known(place: Place) -> str:
     """The moves of her body there, in words; empty where she has none."""
     gestures = ", ".join(f"`{name}`" for name in place.gestures)
-    return _TOLD.format(gestures=gestures) if gestures else ""
+    if not gestures:
+        return ""
+    return _TOLD.format(gestures=gestures, guise=told_guise(place))
 
 
 def read(text: str, place: Place) -> Move | None:
     """None for what this body does not know."""
-    words = text.lower().strip(" .`").split()
+    text = text.strip(" .`")
+    if guise := read_guise(text, place):
+        return guise
+    words = text.lower().split()
     manner = _MANNERS.get(words[-1], "") if len(words) > 1 else ""
     word, *rest = (words[:-1] if manner else words) or [""]
     if word in _VERBS:

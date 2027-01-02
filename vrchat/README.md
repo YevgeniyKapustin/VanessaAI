@@ -6,8 +6,13 @@ only ears, mouth, eyes and legs between them.
 - **ears**: the sound of her client and of no other program, cut into phrases. So she
   never hears herself;
 - **mouth**: her voice goes into a virtual audio cable, and her client takes the other end
-  as its microphone. Her words also stand above her head;
-- **eyes**: the picture of her client's window when somebody begins to speak;
+  as its microphone. Above her head stands only what she means to write there, or a phrase
+  her voice did not come for;
+- **eyes**: the picture of her client's window when somebody begins to speak. She takes
+  photos with them too, and can send one;
+- **guise**: what of her avatar can be switched (a hat, a skirt), how large she is, and the
+  other avatars she has ever worn. The game tells it over OSCQuery, her mind is told
+  each time it changes;
 - **standing**: nobody stands still. While she means nothing by it, her body keeps its eyes
   on you, looks aside for a moment, shifts from foot to foot, nods while you speak and moves
   her head with her own words. A voice or a move of her own ends it at once. It does no
@@ -40,10 +45,12 @@ the host without a password.
 4. `start-vrchat.cmd` opens her client. Sign in there with her account.
 5. Nothing to set in it. All clients on a computer share one set of settings, so the
    program lays hers there while she starts (the cable as an open microphone, OSC on, no
-   earmuffs, voices alone and softly, portals that ask first), then puts yours back.
-6. Give her an avatar about as tall as yours: how far you are she tells by the height of
-   your name above her eyes. She nods and shakes her head in any. She can wave and dance only
-   in one with the usual emotes (`VRCEmote`), and is told so when her body starts.
+   earmuffs, voices alone and softly, portals that ask first, no hints of the game before
+   her eyes), then puts yours back.
+6. Give her an avatar or several: she can change to any she has worn once. How far you are
+   she tells by the height of your name above her eyes, so yours should be of a usual
+   height; her own may be any. She nods and shakes her head in any. She can wave and dance
+   only in one with the usual emotes (`VRCEmote`).
 7. Put the avatar on again once OSC is on (`Options`, `OSC` in the round menu): the game
    opens its face and eyes only as it loads.
 

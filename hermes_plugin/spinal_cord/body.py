@@ -28,6 +28,9 @@ class Place:
     voice: bool = False
     # The gestures of a body that walks there, seen and heard; none: no such body.
     gestures: tuple[str, ...] = ()
+    # What it has on and can switch, and the other avatars it can wear.
+    things: tuple[str, ...] = ()
+    avatars: tuple[str, ...] = ()
 
 
 NOWHERE = Place()
@@ -94,6 +97,9 @@ class Walking(Body, Protocol):
         """One move of ``motor_cortex/moves.py``, done to the end."""
 
     async def picture(self) -> Picture | None: ...
+
+    async def photo(self) -> bytes | None:
+        """A JPEG of what is before her eyes, as large as she sees it."""
 
     async def reach(
         self, picture: Picture, x: float, y: float, *, manner: str, walk: bool

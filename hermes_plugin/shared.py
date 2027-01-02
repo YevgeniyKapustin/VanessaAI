@@ -60,6 +60,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
     journal, archive, days = Journal(db), Archive(db), Days(db)
     writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
+    album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     inside = Inside(
         db=db,
         zone=zone,
@@ -71,9 +72,8 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         mind=Mind(db, zone),
         said=InitiativeLog(db),
         reminded=Reminded(),
-        space=Space(Sight(writer.describe)),
+        space=Space(Sight(writer.describe, album.take)),
     )
-    album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     recall = Recall(db, journal, archive, zone, days)
     return Shared(
         db=db,

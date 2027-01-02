@@ -41,6 +41,11 @@ _HERS = {
     "UI.Settings.Osc": whole(1),
     # A portal takes nobody who only walks into it: behind it are strangers.
     "VRC_ASK_TO_PORTAL": whole(1),
+    # The hints of the game and her own portrait in the corner are not in the world.
+    "VRC_DESKTOP_HUD_HIDDEN": whole(1),
+    "VRC_DESKTOP_HUD_SHOW_CONTEXTUAL_CONTROLS": whole(0),
+    "VRC_INPUT_SHOW_TOOLTIPS": whole(0),
+    "PersonalMirror.ShowFaceMirrorDesktop": whole(0),
     # Or she hears nobody farther than a step away.
     "VRC_EARMUFF_MODE": whole(0),
     # Voices alone, and softly: she hears them all the same.

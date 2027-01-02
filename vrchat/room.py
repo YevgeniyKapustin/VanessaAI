@@ -97,13 +97,13 @@ class Room:
 
 async def watch(tell: Tell) -> None:
     """For as long as her body lives."""
-    if log := await asyncio.to_thread(_hers):
+    if log := await asyncio.to_thread(hers):
         await Room(log).live(tell)
     logger.warning("her client writes no log: she does not know who is there")
     await asyncio.Event().wait()
 
 
-def _hers() -> Path | None:
+def hers() -> Path | None:
     """The last one of her client, not of the owner's."""
     logs = sorted(LOGS.glob("output_log_*.txt"), key=born, reverse=True)
     return next((path for path in logs if is_hers(path)), None)

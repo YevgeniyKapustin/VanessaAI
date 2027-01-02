@@ -16,7 +16,7 @@ _WHOLE = 2  # PW_RENDERFULLCONTENT: what the video card draws too
 # dots, the game still draws in real ones, and the right and lower edges are cut off.
 _REAL_DOTS = ctypes.c_void_p(-4)
 _ROWS_FROM_TOP = -1
-_SIDE, _QUALITY = 768, 70
+_SIDE, _QUALITY, _FINE = 768, 70, 92
 # A view is new from this mean difference of its small grey copies, of 255.
 _NEW, _SMALL = 6.0, (32, 18)
 
@@ -52,16 +52,19 @@ class Eyes:
         window = game.window(self._pid)
         return taken(window) if window else None
 
+    def photo(self) -> bytes | None:
+        """A JPEG as large as she sees."""
+        picture = self.picture()
+        return _jpeg(picture, _FINE) if picture else None
+
     def look(self) -> bytes | None:
-        """A JPEG."""
+        """A JPEG, small."""
         picture = self.picture()
         if picture is None:
             return None
         self._last, self.wide = _small(picture), picture.width / picture.height
         picture.thumbnail((_SIDE, _SIDE))
-        file = io.BytesIO()
-        picture.save(file, "JPEG", quality=_QUALITY)
-        return file.getvalue()
+        return _jpeg(picture, _QUALITY)
 
     def glance(self) -> bytes | None:
         """The same, but None also when it is the view she has just had."""
@@ -69,6 +72,12 @@ class Eyes:
         if picture is None or last is None or self._last is None:
             return picture
         return picture if np.abs(self._last - last).mean() > _NEW else None
+
+
+def _jpeg(picture: Image.Image, quality: int) -> bytes:
+    file = io.BytesIO()
+    picture.save(file, "JPEG", quality=quality)
+    return file.getvalue()
 
 
 def _small(picture: Image.Image) -> np.ndarray:

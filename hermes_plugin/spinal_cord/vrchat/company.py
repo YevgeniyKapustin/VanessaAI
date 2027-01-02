@@ -25,11 +25,11 @@ class Company:
         self._speaking = 0
         self._phrases = self._begun = 0
         self._since = time.time()
-        self._moved, self._caught = False, 0.0
+        self._news, self._caught = "", 0.0
 
-    def moved(self) -> None:
+    def moved(self, news: str) -> None:
         """Somebody has come or gone aside: it catches her eye."""
-        self._begun, self._moved, self._caught = 0, True, _CAUGHT
+        self._begun, self._news, self._caught = 0, news, _CAUGHT
 
     def stirred(self) -> None:
         """She has moved herself: there is something else before her eyes."""
@@ -45,7 +45,7 @@ class Company:
         self._speaking = max(0, self._speaking - 1)
         if said:
             self._phrases += 1
-            self._begun, self._moved = 0, False
+            self._begun, self._news = 0, ""
             self._since = time.time()
         if not self._speaking:
             self._silent.set()
@@ -70,9 +70,7 @@ class Company:
         lasts = max(quiet, self._caught)
         if not company.presses(lasts, self._begun, alertness, beat):
             return ""
-        why = f"Nobody has spoken for {quiet:.0f} seconds."
-        if self._moved:
-            why = "Where they are has just changed."
-        self._begun, self._moved, self._caught = self._begun + 1, False, 0.0
+        why = self._news or f"Nobody has spoken for {quiet:.0f} seconds."
+        self._begun, self._news, self._caught = self._begun + 1, "", 0.0
         self._since = time.time()
         return why

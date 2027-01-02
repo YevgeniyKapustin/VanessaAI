@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 
 from ...brain.temporal.own_voice import OwnVoice
@@ -35,7 +36,15 @@ class Hearing:
     async def listen(self) -> None:
         """One after another: words keep their order."""
         while True:
-            said = await ears.words(await self._clips.get())
+            clip = await self._clips.get()
+            begun = time.monotonic()
+            said = await ears.words(clip)
+            logger.info(
+                "heard: %d KB of sound became words in %.1f s, %d more wait",
+                len(clip) // 1024,
+                time.monotonic() - begun,
+                self._clips.qsize(),
+            )
             if self.own_voice.hears(said):
                 logger.info("her own voice came back to her")
                 said = ""

@@ -70,6 +70,13 @@ your own on top of it without the owner's agreement.
 - She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
   the orders she gave: so what she saw keeps its side also after she has walked off
   (`cortex/bearings.py`, `occipital/sight.py`).
+- When the picture before her changes, she is told which of the two has moved
+  (`cortex/beside.py`): on 2027-01-02 she turned herself, was not told so, and took it that
+  the other had run off. So near that the name is above her sight, her body goes by memory
+  and does not spin round to look for them.
+- The line to her body may be thin. Her voice goes packed (`spinal_cord/vrchat/packing.py`,
+  `vrchat/unpacking.py`) and no more than two seconds of it are on the way at once: what she
+  means her body to do goes by the same line. Without that one order came a minute late.
 - A portal leads among strangers, and she goes through one by merely walking into it (it
   happened in a check, 2027-01-02): `vrchat/client.py` makes portals ask first.
 - A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live

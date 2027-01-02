@@ -169,6 +169,8 @@ class Way:
     async def _straight(self) -> bool:
         if not await self._head.face():
             return False
+        if self._head.beside:
+            return True
         async with self._legs.led() as lead:
             near = await self._walk(lead)
         await asyncio.sleep(SETTLES)

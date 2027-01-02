@@ -6,7 +6,8 @@ import base64
 import logging
 
 from ...brain.cortex.bearings import Stand
-from ...brain.cortex.space import Space, Where
+from ...brain.cortex.beside import Where
+from ...brain.cortex.space import Space
 from .company import Company
 from .hearing import Hearing
 from .link import Told
@@ -67,10 +68,10 @@ class Senses:
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")
         where = Where(**{name: told[name] for name in names})
-        if self._space.take(where, stand(told)):
-            self._company.moved()
+        if news := self._space.take(where, stand(told)):
+            self._company.moved(news)
 
     def _with(self, told: Told) -> None:
         world, avatar = str(told["world"]), str(told["avatar"])
-        if self._space.room(world, avatar, dict(told["people"])):
-            self._company.moved()
+        if news := self._space.room(world, avatar, dict(told["people"])):
+            self._company.moved(news)

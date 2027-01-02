@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import logging
 import re
+import time
+from collections import deque
 from collections.abc import Iterator
+from concurrent.futures import Future
 from typing import Any
 
 from ...brain.temporal.own_voice import OwnVoice
 from .company import Company
-from .link import Link
+from .link import Link, Told
+from .packing import Packing
 
 logger = logging.getLogger(__name__)
 
-_SEND = 10.0
+# A piece of her voice is there by then, and so many seconds of it may be on the way.
+_SEND, _AHEAD = 10.0, 2.0
 # What the voice performs and does not say: [laughs].
 _ACTED = re.compile(r"\s*\[[^\[\]\n]*\]")
-_SAMPLE = 2
+_SAMPLE, _PAIR = 2, 4
 
 
 class Mouth:
@@ -62,14 +66,36 @@ class Mouth:
         if voice is None:
             logger.warning("no voice that streams is set in Hermes, only words go")
             return 0.0
-        told_of = 0
+        begun, first, lasts = time.monotonic(), 0.0, 0.0
+        packing, on_way = Packing(), deque[tuple[Future[Told | None], float]]()
         for piece in _even(voice.stream(text)):
-            sound = base64.b64encode(piece).decode("ascii")
-            told = self._link.tell(op="sound", rate=voice.sample_rate, pcm=sound)
-            if not asyncio.run_coroutine_threadsafe(told, loop).result(_SEND):
+            sound = {"rate": voice.sample_rate, **packing.pack(piece)}
+            told = self._link.ask(_SEND, op="sound", **sound)
+            seconds = len(piece) / _SAMPLE / voice.sample_rate
+            on_way.append((asyncio.run_coroutine_threadsafe(told, loop), seconds))
+            first = first or time.monotonic() - begun
+            if not _arrived(on_way, _AHEAD):
+                logger.warning("the line is too thin for her voice")
                 break
-            told_of += len(piece)
-        return told_of / _SAMPLE / voice.sample_rate
+            lasts += seconds
+        _arrived(on_way, 0.0)
+        logger.info(
+            "said: %.1f s of voice, its first sound after %.1f s, all there in %.1f s",
+            lasts,
+            first,
+            time.monotonic() - begun,
+        )
+        return lasts
+
+
+def _arrived(on_way: deque[tuple[Future[Told | None], float]], most: float) -> bool:
+    """Waits till no more than ``most`` seconds of her voice are on the way: what she
+    means her body to do goes by the same line, and must not stand behind it. False:
+    a piece has not come there in time."""
+    while on_way and sum(seconds for _, seconds in on_way) > most:
+        if on_way.popleft()[0].result() is None:
+            return False
+    return True
 
 
 def _streamer() -> Any:
@@ -80,11 +106,11 @@ def _streamer() -> Any:
 
 
 def _even(pieces: Iterator[bytes]) -> Iterator[bytes]:
-    """A sample is two bytes, and a piece may end in the middle of one."""
+    """Samples go by pairs, and a piece may end in the middle of one."""
     left = b""
     for piece in pieces:
         sound = left + piece
-        whole = len(sound) & ~1
+        whole = len(sound) // _PAIR * _PAIR
         left = sound[whole:]
         if whole:
             yield sound[:whole]

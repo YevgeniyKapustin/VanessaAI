@@ -25,6 +25,8 @@ _SIGHT = 45.0
 SETTLES = 0.25
 # They were so near a moment ago: now they may be too near for their name to be seen.
 _JUST, _NEAR, _UP = 3.0, 2.5, 20.0
+# So near and so lately: they are still there, though their name is out of her sight.
+_CLOSE, _LATELY = 1.6, 20.0
 # Her head goes so far down and no further: from there she knows where level is.
 _LOWEST = -78.0
 # It hangs so far down in sleep.
@@ -80,6 +82,13 @@ class Head:
     def sees(self) -> bool:
         """They are before her eyes, and it is not she who has turned away."""
         return bool(self.before and abs(self.before.side) < _SIGHT)
+
+    @property
+    def beside(self) -> bool:
+        """They are close before her, and she knows it also without their name."""
+        there, lately = self.seen, time.monotonic() - self._seen_at < _LATELY
+        near = there and there.metres < _CLOSE and abs(there.side) < _SIGHT
+        return bool(near and lately)
 
     def forget(self) -> None:
         """They are not there any more."""
@@ -146,7 +155,7 @@ class Head:
             if person is None or not await self._correct(person):
                 break
             person = await self.look()
-        return person is not None
+        return person is not None or self.beside
 
     async def keep(self, person: Seen) -> bool:
         """After somebody who moves; False when there is no need."""
@@ -163,7 +172,7 @@ class Head:
 
     async def find(self) -> Seen | None:
         person = await self.look() or await self.regain() or await self._remembered()
-        if person:
+        if person or self.beside:
             return person
         for _ in range(_STEPS_ROUND):
             await self.turn(_STEP_ROUND)

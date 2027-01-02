@@ -46,11 +46,9 @@ class View:
 
 
 class Sight:
-    def __init__(
-        self, describe: Describe, glance: Describe, keep: Callable[[bytes], Path]
-    ) -> None:
+    def __init__(self, glance: Describe, keep: Callable[[bytes], Path]) -> None:
         """``keep``: a photo of hers, and the file it is in then."""
-        self._describe, self._glance = describe, glance
+        self._glance = glance
         self.keep = keep
         # Where she stands now and how she is turned.
         self.stand = Stand()
@@ -128,7 +126,7 @@ class Sight:
         place = self._place
         try:
             question = _RULES.replace("{whom}", whom)
-            text = await asked(self._describe, picture, question)
+            text = await asked(self._glance, picture, question)
         except Exception:
             logger.warning("she did not make out what she sees", exc_info=True)
             return

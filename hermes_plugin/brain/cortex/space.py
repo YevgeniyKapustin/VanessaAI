@@ -14,39 +14,13 @@ from dataclasses import dataclass
 from html import escape
 
 from ..occipital.sight import Sight
-from .bearings import Stand, ago, side
+from .bearings import Stand, ago
+from .beside import Beside, Where
 from .others import Others
 
 # Her own moves stay with her so long, and so many of them.
 _RECENT, _MOVES, _SHORT = 600.0, 6, 80
-# Nearer or farther by so many times catches her eye.
-_CAUGHT = 2.0
-# Within so many degrees she has not turned away herself.
-_STILL = 15.0
 _WALKS = "You walk after them."
-
-
-@dataclass(frozen=True, slots=True)
-class Where:
-    """The one beside her, as her eyes had them last."""
-
-    # Degrees to her right; None: she does not know where they are.
-    side: float | None
-    metres: float | None
-    seen: bool
-    walks: bool
-
-    def told(self, name: str, unseen: float) -> str:
-        """``unseen``: for how long she has not seen them."""
-        if self.side is None or self.metres is None:
-            return f"You do not know where {name} is."
-        place = f"{side(self.side)}, about {max(1, round(self.metres))} m away"
-        if self.seen:
-            return f"{name} is {place}."
-        return f"You do not see {name}: {ago(unseen)} they were {place}."
-
-
-_NOWHERE = Where(None, None, seen=False, walks=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,9 +42,7 @@ class Space:
         # The chat of that place; 0: her body is nowhere.
         self._chat = 0
         self._place = ""
-        self._where = _NOWHERE
-        self._seen_at = 0.0
-        self._noticed: float | None = None
+        self._beside = Beside()
         self._moves: deque[Move] = deque(maxlen=_MOVES)
         # She is in the middle of a move.
         self._moving = False
@@ -84,7 +56,7 @@ class Space:
         self.others = Others(name)
 
     def leave(self) -> None:
-        self._chat, self._where, self._noticed = 0, _NOWHERE, None
+        self._chat, self._beside = 0, Beside()
         self._moves.clear()
         self.sight.forget()
 
@@ -93,35 +65,19 @@ class Space:
         """Somebody is with her."""
         return bool(self._chat) and self.others.there
 
-    def room(self, world: str, avatar: str, people: Mapping[str, str]) -> bool:
-        """Who is in the room. True when somebody has come in."""
+    def room(self, world: str, avatar: str, people: Mapping[str, str]) -> str:
+        """Who is in the room. What is news of it; empty: nothing."""
         if self.others.is_elsewhere(world):
             self.sight.forget()
-        return self.others.take(world, avatar, people)
+        came = self.others.take(world, avatar, people)
+        return f"{self.others.name} has come." if came else ""
 
-    def take(self, where: Where, stand: Stand) -> bool:
-        """What her body tells. True when they have come nearer, gone off or out of her
-        sight, and it is not she who has moved."""
-        turned = stand.heading - self.sight.stand.heading
-        lost = self._where.seen and not where.seen
-        if where.seen or lost:
-            self._seen_at = time.time()
-        self._where = where
-        self.sight.stand = stand
-        if lost:
-            return not self._moving and abs(turned) < _STILL
-        return self._catches(where.metres) if where.seen else False
-
-    def _catches(self, metres: float | None) -> bool:
-        """It is they who have come or gone, not she."""
-        before = self._noticed
-        if self._moving or self._where.walks or not (before and metres):
-            self._noticed = metres
-            return False
-        if 1 / _CAUGHT < metres / before < _CAUGHT:
-            return False
-        self._noticed = metres
-        return True
+    def take(self, where: Where, stand: Stand) -> str:
+        """What her body tells. What has changed of the other, if it is not she who has
+        moved; empty: nothing."""
+        before, self.sight.stand = self.sight.stand, stand
+        news = self._beside.take(where, before, stand, moving=self._moving)
+        return news.format(name=self.others.name)
 
     def begins(self, *, way: bool) -> None:
         """A move of her own. ``way``: it leads her somewhere."""
@@ -133,7 +89,7 @@ class Space:
         self._moving = False
         self._moves.append(Move(time.time(), what[:_SHORT], failed))
         if walked:
-            self._noticed = None
+            self._beside.walked()
 
     def look(self, picture: bytes, stand: Stand) -> None:
         self.sight.look(picture, stand, self.others.for_eyes())
@@ -149,8 +105,8 @@ class Space:
         parts = [
             f"You are in {self._place}, in a body of your own.",
             self.others.told(now),
-            self._where.told(name, now - self._seen_at) if self.together else "",
-            _WALKS if self._where.walks else "",
+            self._beside.told(name, now) if self.together else "",
+            _WALKS if self._beside.where.walks else "",
             self._done(now),
             self.sight.told(now),
         ]

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import logging
 from collections.abc import Callable, Coroutine
 from dataclasses import asdict
@@ -17,6 +16,7 @@ from vrchat.line import Line
 from vrchat.mouth import Mouth
 from vrchat.now import Now
 from vrchat.stride import Look, spot
+from vrchat.unpacking import unpacked
 from vrchat.way import Way
 from vrchat.where import Whereabouts
 
@@ -84,11 +84,13 @@ class Orders:
         self._box.thinking(on=False)
 
     def _sound(self, order: dict[str, Any]) -> None:
-        pcm = base64.b64decode(order["pcm"])
+        pcm = unpacked(order["packed"], order["last"], order["size"])
         if not self._now.speaks:
             logger.info("her voice begins")
         self._now.says(len(pcm) / _SAMPLE / order["rate"])
         self._mouth.say(order["rate"], pcm)
+        # The next piece waits for it: so nothing piles up on a thin line.
+        self._aside(self._line.tell("did", id=order["id"]))
 
     def _wakes(self, order: dict[str, Any]) -> None:
         logger.info("awake: %.1f", order["level"])

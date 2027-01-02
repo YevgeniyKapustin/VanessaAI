@@ -50,8 +50,8 @@ def around(degrees: float) -> float:
 
 
 class Balance(asyncio.DatagramProtocol):
-    def __init__(self, others: Callable[[str, float], None]) -> None:
-        """``others``: takes what the game tells beside her movement."""
+    def __init__(self, *others: Callable[[str, float], None]) -> None:
+        """``others``: each takes what the game tells beside her movement."""
         self._others = others
         self._stand = Stand(0.0, (0.0, 0.0))
         self._goes = {_ASIDE: 0.0, _AHEAD: 0.0, _ROUND: 0.0}
@@ -72,7 +72,8 @@ class Balance(asyncio.DatagramProtocol):
             self._go_on()
             self._goes[name] = value
         else:
-            self._others(name, value)
+            for takes in self._others:
+                takes(name, value)
 
     @property
     def stand(self) -> Stand:

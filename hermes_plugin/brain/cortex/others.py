@@ -33,6 +33,11 @@ class Others:
     def there(self) -> bool:
         return bool(self._people)
 
+    @property
+    def hand(self) -> str:
+        """Whose hand it is that touches her: with several there nobody tells her."""
+        return self.name if len(self._people or ()) == _ONE else "Somebody"
+
     def is_one(self, called: str) -> bool:
         """It is somebody who is with her, not a thing."""
         names = stems(" ".join((self.name, *(self._people or ()))))

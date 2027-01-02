@@ -60,6 +60,7 @@ class Senses:
             "where": self._where,
             "held": lambda told: self._space.held(stand(told)),
             "feels": self._feels,
+            "touch": self._touch,
             "room": self._with,
         }
         if takes := known.get(told["op"]):
@@ -90,6 +91,13 @@ class Senses:
             for side, metres, hits, low in told["rays"]
         ]
         self._space.felt(stand(told), rays)
+
+    def _touch(self, told: Told) -> None:
+        places = {
+            str(place): bool(strokes) for place, strokes in told["places"].items()
+        }
+        if news := self._space.touched(places):
+            self._company.moved(news)
 
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")

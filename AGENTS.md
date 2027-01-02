@@ -82,6 +82,10 @@ your own on top of it without the owner's agreement.
   there apart from what has held her (a ray at her chest goes over a sofa and must not wipe
   it off), and `motor_cortex/footing.py` says what each step would cost. Two rays that end
   within 0.7 m have met one wall. Without rays all goes on as before.
+- In an avatar with a skin (`vrchat/avatar/Touch.cs`) she feels another's hand: `vrchat/touch.py`
+  tells where it is and whether it strokes her, `cortex/skin.py` keeps it in the one picture of
+  what is around her. What she does about it is hers. The game does not tell whose hand it is:
+  with one beside her it is theirs, with several it is somebody's.
 - She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
   the orders she gave: so what she saw keeps its side also after she has walked off
   (`cortex/bearings.py`, `occipital/sight.py`).

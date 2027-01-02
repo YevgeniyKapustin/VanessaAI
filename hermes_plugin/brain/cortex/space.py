@@ -21,6 +21,7 @@ from .aloud import Aloud
 from .bearings import Stand, ago
 from .beside import Beside, Where
 from .others import Others
+from .skin import Skin
 
 # Her own moves stay with her so long, and so many of them.
 _RECENT, _MOVES, _SHORT = 600.0, 6, 80
@@ -52,6 +53,7 @@ class Space:
         self._chat = 0
         self._place = ""
         self._beside = Beside()
+        self._skin = Skin()
         self._moves: deque[Move] = deque(maxlen=_MOVES)
         # She is in the middle of a move.
         self._moving = False
@@ -66,6 +68,7 @@ class Space:
 
     def leave(self) -> None:
         self._chat, self._beside, self._stands = 0, Beside(), False
+        self._skin = Skin()
         self._moves.clear()
         self.aloud.forget()
         self.sight.forget()
@@ -112,6 +115,10 @@ class Space:
     def felt(self, stand: Stand, rays: list[Ray]) -> None:
         self.worlds.now.felt(stand, rays)
 
+    def touched(self, places: Mapping[str, bool]) -> str:
+        """Where a hand of another is on her. What is news of it; empty: nothing."""
+        return self._skin.take(places).format(hand=self.others.hand)
+
     def look(self, picture: Picture) -> None:
         self.sight.look(picture, self.others.for_eyes())
 
@@ -128,6 +135,7 @@ class Space:
             self.others.told(now),
             self._beside.told(name, now) if self.together else "",
             self._by(name, now) if self.together else "",
+            self._skin.told(now).format(hand=self.others.hand),
             _WALKS if self._beside.where.walks else "",
             _POSE.format(pose=pose) if (pose := self._beside.where.pose) else "",
             self._done(now),

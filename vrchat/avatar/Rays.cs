@@ -82,7 +82,7 @@ public static class Rays
     }
 
     // The component writes only what the animator has. The author's own files stay as they are.
-    static void Animate(VRCAvatarDescriptor avatar, string[] names)
+    internal static void Animate(VRCAvatarDescriptor avatar, string[] names)
     {
         avatar.customizeAnimationLayers = true;
         var layers = avatar.baseAnimationLayers;
@@ -100,7 +100,7 @@ public static class Rays
     }
 
     // And the game tells over OSC what stands in this list. Not synced, they cost nothing.
-    static void Tell(VRCAvatarDescriptor avatar, string[] names)
+    internal static void Tell(VRCAvatarDescriptor avatar, string[] names)
     {
         avatar.customExpressions = true;
         var path = $"{Folder}/{avatar.name} Parameters.asset";

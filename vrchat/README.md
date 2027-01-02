@@ -25,6 +25,9 @@ only ears, mouth, eyes and legs between them.
   has [GoGo Loco](https://booth.pm/en/items/3290806), and gets up by herself before she
   walks. For a face the avatar needs a whole number `Mood`: 0 calm, 1 a smile, 2 angry,
   3 afraid, 4 surprised, 5 a smirk;
+- **touch**: in an avatar with the places for it she feels a hand of another on her head,
+  face, shoulders, back and hands. `avatar/Touch.cs` gives them to any avatar in Unity, it
+  needs `Rays.cs` beside it. The other has to allow avatar interactions in the game;
 - **feelers**: in an avatar that has rays she feels the walls round her without touching
   them, so she knows the doorways and goes through them. `avatar/Rays.cs` gives them to any
   avatar in Unity;

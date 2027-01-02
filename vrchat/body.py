@@ -30,6 +30,7 @@ from vrchat.people import Person, friend
 from vrchat.speaking import Speaking
 from vrchat.standing import Standing
 from vrchat.stride import Stride
+from vrchat.touch import Touch
 from vrchat.way import Way
 from vrchat.where import Whereabouts
 
@@ -51,7 +52,8 @@ class Body:
         box = Box(osc)
         self._guise = guise = Guise(osc, pid)
         self._feelers = feelers = Feelers()
-        self._balance = balance = Balance(feelers.take)
+        self._touch = touch = Touch()
+        self._balance = balance = Balance(feelers.take, touch.take)
         self._head = head = Head(legs, balance, self._friend, lambda: guise.height)
         self._gaze = Gaze(osc, head, now)
         self._way = way = Way(legs, head, Stride(legs, head, self._held, feelers.shut))
@@ -98,6 +100,7 @@ class Body:
             self._listening.live(),
             self._balance.live(),
             self._feelers.live(lambda: self._balance.stand, self._line.tell),
+            self._touch.live(self._line.tell),
             self._standing.live(),
             self._gaze.live(),
             self._guise.live(self._orders.looks),

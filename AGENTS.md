@@ -293,9 +293,10 @@ your own on top of it without the owner's agreement.
   means to do for herself still comes with boredom alone.
 - Nothing of her work is seen before its end. Rules in the prompt did not make her write
   earlier; the end of every request does, it says what the chat has seen of her last,
-  how long ago and who is left not knowing, in a group too (`hypothalamus/waiting.py`). The
-  minutes alone did not move the live model, the one who waits did. No number in code says
-  when it is time to write a word.
+  how long ago and who is left not knowing, in a group too (`hypothalamus/waiting.py`). With
+  the minutes alone the live model did not think of writing; with the one who waits named it
+  did, but its work was over by then, so whether it writes in the middle is not seen yet. No
+  number in code says when it is time to write a word.
 - A region does for her what it does in a person, and the map says it once for both
   (owner's decision, 2027-01-01): a difference is closed in the code, not described.
 - Feelings come by themselves: the first step ends with a `FELT` line and a `CAME OUT`

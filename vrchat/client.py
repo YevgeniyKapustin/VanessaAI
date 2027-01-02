@@ -39,6 +39,8 @@ _HERS = {
     "VRC_INPUT_MIC_ENABLED": whole(1),
     "VRC_INPUT_OSC": whole(1),
     "UI.Settings.Osc": whole(1),
+    # A portal takes nobody who only walks into it: behind it are strangers.
+    "VRC_ASK_TO_PORTAL": whole(1),
     # Or she hears nobody farther than a step away.
     "VRC_EARMUFF_MODE": whole(0),
     # Voices alone, and softly: she hears them all the same.

@@ -25,7 +25,7 @@ _GAP = 1 / 20
 # The plate is measured where no letter is in the way, also so far past the last one.
 _PAST = 14
 # The height of the picture is so many degrees of her sight.
-_SIGHT = 60.0
+SIGHT = 60.0
 
 
 @dataclass(frozen=True)
@@ -97,5 +97,5 @@ def _run(line: np.ndarray, middle: int) -> int:
 
 def _angle(off: float, height: int) -> float:
     """Of a dot so far off the middle of the picture."""
-    far = height / 2 / math.tan(math.radians(_SIGHT / 2))
+    far = height / 2 / math.tan(math.radians(SIGHT / 2))
     return math.degrees(math.atan(off / far))

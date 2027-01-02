@@ -9,6 +9,8 @@ from ctypes import wintypes as w
 import numpy as np
 from PIL import Image
 
+from vrchat import game
+
 _WHOLE = 2  # PW_RENDERFULLCONTENT: what the video card draws too
 # PER_MONITOR_AWARE_V2. Without it Windows tells the size of a window in its enlarged
 # dots, the game still draws in real ones, and the right and lower edges are cut off.
@@ -38,23 +40,32 @@ class _Bitmap(ctypes.Structure):
 
 
 class Eyes:
-    def __init__(self) -> None:
+    def __init__(self, pid: int) -> None:
+        """``pid``: her client."""
+        self._pid = pid
         self._last: np.ndarray | None = None
+        # The picture is so many times wider than high.
+        self.wide = 16 / 9
 
-    def look(self, window: int) -> bytes | None:
-        """A JPEG; None when the window shows nothing."""
-        picture = taken(window)
+    def picture(self) -> Image.Image | None:
+        """None when the window shows nothing."""
+        window = game.window(self._pid)
+        return taken(window) if window else None
+
+    def look(self) -> bytes | None:
+        """A JPEG."""
+        picture = self.picture()
         if picture is None:
             return None
-        self._last = _small(picture)
+        self._last, self.wide = _small(picture), picture.width / picture.height
         picture.thumbnail((_SIDE, _SIDE))
         file = io.BytesIO()
         picture.save(file, "JPEG", quality=_QUALITY)
         return file.getvalue()
 
-    def glance(self, window: int) -> bytes | None:
+    def glance(self) -> bytes | None:
         """The same, but None also when it is the view she has just had."""
-        last, picture = self._last, self.look(window)
+        last, picture = self._last, self.look()
         if picture is None or last is None or self._last is None:
             return picture
         return picture if np.abs(self._last - last).mean() > _NEW else None

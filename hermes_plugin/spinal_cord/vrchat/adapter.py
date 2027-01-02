@@ -15,6 +15,7 @@ from gateway.platforms.event import MessageEvent, MessageType
 from hermes_constants import get_hermes_home
 
 from ...brain.brainstem.scope import profile_scope
+from ..body import Picture
 from ..platforms import VRCHAT
 from .company import Company
 from .hearing import Hearing
@@ -23,7 +24,7 @@ from .mouth import Mouth
 from .nerve import Nerve
 from .place import ROOM, TITLE
 from .room import Room
-from .senses import Senses
+from .senses import Senses, stand
 
 logger = logging.getLogger(__name__)
 
@@ -93,12 +94,24 @@ class VRChat(BasePlatformAdapter):
 
     async def look(self) -> str:
         """Her eyes, opened on purpose."""
+        picture, space = await self.picture(), self._room.space
+        if picture is None:
+            return ""
+        space.look(picture.jpeg, space.sight.stand)
+        return await space.sight.anew(_MOVING)
+
+    async def picture(self) -> Picture | None:
         found = await self.link.ask(_MOVING, op="look")
         if not found or not found.get("jpeg"):
-            return ""
-        space = self._room.space
-        space.look(base64.b64decode(found["jpeg"]), float(found["heading"]))
-        return await space.sight.anew(_MOVING)
+            return None
+        self._room.space.sight.stand = stand(found)
+        return Picture(int(found["id"]), base64.b64decode(found["jpeg"]))
+
+    async def reach(self, **to: Any) -> float | None:
+        """A stride to a point of what she saw: metres still to go."""
+        done = await self.link.ask(_MOVING, op="reach", **to)
+        self.company.stirred()
+        return done.get("left") if done else None
 
     async def _scoped(self, job: Any) -> None:
         """Her voice and her ears need the keys of this profile."""

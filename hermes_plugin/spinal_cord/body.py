@@ -48,6 +48,14 @@ class VoiceNote:
         return f"{VOICE} {self.words}".strip()
 
 
+@dataclass(frozen=True, slots=True)
+class Picture:
+    """What is before her eyes; her feet know by its number how she stood then."""
+
+    number: int
+    jpeg: bytes
+
+
 class Body(Protocol):
     """Bound to the message she answers; what is ``async`` runs on the gateway loop."""
 
@@ -83,7 +91,15 @@ class Walking(Body, Protocol):
     """Of a place with ``gestures``."""
 
     async def move(self, how: str, **more: Any) -> bool:
-        """``go``, ``turn``, ``jump`` or ``gesture``, done to the end."""
+        """One move of ``motor_cortex/moves.py``, done to the end."""
+
+    async def picture(self) -> Picture | None: ...
+
+    async def reach(
+        self, picture: Picture, x: float, y: float, *, manner: str, walk: bool
+    ) -> float | None:
+        """A stride, or only a turn, to a point of the floor in it, from 0 to 1 from the
+        left and the top: metres still to go. None when something else has ended it."""
 
     async def free(self) -> bool:
         """Waits till nobody speaks. False when they have gone on meanwhile."""

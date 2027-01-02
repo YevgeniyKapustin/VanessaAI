@@ -12,8 +12,10 @@ only ears, mouth, eyes and legs between them.
   on you, looks aside for a moment, shifts from foot to foot, nods while you speak and moves
   her head with her own words. A voice or a move of her own ends it at once. It does no
   more than that: where to go, whom to face and what to look for she decides;
-- **where**: with her back to you she still knows where you are, by how far she has turned
-  since. Her mind is told of it each time it changes;
+- **balance**: the game tells how fast her body goes and turns, and this is added up: so she
+  knows her place with her eyes shut;
+- **where**: with her back to you, or walked off, she still knows where you are. Her mind is
+  told of it each time it changes;
 - **room**: the log of her client tells in what world she is, who comes and who goes, and in
   what avatar;
 - **gaze**: her eyes rest on your face, go aside while she thinks, and blink. Sleepy, her
@@ -21,7 +23,9 @@ only ears, mouth, eyes and legs between them.
 - **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a
   friend by the plate with the name, which is yellow for friends, so she comes up, keeps
   by your side and turns to you when you speak. The accounts have to be friends, and the
-  plates of names have to be shown in her client.
+  plates of names have to be shown in her client. A thing she goes up to is found by the
+  model in the picture, and how low it stands there tells how far it is. What is in the
+  way she jumps over, or goes round. Slowly, running or jumping is hers to say.
 
 Needed: Windows 10 2004 or newer, Python 3.12 or newer with `numpy` and `pillow`, `ssh` to
 the host without a password.
@@ -36,7 +40,7 @@ the host without a password.
 4. `start-vrchat.cmd` opens her client. Sign in there with her account.
 5. Nothing to set in it. All clients on a computer share one set of settings, so the
    program lays hers there while she starts (the cable as an open microphone, OSC on, no
-   earmuffs, voices alone and softly), then puts yours back.
+   earmuffs, voices alone and softly, portals that ask first), then puts yours back.
 6. Give her an avatar about as tall as yours: how far you are she tells by the height of
    your name above her eyes. She nods and shakes her head in any. She can wave and dance only
    in one with the usual emotes (`VRCEmote`), and is told so when her body starts.

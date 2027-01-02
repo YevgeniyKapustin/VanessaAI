@@ -5,11 +5,13 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping
 
+from ..hippocampus.stems import stems
 from .bearings import ago
 
 # So long it is news that somebody came.
 _FRESH = 180.0
 _ONE = 1
+_THEM = ("him", "her", "them", "me", "you", "него", "нему", "ней", "нее", "тебе", "ним")
 # Names and avatars are chosen by people: nobody needs them longer.
 _LONGEST = 40
 
@@ -26,6 +28,15 @@ class Others:
     @property
     def there(self) -> bool:
         return bool(self._people)
+
+    def is_one(self, called: str) -> bool:
+        """It is somebody who is with her, not a thing."""
+        names = stems(" ".join((self.name, *(self._people or ()))))
+        return called in _THEM or bool(names & stems(called))
+
+    def is_elsewhere(self, world: str) -> bool:
+        """It is another world than the one she was in."""
+        return bool(self._world) and world[:_LONGEST] != self._world
 
     def take(self, world: str, avatar: str, people: Mapping[str, str]) -> bool:
         """The room as it is now. True when somebody has come in."""

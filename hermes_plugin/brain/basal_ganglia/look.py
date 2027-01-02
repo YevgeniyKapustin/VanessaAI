@@ -26,7 +26,7 @@ from ...spinal_cord.signal import Signal, answers_other
 from ..brainstem.alarm import Alarm
 from ..cortex.context import TurnContext
 from ..cortex.inside import Inside
-from ..motor_cortex.moves import known
+from ..motor_cortex.move_words import known
 from ..prefrontal.identity import identity
 from .glance import FAILED, Glance, spoken, written
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..body import Known
+from ..body import Known, Picture
 
 
 class RoomBody:
@@ -43,6 +43,14 @@ class RoomBody:
 
     async def move(self, how: str, **more: Any) -> bool:
         return await self._adapter.move(how, **more)
+
+    async def picture(self) -> Picture | None:
+        return await self._adapter.picture()
+
+    async def reach(
+        self, picture: Picture, x: float, y: float, **how: Any
+    ) -> float | None:
+        return await self._adapter.reach(look=picture.number, x=x, y=y, **how)
 
     async def free(self) -> bool:
         return await self._adapter.company.free()

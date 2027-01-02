@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
+from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
 from vrchat.people import Person
 from vrchat.range import face, level, metres
@@ -39,30 +40,38 @@ class Seen:
 
 
 class Head:
-    def __init__(self, legs: Legs, see: Callable[[], Person | None]) -> None:
+    def __init__(
+        self, legs: Legs, balance: Balance, see: Callable[[], Person | None]
+    ) -> None:
         self._legs = legs
+        self._balance = balance
         self._see = see
         # Up from level, as far as she knows: the game does not tell it.
         self._tilt = 0.0
         # Her own head has moved since she last looked.
         self._moved = False
-        # When she last had somebody before her eyes, how they were then, and how far
-        # round from where she stood at first.
+        # When she last had somebody before her eyes, how they were then, and where.
         self._seen_at = 0.0
         self._last: Seen | None = None
-        self._bearing = 0.0
+        self._there: Place = (0.0, 0.0)
 
     @property
-    def heading(self) -> float:
-        return self._legs.heading
+    def stand(self) -> Stand:
+        return self._balance.stand
+
+    @property
+    def up(self) -> float:
+        """How far up her head is, in degrees, below zero for down."""
+        return self._tilt
 
     @property
     def seen(self) -> Seen | None:
         """Where they are from her now, if they have not moved since: she keeps it also
-        with her back to them."""
+        with her back to them and when she has walked off."""
         if self._last is None:
             return None
-        return replace(self._last, side=around(self._bearing - self.heading))
+        side, metres = self.stand.to(self._there)
+        return replace(self._last, side=side, metres=metres)
 
     @property
     def before(self) -> Seen | None:
@@ -75,7 +84,7 @@ class Head:
         return bool(self.before and abs(self.before.side) < _SIGHT)
 
     def forget(self) -> None:
-        """They are not there any more, or she has walked away."""
+        """They are not there any more."""
         self._last = None
 
     async def look(self) -> Seen | None:
@@ -83,9 +92,10 @@ class Head:
         if person is None:
             return None
         self._feel(person)
-        self._seen_at, self._bearing = time.monotonic(), self.heading + person.side
-        self._last = Seen(person.side, person.above, metres(person, self._tilt))
-        return self._last
+        self._last = seen = Seen(person.side, person.above, metres(person, self._tilt))
+        self._seen_at = time.monotonic()
+        self._there = self.stand.off(seen.side, seen.metres)
+        return seen
 
     def _feel(self, person: Person) -> None:
         """What her own move has come to: by how far they slid before her eyes."""
@@ -182,8 +192,3 @@ class Head:
             if person := await self.look():
                 return person
         return await self.look() if await self.level() else None
-
-
-def around(degrees: float) -> float:
-    """The same direction, by the shorter way round."""
-    return (degrees + 180.0) % 360.0 - 180.0

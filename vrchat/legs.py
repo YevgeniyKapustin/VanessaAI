@@ -9,11 +9,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
+from vrchat.gait import WALK
 from vrchat.osc import Osc
 
 logger = logging.getLogger(__name__)
@@ -49,10 +49,12 @@ _WAYS = {
 }
 _AXES = ("Vertical", "Horizontal", "LookHorizontal", "LookVertical")
 # Degrees a second of a full turn of the stick: a circle took 1.8 s in the game.
-TURNING = 200.0
+_TURNING = 200.0
 # Up and down, at the half of the stick.
 _TILTING, _SOFTLY = 92.0, 0.5
 _PRESS, _GESTURE = 0.15, 1.0
+# A leap: the run before it, and the time in the air.
+_RUN, _AIR = 0.25, 0.85
 # The box above her: at most so many letters, and a new one not too often.
 _BOX, _READING = 144, 3.5
 
@@ -62,20 +64,11 @@ class Legs:
         self._osc = osc
         self._one = asyncio.Lock()
         self._caption: asyncio.Task[None] | None = None
-        # How far round she has turned, and the turn she is in: how fast, since when.
-        self._turned = 0.0
-        self._turning: tuple[float, float] | None = None
+        self.gait = WALK
 
     @property
     def busy(self) -> bool:
         return self._one.locked()
-
-    @property
-    def heading(self) -> float:
-        """Degrees to the right from where she stood at first, also in the middle of a
-        turn. On a way to somebody her eyes lead her, and it is not counted."""
-        speed, since = self._turning or (0.0, 0.0)
-        return self._turned + speed * (time.monotonic() - since)
 
     async def do(self, how: str, **more: Any) -> bool:
         """One move after another. False for one this body does not know."""
@@ -85,6 +78,14 @@ class Legs:
         async with self._one:
             await move(**more)
         return True
+
+    async def jump(self) -> None:
+        """Also in the middle of a walk: it goes on meanwhile."""
+        self._osc.send("/input/Jump", 1)
+        try:
+            await asyncio.sleep(_PRESS)
+        finally:
+            self._osc.send("/input/Jump", 0)
 
     def stand(self) -> None:
         for axis in _AXES:
@@ -101,27 +102,25 @@ class Legs:
 
     async def _go(self, way: str, seconds: float) -> None:
         axis, value = _WAYS[way]
-        async with self._held(axis, value):
+        kept = self.gait.kept(self._osc, self.jump)
+        async with kept, self._held(axis, self.gait.forward(value)):
             await asyncio.sleep(seconds)
 
     async def _turn(self, degrees: float) -> None:
-        aside = math.copysign(1.0, degrees)
-        async with self._held("LookHorizontal", aside):
-            self._turning = (aside * TURNING, time.monotonic())
-            try:
-                await asyncio.sleep(abs(degrees) / TURNING)
-            finally:
-                # One broken off has turned her too.
-                self._turned, self._turning = self.heading, None
+        async with self._held("LookHorizontal", math.copysign(1.0, degrees)):
+            await asyncio.sleep(abs(degrees) / _TURNING)
 
     async def _tilt(self, degrees: float) -> None:
         async with self._held("LookVertical", math.copysign(_SOFTLY, degrees)):
             await asyncio.sleep(abs(degrees) / _TILTING)
 
-    async def _jump(self) -> None:
-        self._osc.send("/input/Jump", 1)
-        await asyncio.sleep(_PRESS)
-        self._osc.send("/input/Jump", 0)
+    async def _leap(self, way: str) -> None:
+        """Over something or onto it."""
+        axis, value = _WAYS[way]
+        async with self._held(axis, value):
+            await asyncio.sleep(_RUN)
+            await self.jump()
+            await asyncio.sleep(_AIR - _PRESS)
 
     async def _gesture(self, name: str) -> None:
         for axis, value, seconds in HEAD.get(name, ()):
@@ -140,10 +139,10 @@ class Legs:
         """Her eyes lead her feet for a while: how fast forward, how fast round."""
 
         def lead(forward: float, aside: float) -> None:
-            self._osc.send("/input/Vertical", forward)
+            self._osc.send("/input/Vertical", self.gait.forward(forward))
             self._osc.send("/input/LookHorizontal", aside)
 
-        async with self._one:
+        async with self._one, self.gait.kept(self._osc, self.jump):
             try:
                 yield lead
             finally:
@@ -164,7 +163,7 @@ class Legs:
             await asyncio.sleep(_READING)
 
 
-_KNOWN = ("go", "turn", "tilt", "jump", "gesture")
+_KNOWN = ("go", "turn", "tilt", "leap", "gesture")
 
 
 def parts(text: str) -> list[str]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 
+from ...brain.cortex.bearings import Stand
 from ...brain.cortex.space import Space, Where
 from .company import Company
 from .hearing import Hearing
@@ -12,6 +13,12 @@ from .link import Told
 from .room import Room
 
 logger = logging.getLogger(__name__)
+
+
+def stand(told: Told) -> Stand:
+    """How she stood when her body told it."""
+    right, ahead = told["place"]
+    return Stand(float(told["heading"]), (float(right), float(ahead)))
 
 
 class Senses:
@@ -53,15 +60,15 @@ class Senses:
         self._hearing.clip(base64.b64decode(told["wav"]))
 
     def _seen(self, told: Told) -> None:
-        self._space.look(base64.b64decode(told["jpeg"]), float(told["heading"]))
+        self._space.look(base64.b64decode(told["jpeg"]), stand(told))
 
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")
         where = Where(**{name: told[name] for name in names})
-        if self._space.take(where, float(told["heading"])):
+        if self._space.take(where, stand(told)):
             self._company.moved()
 
     def _with(self, told: Told) -> None:
         world, avatar = str(told["world"]), str(told["avatar"])
-        if self._space.others.take(world, avatar, dict(told["people"])):
+        if self._space.room(world, avatar, dict(told["people"])):
             self._company.moved()

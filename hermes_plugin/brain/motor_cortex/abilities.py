@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ...spinal_cord.body import Place
-from .moves import known
+from .move_words import known
 
 _TOLD, _GESTURES = (
     Path(__file__).with_name(name) for name in ("abilities.md", "gestures.md")

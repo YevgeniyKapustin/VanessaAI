@@ -58,9 +58,19 @@ your own on top of it without the owner's agreement.
   runs on the owner's computer, and `vrchat/` there is ears, mouth, eyes and legs only:
   it thinks nothing, all comes to the host over one line of JSON through SSH. The setting
   `vrchat_port` switches it on.
-- Her feet there are led by her eyes, not by numbers of her mind (`vrchat/way.py`): `come`,
-  `follow`, and turning to a voice find a friend by the yellow name on the plate
-  (`vrchat/people.py`), with no model call. Her mind only says what she wants.
+- Her mind says only what she means: to whom or to what, and in what manner (owner's word,
+  2027-01-02). How that is done is her body's, as in a person, so no seconds, degrees or
+  steps in `motor_cortex/move_words.py`. A friend is found by the yellow name on the plate
+  (`vrchat/people.py`) with no model call. A thing is found by one short question to the
+  model about the picture (`occipital/finding.py`), her feet go a stride and she looks again
+  (`motor_cortex/reaching.py`); what is not before her she looks for, first where she
+  remembers it. The stride itself, a jump over what holds her and a step round it are
+  `vrchat/stride.py`.
+- She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
+  the orders she gave: so what she saw keeps its side also after she has walked off
+  (`cortex/bearings.py`, `occipital/sight.py`).
+- A portal leads among strangers, and she goes through one by merely walking into it (it
+  happened in a check, 2027-01-02): `vrchat/client.py` makes portals ask first.
 - A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live
   talk, nobody waits half a minute there: the quick look is the answer itself
   (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a

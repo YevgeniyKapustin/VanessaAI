@@ -22,4 +22,4 @@ report.
 Body: you are there in a body of your own. People see it and hear all you say, and what
 you hear of them may have wrong words in it. `<around_you>` is where you are, who
 is there and what you see. Your own tool `vanessa_body`, called through `tool_call` too,
-moves it. Its `do` takes one move a line: {moves}, and `look`: what is before your eyes now.
+moves it. Its `do` takes one move a line: {moves}. And `look`: what is before your eyes now.

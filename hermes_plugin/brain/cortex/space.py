@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import time
 from collections import deque
+from collections.abc import Mapping
 from dataclasses import dataclass
 from html import escape
 
 from ..occipital.sight import Sight
-from .bearings import ago, side
+from .bearings import Stand, ago, side
 from .others import Others
 
 # Her own moves stay with her so long, and so many of them.
@@ -52,10 +53,11 @@ _NOWHERE = Where(None, None, seen=False, walks=False)
 class Move:
     at: float
     what: str
-    done: bool
+    # What has come in the way; empty when it is done.
+    failed: str
 
     def told(self, now: float) -> str:
-        failed = "" if self.done else ", it did not come off"
+        failed = f", but {self.failed}" if self.failed else ""
         return f"`{self.what}` {ago(now - self.at)}{failed}"
 
 
@@ -72,6 +74,8 @@ class Space:
         self._moves: deque[Move] = deque(maxlen=_MOVES)
         # She is in the middle of a move.
         self._moving = False
+        # How many ways she has begun: a new one ends the one before.
+        self.ways = 0
 
     def enter(self, chat_id: int, place: str, name: str) -> None:
         """Her body is in a place, and talks there with ``name``."""
@@ -89,14 +93,21 @@ class Space:
         """Somebody is with her."""
         return bool(self._chat) and self.others.there
 
-    def take(self, where: Where, heading: float) -> bool:
+    def room(self, world: str, avatar: str, people: Mapping[str, str]) -> bool:
+        """Who is in the room. True when somebody has come in."""
+        if self.others.is_elsewhere(world):
+            self.sight.forget()
+        return self.others.take(world, avatar, people)
+
+    def take(self, where: Where, stand: Stand) -> bool:
         """What her body tells. True when they have come nearer, gone off or out of her
         sight, and it is not she who has moved."""
-        turned, lost = heading - self.sight.heading, self._where.seen and not where.seen
+        turned = stand.heading - self.sight.stand.heading
+        lost = self._where.seen and not where.seen
         if where.seen or lost:
             self._seen_at = time.time()
         self._where = where
-        self.sight.heading = heading
+        self.sight.stand = stand
         if lost:
             return not self._moving and abs(turned) < _STILL
         return self._catches(where.metres) if where.seen else False
@@ -112,20 +123,20 @@ class Space:
         self._noticed = metres
         return True
 
-    def begins(self) -> None:
-        """A move of her own."""
+    def begins(self, *, way: bool) -> None:
+        """A move of her own. ``way``: it leads her somewhere."""
         self._moving = True
+        self.ways += way
 
-    def did(self, what: str, *, walked: bool, done: bool) -> None:
+    def did(self, what: str, *, walked: bool, failed: str) -> None:
         """And the end of it."""
         self._moving = False
-        self._moves.append(Move(time.time(), what, done))
+        self._moves.append(Move(time.time(), what, failed))
         if walked:
             self._noticed = None
-            self.sight.forget()
 
-    def look(self, picture: bytes, heading: float) -> None:
-        self.sight.look(picture, heading, self.others.for_eyes())
+    def look(self, picture: bytes, stand: Stand) -> None:
+        self.sight.look(picture, stand, self.others.for_eyes())
 
     def is_in(self, chat_id: int) -> bool:
         return bool(self._chat) and chat_id == self._chat

@@ -88,8 +88,12 @@ your own on top of it without the owner's agreement.
   wall, and she looks on her other sides before she goes there. Three metres off her rays end
   so far apart that she saw through between them: three in a row on one straight line are one
   wall for her eyes (`Floor.sheer`), not for her feet.
-- Nobody but her moves her head, so a floor that says it is held quite another way is no floor:
-  by a tree its branches were taken for one, and she stared at the sky (`vrchat/head.py`).
+- How her head is held she knows by her own moves and by the floor before her (`vrchat/neck.py`).
+  By a tree its branches were taken for a floor, and she stared at the sky; with no floor
+  believed each nod left her a little off, and all she saw stood at a wrong place. So a floor
+  that says quite another thing is believed when it says the same from a second place.
+- What is nowhere round her she looks for farther on, where she has not been
+  (`motor_cortex/onward.py`), and only then says that it is not there.
 - She says a word before her body has done the move, as a person does. So she is told what her
   body is not done with yet, and a move that fails comes to her mind by itself
   (`Space.fails`): without that she said "I am hidden" while she still walked, and never took

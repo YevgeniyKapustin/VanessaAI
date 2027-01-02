@@ -10,29 +10,19 @@ from dataclasses import replace
 
 from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
+from vrchat.neck import SETTLES, Neck
 from vrchat.people import Person
 from vrchat.range import Seen, level, metres
 from vrchat.sight import View
 
-# It is level within so many degrees.
-_OFF = 6.0
 # She sees so far to each side.
 _SIGHT = 45.0
-# After a turn the picture has to stand still.
-SETTLES = 0.25
 # They were so near a moment ago: now they may be too near for their name to be seen.
 _JUST, _NEAR, _UP = 3.0, 2.5, 20.0
 # So near and so lately: they are still there, though their name is out of her sight.
 _CLOSE, _LATELY = 1.6, 20.0
-# Her head goes so far down and no further: from there she knows where level is. So far down
-# she sees the floor, and it tells within so many degrees whether her head has obeyed: a game
-# that still loads does not. So often she tries, after a wait.
-_LOWEST, _DOWN, _ABOUT, _TRIES, _WAIT = -78.0, -30.0, 15.0, 4, 2.0
-# So long with neither the floor nor anybody before her eyes: does she hold her head right?
+# So long nobody has been before her.
 _LOST = 45.0
-# Nobody but her moves her head, so what tells more degrees than that from how she holds it
-# is no floor: a bush or a bank of sand looks like one.
-_AGREES = 12.0
 
 
 class Head:
@@ -48,16 +38,11 @@ class Head:
         self._balance = balance
         self._see = see
         self._eyes = eyes
-        # Up from level: the game does not tell it, the floor before her does.
-        self._tilt = 0.0
+        self._neck = Neck(legs, see)
         # Nobody is in the room with her: whom she sees is a picture or her own reflection.
         self.alone = False
         # Somebody is there whose name is above her sight.
         self.unsure: Person | None = None
-        # Her own head has moved since she last looked.
-        self._moved = False
-        # When she last knew for sure how her head is held.
-        self._sure_at = time.monotonic()
         # When she last had somebody before her eyes, how they were then, and where.
         self._seen_at = 0.0
         self._last: Seen | None = None
@@ -70,7 +55,7 @@ class Head:
     @property
     def up(self) -> float:
         """How far up her head is, in degrees, below zero for down."""
-        return self._tilt
+        return self._neck.up
 
     @property
     def seen(self) -> Seen | None:
@@ -108,11 +93,11 @@ class Head:
     def notice(self, view: View) -> Seen | None:
         """Where the other is in it."""
         person = None if self.alone else self._other(view)
-        self._feel(view.up, person)
+        self._feel(view, person)
         self.unsure = view.unsure
         if person is None:
             return None
-        far = person.metres or metres(person, self._tilt, self._eyes())
+        far = person.metres or metres(person, self._neck.up, self._eyes())
         self._last = Seen(person.side, person.above, far)
         self._seen_at = time.monotonic()
         self._there = view.stand.off(person.side, far)
@@ -123,24 +108,23 @@ class Head:
             return view.friend or view.maybe
         return view.nearest(self.before)
 
-    def _feel(self, up: float | None, person: Person | None) -> None:
+    def _feel(self, view: View, person: Person | None) -> None:
         """How her head is held. With no floor in sight: by how far they slid."""
-        if up is not None and abs(up - self._tilt) < _AGREES:
-            self._tilt, self._moved = up, False
-            self._sure_at = time.monotonic()
-        elif person is not None and person.size:
+        if view.up is not None and self._neck.feel(view.up, view.stand):
+            return
+        if person is not None and person.size:
             self._slid(person)
 
     def _slid(self, person: Person) -> None:
         if (up := level(person, self._eyes())) is not None:
-            self._tilt = up
-        elif self._moved and self.before:
-            self._tilt += self.before.above - person.above
-        self._moved = False
+            self._neck.know(up)
+        elif self._neck.moved and self.before:
+            self._neck.up += self.before.above - person.above
+        self._neck.moved = False
 
     async def show(self, name: str) -> bool:
         shown = await self._legs.do("gesture", name=name)
-        self._moved = True
+        self._neck.moved = True
         await asyncio.sleep(SETTLES)
         return shown
 
@@ -149,41 +133,27 @@ class Head:
         await asyncio.sleep(SETTLES)
 
     async def tilt(self, degrees: float) -> None:
-        await self._legs.do("tilt", degrees=degrees)
-        self._tilt, self._moved = self._tilt + degrees, True
         if self._last:
             self._last = replace(self._last, above=self._last.above - degrees)
-        await asyncio.sleep(SETTLES)
+        await self._neck.tilt(degrees)
 
     async def begin(self) -> None:
-        """She looks down at herself and up again."""
-        for _ in range(_TRIES):
-            await self.tilt(2 * _LOWEST)
-            self._tilt = _LOWEST
-            await self.tilt(_DOWN - _LOWEST)
-            up = (await self._see()).up
-            if up is not None and abs(up - _DOWN) < _ABOUT:
-                self._tilt = up
-                break
-            await asyncio.sleep(_WAIT)
-        self._sure_at = time.monotonic()
-        await self.level()
+        """She finds out how her head is held."""
+        await self._neck.begin()
+
+    async def check(self) -> None:
+        """Before she looks at things on purpose: how far they are hangs on it."""
+        if self._neck.lost and not self._legs.pose:
+            await self._neck.begin(1)
 
     def comes_in(self) -> None:
-        """Somewhere else, and the game may hold her head another way there."""
-        self._sure_at = self._seen_at = -math.inf
+        self._neck.comes_in()
+        self._seen_at = -math.inf
 
     @property
     def lost(self) -> bool:
-        """She may stare at the ceiling and not know it."""
-        return time.monotonic() - max(self._sure_at, self._seen_at) > _LOST
-
-    async def level(self) -> bool:
-        """False when it is level already."""
-        if abs(self._tilt) <= _OFF:
-            return False
-        await self.tilt(-self._tilt)
-        return True
+        """Nobody is before her, and she does not know how her head is held."""
+        return self._neck.lost and time.monotonic() - self._seen_at > _LOST
 
     async def regain(self) -> Seen | None:
         """They may have come close a moment ago."""
@@ -192,9 +162,9 @@ class Head:
     async def up_close(self, seen: Seen | Person | None) -> Seen | None:
         """Their name may be above her sight: up, then level again."""
         if seen and seen.metres < _NEAR:
-            await self.tilt(_UP - self._tilt)
+            await self.tilt(_UP - self.up)
             # It is they who have moved.
-            self._moved = False
+            self._neck.moved = False
             if person := await self.look():
                 return person
-        return await self.look() if await self.level() else None
+        return await self.look() if await self._neck.level() else None

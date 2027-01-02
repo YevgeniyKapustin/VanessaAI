@@ -96,10 +96,11 @@ class Sight:
             await self.anew(_WAIT)
 
     async def anew(self, wait: float) -> str:
-        """The view she is taking in now, if it comes in time."""
+        """The view she is taking in now, if it comes in time. Her body may have turned
+        on meanwhile: she has seen it all the same."""
         if self._looking is not None:
             await asyncio.wait({self._looking}, timeout=wait)
-        view = self._before()
+        view = self._before() or next(reversed(self._views), None)
         return view.text if view else ""
 
     async def find(self, picture: bytes, what: str) -> Point | None:

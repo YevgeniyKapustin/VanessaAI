@@ -118,6 +118,7 @@ class Orders:
         await self._line.tell("did", id=number, jpeg=taken or "")
 
     async def _look(self, number: int) -> None:
+        await self._head.check()
         how = self._stands()
         seen = await asyncio.to_thread(self._eyes.look) or ""
         await self._line.tell("did", id=number, jpeg=seen, wide=self._eyes.wide, **how)

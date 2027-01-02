@@ -1,7 +1,8 @@
 """To a thing: by memory as far as she knows where it stands, then by her eyes.
 
 From afar nobody tells rightly how far a thing is, so each look corrects the last one.
-What she does not remember and does not see before her she looks for on each side.
+What she does not remember and does not see before her she looks for on each side, and then
+farther on.
 """
 
 from __future__ import annotations
@@ -9,11 +10,12 @@ from __future__ import annotations
 import math
 
 from ...spinal_cord.body import Picture, Walking
-from ..cortex.bearings import Spot
+from ..cortex.bearings import Spot, Stand
 from ..cortex.space import Space
 from ..occipital.depth import Point, depth
 from ..occipital.things import Sighting
 from .move import Move
+from .onward import onward
 from .route import route
 
 # So many goes, each round one more thing that holds her.
@@ -26,8 +28,10 @@ _AT_ONCE, _PART = 4.0, 0.6
 _ROUGHLY = 0.6
 # One side of her after another, in degrees.
 _ROUND = (90.0, 90.0, 90.0)
+# It is nowhere round her: so many times she goes on and looks round there.
+_FARTHER = 2
 _BLIND = "your eyes show nothing"
-_NOT_SEEN = "you do not see it anywhere round you"
+_NOT_SEEN = "you have looked on every side and do not see it"
 _HELD = "something is in the way"
 ENDED = "you did something else meanwhile"
 
@@ -45,14 +49,15 @@ async def up_to(body: Walking, space: Space, move: Move) -> str:
 async def around(body: Walking, space: Space) -> str:
     """All the way round: what is on each side of her. Whoever looks for somebody stops
     when they have them."""
-    looks_for = space.misses
+    looks_for, way, seen = space.misses, space.ways, False
     for degrees in (*_ROUND, _ROUND[0]):
         await body.move("turn", degrees=degrees)
-        if not await body.look():
-            return _BLIND
+        seen = bool(await body.look()) or seen
+        if space.ways != way:
+            return ENDED
         if looks_for and not space.misses:
             break
-    return ""
+    return "" if seen else _BLIND
 
 
 class _Reaching:
@@ -62,7 +67,7 @@ class _Reaching:
         self._move = move
         self._way = space.ways
         self._walks = move.how != "face"
-        self._sides = [*_ROUND]
+        self._sides, self._farther = [*_ROUND], _FARTHER * self._walks
         # What she has seen only behind a wall: in a mirror, or over a fence.
         self._beyond: Spot | None = None
 
@@ -84,7 +89,7 @@ class _Reaching:
         return _HELD
 
     async def _by_eyes(self) -> str:
-        for _ in range(_STRIDES + len(self._sides)):
+        for _ in range(_STRIDES + (1 + len(_ROUND)) * (1 + _FARTHER)):
             came = await self._look()
             if came is not None:
                 return came
@@ -126,10 +131,23 @@ class _Reaching:
 
     async def _turn(self) -> str | None:
         """To another side: it is not before her, or only behind a wall."""
-        if not self._sides:
-            there, self._beyond = self._beyond, None
-            here = self._space.sight.stand.place
-            far = math.dist(here, there) if there else 0.0
-            return await self._stride(there, far) if there else _NOT_SEEN
-        await self._body.move("turn", degrees=self._sides.pop(0))
-        return None
+        if self._sides:
+            await self._body.move("turn", degrees=self._sides.pop(0))
+            return None
+        there, self._beyond = self._beyond, None
+        if there is None:
+            return await self._onward()
+        return await self._stride(
+            there, math.dist(self._space.sight.stand.place, there)
+        )
+
+    async def _onward(self) -> str | None:
+        """Nowhere round her: a few steps on she may see it."""
+        if not self._farther:
+            return _NOT_SEEN
+        self._sides, self._farther = [*_ROUND], self._farther - 1
+        here = self._space.sight.stand
+        # The way she looked first is as good as any.
+        first = Stand(here.heading - sum(_ROUND), here.place)
+        there = onward(first, self._space.worlds.now.floor)
+        return ENDED if await self._go(there, 0.0) is None else None

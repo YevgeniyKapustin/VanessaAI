@@ -73,16 +73,20 @@ class Way:
         await self._head.turn(degrees)
         return True
 
-    async def reach(self, there: Place, manner: str, *, walk: bool) -> bool:
-        """A stride to what she sees, or only a turn to it. False when something else
-        has ended it."""
+    async def reach(
+        self, way: list[Place], manner: str, *, near: float, walk: bool
+    ) -> bool:
+        """Over these spots, or only a turn to the last. False when something else has
+        ended it."""
         self._begins(manner)
         self._follows = False
-        does = self._stride.make if walk else self._stride.turn_to
-        return await self._go(does(there))
+        stride = self._stride
+        return await self._go(
+            stride.make(way, near) if walk else stride.turn_to(way[-1])
+        )
 
-    def left(self, there: Place) -> float:
-        return self._stride.left(there)
+    def left(self, there: Place, near: float) -> float:
+        return self._stride.left(there, near)
 
     async def _walks(self, way: str, seconds: float) -> bool:
         await self.step(way, seconds)
@@ -173,6 +177,8 @@ class Way:
             return True
         async with self._legs.led() as lead:
             near = await self._walk(lead)
+        if not near and self._head.sees:
+            await self._stride.feels(self._head.stand)
         await asyncio.sleep(SETTLES)
         return near and await self._head.face()
 

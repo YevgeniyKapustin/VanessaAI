@@ -34,6 +34,31 @@ class Stand:
         return around(to), math.hypot(right, ahead)
 
 
+@dataclass(frozen=True, slots=True)
+class Shift:
+    """A map laid another way: turned to the right about a spot, which goes to another."""
+
+    degrees: float = 0.0
+    about: Spot = (0.0, 0.0)
+    goes_to: Spot = (0.0, 0.0)
+
+    @classmethod
+    def between(cls, one: Stand, other: Stand) -> Shift:
+        """The one that brings her from the first to the second."""
+        return cls(other.heading - one.heading, one.place, other.place)
+
+    def spot(self, spot: Spot) -> Spot:
+        by = math.radians(self.degrees)
+        right, ahead = spot[0] - self.about[0], spot[1] - self.about[1]
+        return (
+            self.goes_to[0] + right * math.cos(by) + ahead * math.sin(by),
+            self.goes_to[1] - right * math.sin(by) + ahead * math.cos(by),
+        )
+
+    def stand(self, stand: Stand) -> Stand:
+        return Stand(stand.heading + self.degrees, self.spot(stand.place))
+
+
 def around(degrees: float) -> float:
     """The same direction, by the shorter way round."""
     return (degrees + 180.0) % 360.0 - 180.0

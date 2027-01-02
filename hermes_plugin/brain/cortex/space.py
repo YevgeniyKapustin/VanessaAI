@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from html import escape
 
+from ...spinal_cord.body import Picture
+from ..hippocampus.worlds import Worlds
 from ..occipital.sight import Sight
 from .bearings import Stand, ago
 from .beside import Beside, Where
@@ -36,8 +38,11 @@ class Move:
 
 
 class Space:
-    def __init__(self, sight: Sight) -> None:
+    def __init__(self, sight: Sight, worlds: Worlds) -> None:
         self.sight = sight
+        self.worlds = worlds
+        # Her body has told how it stands.
+        self._stands = False
         self.others = Others()
         # The chat of that place; 0: her body is nowhere.
         self._chat = 0
@@ -56,9 +61,10 @@ class Space:
         self.others = Others(name)
 
     def leave(self) -> None:
-        self._chat, self._beside = 0, Beside()
+        self._chat, self._beside, self._stands = 0, Beside(), False
         self._moves.clear()
         self.sight.forget()
+        self.worlds.leave()
 
     @property
     def together(self) -> bool:
@@ -69,6 +75,7 @@ class Space:
         """Who is in the room. What is news of it; empty: nothing."""
         if self.others.is_elsewhere(world):
             self.sight.forget()
+        self.worlds.enter(world, self.sight.stand if self._stands else None)
         came = self.others.take(world, avatar, people)
         return f"{self.others.name} has come." if came else ""
 
@@ -76,6 +83,8 @@ class Space:
         """What her body tells. What has changed of the other, if it is not she who has
         moved; empty: nothing."""
         before, self.sight.stand = self.sight.stand, stand
+        self._stands = True
+        self.worlds.now.walked(stand)
         news = self._beside.take(where, before, stand, moving=self._moving)
         return news.format(name=self.others.name)
 
@@ -91,8 +100,12 @@ class Space:
         if walked:
             self._beside.walked()
 
-    def look(self, picture: bytes, stand: Stand) -> None:
-        self.sight.look(picture, stand, self.others.for_eyes())
+    def held(self, stand: Stand) -> None:
+        """Something is in her way there."""
+        self.worlds.now.held(stand)
+
+    def look(self, picture: Picture) -> None:
+        self.sight.look(picture, self.others.for_eyes())
 
     def is_in(self, chat_id: int) -> bool:
         return bool(self._chat) and chat_id == self._chat
@@ -106,6 +119,7 @@ class Space:
             f"You are in {self._place}, in a body of your own.",
             self.others.told(now),
             self._beside.told(name, now) if self.together else "",
+            self._by(name, now) if self.together else "",
             _WALKS if self._beside.where.walks else "",
             self._done(now),
             self.sight.told(now),
@@ -118,6 +132,11 @@ class Space:
             return ""
         beside = f", with {self.others.name}" if self.together else ""
         return _block(f"Your body is meanwhile in {self._place}{beside}.")
+
+    def _by(self, name: str, now: float) -> str:
+        """The other has a place among the things too."""
+        thing = self.worlds.by(self._beside.where.spot(self.sight.stand), now)
+        return f"Right by {name}: {thing}." if thing else ""
 
     def _done(self, now: float) -> str:
         fresh = [move.told(now) for move in self._moves if now - move.at < _RECENT]

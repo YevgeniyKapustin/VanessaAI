@@ -1,19 +1,27 @@
-"""To a thing she sees: her eyes find it, her feet go a stride, and she looks again.
+"""To a thing: by memory as far as she knows where it stands, then by her eyes.
 
 From afar nobody tells rightly how far a thing is, so each look corrects the last one.
-What is not before her she looks for, first where she remembers it.
+What she does not remember and does not see before her she looks for on each side.
 """
 
 from __future__ import annotations
 
-from ...spinal_cord.body import Picture, Walking
+from ...spinal_cord.body import Walking
+from ..cortex.bearings import Spot
 from ..cortex.space import Space
-from ..occipital.finding import Point
+from ..occipital.depth import depth
+from ..occipital.things import Sighting
 from .move import Move
+from .route import route
 
-_STRIDES = 5
-# So many metres from where she stops before a thing she is there.
-_THERE = 0.5
+# So many goes, each round one more thing that holds her.
+_STRIDES = 7
+# She stops so far before it, and is there so many metres from that.
+_BEFORE, _THERE = 1.0, 0.5
+# Farther than this she goes so much of what she sees: a nearer look tells better.
+_AT_ONCE, _PART = 4.0, 0.6
+# She remembers it no better than to so many metres: she stops before that and looks.
+_ROUGHLY = 0.6
 # One side of her after another, in degrees.
 _ROUND = (90.0, 90.0, 90.0)
 _BLIND = "your eyes show nothing"
@@ -47,10 +55,27 @@ class _Reaching:
         self._space = space
         self._move = move
         self._way = space.ways
-        side = space.sight.side_of(move.to)
-        self._sides = [*_ROUND] if side is None else [side, *_ROUND]
+        self._walks = move.how != "face"
+        self._sides = [*_ROUND]
 
     async def go(self) -> str:
+        known = self._space.sight.remembered(self._move.to)
+        came = await self._remembers(known) if known else None
+        return came or await self._by_eyes()
+
+    async def _remembers(self, thing: Sighting) -> str | None:
+        """Where she has it in mind: she goes there without a look. What holds her close
+        to a thing she remembers only roughly may be the thing itself."""
+        unsure = thing.rough if thing.rough > _ROUGHLY else 0.0
+        for _ in range(_STRIDES):
+            left = await self._go(thing.spot, _BEFORE + unsure)
+            if left is None:
+                return _ENDED
+            if not self._walks or left <= max(_THERE, unsure):
+                return None
+        return _HELD
+
+    async def _by_eyes(self) -> str:
         for _ in range(_STRIDES + len(self._sides)):
             came = await self._look()
             if came is not None:
@@ -65,16 +90,26 @@ class _Reaching:
         point = await self._space.sight.find(picture.jpeg, self._move.to)
         if self._space.ways != self._way:
             return _ENDED
-        return await (self._stride(picture, point) if point else self._turn())
+        if point is None:
+            return await self._turn()
+        to, metres = depth(picture, point)
+        return await self._stride(to.ahead(metres), metres)
 
-    async def _stride(self, picture: Picture, point: Point) -> str | None:
-        walk = self._move.how != "face"
-        left = await self._body.reach(
-            picture, *point, manner=self._move.manner, walk=walk
-        )
+    async def _stride(self, there: Spot, metres: float) -> str | None:
+        """All the way, or a part of it and another look."""
+        far = self._walks and metres > _AT_ONCE
+        near = _BEFORE + (metres - _BEFORE) * (1 - _PART) if far else _BEFORE
+        left = await self._go(there, near)
         if left is None:
             return _ENDED
-        return None if walk and left > _THERE else ""
+        return None if far or (self._walks and left > _THERE) else ""
+
+    async def _go(self, there: Spot, near: float) -> float | None:
+        world, here = self._space.worlds.now, self._space.sight.stand.place
+        way = route(here, there, world.trod, world.walls) if self._walks else [there]
+        return await self._body.reach(
+            way, near=near, manner=self._move.manner, walk=self._walks
+        )
 
     async def _turn(self) -> str | None:
         """To another side: it is not before her."""

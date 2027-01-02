@@ -6,10 +6,11 @@ import asyncio
 import logging
 import threading
 from collections.abc import Coroutine
+from dataclasses import asdict
 from typing import Any
 
 from vrchat import game, room
-from vrchat.balance import Balance
+from vrchat.balance import Balance, Stand
 from vrchat.box import Box
 from vrchat.ears import Ears
 from vrchat.eyes import Eyes
@@ -48,7 +49,7 @@ class Body:
         self._balance = balance = Balance()
         self._head = head = Head(legs, balance, self._friend, lambda: guise.height)
         self._gaze = Gaze(osc, head, now)
-        self._way = way = Way(legs, head, Stride(legs, head))
+        self._way = way = Way(legs, head, Stride(legs, head, self._held))
         where = Whereabouts(
             head, lambda: way.follows, lambda told: line.tell("where", **told)
         )
@@ -128,6 +129,10 @@ class Body:
         if not there["people"]:
             self._head.forget()
         await self._line.tell("room", **there)
+
+    async def _held(self, stand: Stand) -> None:
+        """Her mind keeps it on its map."""
+        await self._line.tell("held", **asdict(stand))
 
     def _friend(self) -> Person | None:
         picture = self._eyes.picture()

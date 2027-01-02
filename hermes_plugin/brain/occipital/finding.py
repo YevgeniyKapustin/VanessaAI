@@ -12,6 +12,8 @@ import tempfile
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
+from .depth import Point
+
 logger = logging.getLogger(__name__)
 
 _ASKED = Path(__file__).with_name("finding.md").read_text(encoding="utf-8").strip()
@@ -19,8 +21,6 @@ _POINT = re.compile(r"(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)")
 _WHOLE = 1000.0
 
 type Describe = Callable[[Path, str], Awaitable[str]]
-# Of the width and the height of a picture, from 0 to 1, from the left and the top.
-type Point = tuple[float, float]
 
 
 async def find(glance: Describe, picture: bytes, what: str) -> Point | None:

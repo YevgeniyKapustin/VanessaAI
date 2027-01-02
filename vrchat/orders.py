@@ -15,7 +15,7 @@ from vrchat.head import Head
 from vrchat.line import Line
 from vrchat.mouth import Mouth
 from vrchat.now import Now
-from vrchat.stride import Look, spot
+from vrchat.people import SIGHT
 from vrchat.unpacking import unpacked
 from vrchat.way import Way
 from vrchat.where import Whereabouts
@@ -24,8 +24,6 @@ logger = logging.getLogger(__name__)
 
 # A sample of a voice, in bytes.
 _SAMPLE = 2
-# So many of her last looks she may still be sent to a place of.
-_LOOKS = 4
 
 
 class Orders:
@@ -54,7 +52,6 @@ class Orders:
         self._way = way
         self._where = where
         self._aside = aside
-        self._looks: dict[int, Look] = {}
 
     async def obey(self) -> None:
         """Till the line ends."""
@@ -74,9 +71,9 @@ class Orders:
 
     async def glance(self) -> None:
         """What is before her eyes now, if it is something else than before."""
-        stand = self._head.stand
+        how = self._stands()
         if seen := await asyncio.to_thread(self._eyes.glance):
-            await self._line.tell("seen", jpeg=seen, **asdict(stand))
+            await self._line.tell("seen", jpeg=seen, wide=self._eyes.wide, **how)
 
     def _say(self, order: dict[str, Any]) -> None:
         logger.info("says: %s", order["text"])
@@ -124,22 +121,22 @@ class Orders:
         await self._line.tell("did", id=number, jpeg=taken or "")
 
     async def _look(self, number: int) -> None:
-        stand, up = self._head.stand, self._head.up
-        seen = await asyncio.to_thread(self._eyes.look)
-        self._looks[number] = Look(stand, up, self._eyes.wide)
-        for old in sorted(self._looks)[:-_LOOKS]:
-            del self._looks[old]
-        await self._line.tell("did", id=number, jpeg=seen or "", **asdict(stand))
+        how = self._stands()
+        seen = await asyncio.to_thread(self._eyes.look) or ""
+        await self._line.tell("did", id=number, jpeg=seen, wide=self._eyes.wide, **how)
+
+    def _stands(self) -> dict[str, Any]:
+        """Her mind tells by it how far a thing is that she sees."""
+        up, height = self._head.up, self._guise.height
+        return {**asdict(self._head.stand), "up": up, "height": height, "sight": SIGHT}
 
     async def _reach(self, order: dict[str, Any]) -> None:
-        """To a spot on the floor in a picture of hers: one stride."""
-        left = None
-        if look := self._looks.get(order["look"]):
-            there = spot(look, order["x"], order["y"], self._guise.height)
-            logger.info("goes to a spot, still %.1f m", self._head.stand.to(there)[1])
-            walk, manner = order["walk"], order["manner"]
-            if await self._way.reach(there, manner, walk=walk):
-                left = round(self._way.left(there), 1)
-            logger.info("still to go: %s", left)
+        """Over spots on the map her mind has."""
+        way = [(float(right), float(ahead)) for right, ahead in order["way"]]
+        near, walk, left = order["near"], order["walk"], None
+        logger.info("goes over %d spots to %s", len(way), way[-1])
+        if await self._way.reach(way, order["manner"], near=near, walk=walk):
+            left = round(self._way.left(way[-1], near), 1)
+        logger.info("still to go: %s", left)
         await self._where.tell()
         await self._line.tell("did", id=order["id"], left=left)

@@ -20,6 +20,7 @@ from .brain.hippocampus.days import Days
 from .brain.hippocampus.journal import Journal
 from .brain.hippocampus.recall import Recall
 from .brain.hippocampus.reminded import Reminded
+from .brain.hippocampus.worlds import Worlds
 from .brain.hypothalamus.tiredness import Tiredness
 from .brain.hypothalamus.zone import chat_zone
 from .brain.motor_cortex.stickers import Stickers
@@ -60,6 +61,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
     db, zone = Database(plugin_db("vanessa")), chat_zone(settings.timezone)
     journal, archive, days = Journal(db), Archive(db), Days(db)
     writer, talk, stickers = Writer(llm), Talk(db, journal), Stickers()
+    worlds = Worlds(db)
     album = Album(db, plugin_data_dir("vanessa") / "photos", writer.describe)
     inside = Inside(
         db=db,
@@ -72,7 +74,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         mind=Mind(db, zone),
         said=InitiativeLog(db),
         reminded=Reminded(),
-        space=Space(Sight(writer.glance, album.take)),
+        space=Space(Sight(writer.glance, album.take, worlds), worlds),
     )
     recall = Recall(db, journal, archive, zone, days)
     return Shared(

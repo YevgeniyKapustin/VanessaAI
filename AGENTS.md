@@ -65,8 +65,18 @@ your own on top of it without the owner's agreement.
   model about the picture (`occipital/finding.py`), with its thinking off (`Writer.glance`),
   since with it a look took up to 36 seconds; her feet go a stride and she looks again
   (`motor_cortex/reaching.py`); what is not before her she looks for, first where she
-  remembers it. The stride itself, a jump over what holds her and a step round it are
+  remembers it. The stride itself and a jump over what holds her are
   `vrchat/stride.py`.
+- She has a map of the world in her head (owner's decision, 2027-01-02), as a person has:
+  `hippocampus/world.py`. Every look names the things and where they stand on the floor in
+  the picture, in the same question, and `occipital/depth.py` tells from it how far they
+  are. A thing she knows again puts right where it is and where she is herself. Where she
+  has walked it is free, where something held her (`held`) it is not, and
+  `motor_cortex/route.py` leads her round. The map is in the metres of her own steps, so it
+  is the map that is shifted, never her stand. Each world is kept in the table `worlds`;
+  when she is back she knows it again by three things that stand as she remembers
+  (`hippocampus/recognition.py`). What is gone is believed only after two looks that say
+  so, else each slip of the model is news to her.
 - She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
   the orders she gave: so what she saw keeps its side also after she has walked off
   (`cortex/bearings.py`, `occipital/sight.py`).

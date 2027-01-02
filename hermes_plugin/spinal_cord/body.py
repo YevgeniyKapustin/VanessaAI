@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from ..brain.cortex.bearings import Spot, Stand
 from .marks import VOICE
 
 # Ids of other people's messages in the talk newer than the given one.
@@ -53,10 +54,16 @@ class VoiceNote:
 
 @dataclass(frozen=True, slots=True)
 class Picture:
-    """What is before her eyes; her feet know by its number how she stood then."""
+    """What is before her eyes, and how she stood when she looked."""
 
-    number: int
     jpeg: bytes
+    stand: Stand
+    # Degrees her head was up, and how many of them her eyes take in from top to bottom.
+    up: float
+    sight: float
+    # How many times wider than high it is, and how high above the floor her eyes were.
+    wide: float
+    height: float
 
 
 class Body(Protocol):
@@ -102,10 +109,10 @@ class Walking(Body, Protocol):
         """A JPEG of what is before her eyes, as large as she sees it."""
 
     async def reach(
-        self, picture: Picture, x: float, y: float, *, manner: str, walk: bool
+        self, way: list[Spot], *, near: float, manner: str, walk: bool
     ) -> float | None:
-        """A stride, or only a turn, to a point of the floor in it, from 0 to 1 from the
-        left and the top: metres still to go. None when something else has ended it."""
+        """Over these spots, or only a turn to the last one: metres still to go to so
+        near before it. None when something else has ended it."""
 
     async def free(self) -> bool:
         """Waits till nobody speaks. False when they have gone on meanwhile."""

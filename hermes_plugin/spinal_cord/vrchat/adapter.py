@@ -24,7 +24,7 @@ from .mouth import Mouth
 from .nerve import Nerve
 from .place import ROOM, TITLE
 from .room import Room
-from .senses import Senses, stand
+from .senses import Senses, picture
 
 logger = logging.getLogger(__name__)
 
@@ -97,22 +97,23 @@ class VRChat(BasePlatformAdapter):
         picture, space = await self.picture(), self._room.space
         if picture is None:
             return ""
-        space.look(picture.jpeg, space.sight.stand)
+        space.look(picture)
         return await space.sight.anew(_MOVING)
 
     async def picture(self) -> Picture | None:
         found = await self.link.ask(_MOVING, op="look")
         if not found or not found.get("jpeg"):
             return None
-        self._room.space.sight.stand = stand(found)
-        return Picture(int(found["id"]), base64.b64decode(found["jpeg"]))
+        seen = picture(found)
+        self._room.space.sight.stand = seen.stand
+        return seen
 
     async def photo(self) -> bytes | None:
         found = await self.link.ask(_MOVING, op="photo")
         return base64.b64decode(found["jpeg"]) if found else None
 
     async def reach(self, **to: Any) -> float | None:
-        """A stride to a point of what she saw: metres still to go."""
+        """Over some spots of her map: metres still to go."""
         done = await self.link.ask(_MOVING, op="reach", **to)
         self.company.stirred()
         return done.get("left") if done else None

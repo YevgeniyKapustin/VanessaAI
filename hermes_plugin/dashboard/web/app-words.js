@@ -83,7 +83,7 @@ window.Mini = window.Mini || {};
   const BLOCKS = {
     en: {
       doing: "At it now", mean: "Planned", wait: "Waiting for an answer", reasoned: "Latest reasoning", tools: "Tools in 24 hours", gestures: "Latest reactions",
-      said: "Meant and said", unsaid: "Not sent yet", known: "Knows", people: "People", looked: "Pictures", photos: "Seen lately",
+      said: "Meant and said", unsaid: "Not sent yet", known: "Knows", people: "People", looked: "Pictures", photos: "Seen lately", worlds: "Maps of worlds",
       verdicts: "Decisions in 24 hours", habits: "What draws and what holds back", decided: "Latest decisions", attention: "Messages in 24 hours", unnoticed: "Went unnoticed",
       pressure: "Sleepiness", boredom: "Boredom", clock: "Inner clock", came_out: "Better or worse than expected", hoped: "Expected of own messages", reactions: "Reactions received",
       feels: "Feels now", felt: "Already over", attitude: "What is felt for people", on_mind: "Left of the last day", days: "Days before", notes: "Notes", noted: "Latest notes",
@@ -91,7 +91,7 @@ window.Mini = window.Mini || {};
     },
     ru: {
       doing: "Сейчас в работе", mean: "Задумано", wait: "Ждёт ответа", reasoned: "Последние размышления", tools: "Инструменты за сутки", gestures: "Последние реакции",
-      said: "Мысль и слова", unsaid: "Ещё не отправлено", known: "Знает", people: "Люди", looked: "Картинки", photos: "Что видно на последних",
+      said: "Мысль и слова", unsaid: "Ещё не отправлено", known: "Знает", people: "Люди", looked: "Картинки", photos: "Что видно на последних", worlds: "Карты миров",
       verdicts: "Решения за сутки", habits: "К чему тянет, а что держит", decided: "Последние решения", attention: "Сообщения за сутки", unnoticed: "Прошло мимо внимания",
       pressure: "Сонливость", boredom: "Скука", clock: "Внутренние часы", came_out: "Лучше или хуже, чем ждалось", hoped: "Чего ждалось от своих сообщений", reactions: "Реакции в ответ",
       feels: "Чувства сейчас", felt: "Что уже отпустило", attitude: "Отношение к людям", on_mind: "Что осталось от последнего дня", days: "Дни до него", notes: "Заметки", noted: "Последние заметки",

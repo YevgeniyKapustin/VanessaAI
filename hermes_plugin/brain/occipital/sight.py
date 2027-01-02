@@ -1,7 +1,8 @@
-"""What is before her eyes where she has a body, and what is around her by memory.
+"""What is before her eyes where she has a body, and what she saw on her other sides.
 
-A view is looked at as it comes, while the other still speaks. It stays with her after
-she has turned away or walked off: she knows what is behind her back.
+A view is looked at as it comes, while the other still speaks. What stands where in it
+goes to her map of the world; where her eyes told no place, the words of the view stay
+with her after she has turned away or walked off.
 """
 
 from __future__ import annotations
@@ -13,9 +14,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...spinal_cord.body import Picture
 from ..cortex.bearings import Spot, Stand, ago, around, side
 from ..hippocampus.stems import stems
-from .finding import Describe, Point, asked, find
+from ..hippocampus.worlds import Worlds
+from .depth import Point
+from .finding import Describe, asked, find
+from .things import Scene, Sighting, read
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,11 @@ _DEEP, _AMIDST = 5.0, 2.0
 _OLD, _NOT_NOW = 900.0, 15.0
 # Of a view that is not before her.
 _SHORT = 200
+_KNOWN = (
+    "From here they have seen before: {names}. Use the same names; for one of these that "
+    "somebody or something hides write `<name>: hidden`, and for one that is not there "
+    "any more `<name>: gone`."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +49,8 @@ class View:
     stand: Stand
     text: str
     at: float
+    # What stands there is on her map.
+    placed: bool
 
     @property
     def spot(self) -> Spot:
@@ -46,10 +58,15 @@ class View:
 
 
 class Sight:
-    def __init__(self, glance: Describe, keep: Callable[[bytes], Path]) -> None:
+    def __init__(
+        self, glance: Describe, keep: Callable[[bytes], Path], worlds: Worlds
+    ) -> None:
         """``keep``: a photo of hers, and the file it is in then."""
         self._glance = glance
         self.keep = keep
+        self._worlds = worlds
+        # Called when something is not as she remembers it.
+        self.startles: Callable[[str], None] = lambda _news: None
         # Where she stands now and how she is turned.
         self.stand = Stand()
         self._views: list[View] = []
@@ -61,11 +78,11 @@ class Sight:
         """She is somewhere else now."""
         self._views, self._place = [], self._place + 1
 
-    def look(self, picture: bytes, stand: Stand, whom: str) -> None:
+    def look(self, picture: Picture, whom: str) -> None:
         """Begins to take a new view in. One at a time: what she misses comes again."""
-        self.stand = stand
+        self.stand = picture.stand
         if self._looking is None or self._looking.done():
-            self._looking = asyncio.create_task(self._take_in(picture, stand, whom))
+            self._looking = asyncio.create_task(self._take_in(picture, whom))
 
     async def ready(self) -> None:
         """Where she has not looked yet, waits a little for what she sees."""
@@ -82,13 +99,15 @@ class Sight:
     async def find(self, picture: bytes, what: str) -> Point | None:
         return await find(self._glance, picture, what)
 
-    def side_of(self, what: str) -> float | None:
-        """Where she remembers to have seen a thing, in degrees to her right."""
+    def remembered(self, what: str) -> Sighting | None:
+        """Where she has a thing in mind."""
+        if thing := self._worlds.now.find(what, self.stand):
+            return Sighting(thing.name, thing.spot, thing.rough)
         named, before = stems(what), self._before()
         views = (view for view in self._around(time.time()) if view is not before)
         found = (view for view in views if named & stems(view.text))
         view = next(found, None)
-        return self.stand.to(view.spot)[0] if view else None
+        return Sighting(what, view.spot, _DEEP) if view else None
 
     def told(self, now: float) -> str:
         """What she sees, and what she saw on the other sides of her."""
@@ -101,9 +120,9 @@ class Sight:
             f"{side(self.stand.to(view.spot)[0]).capitalize()}, as you saw it "
             f"{ago(now - view.at)}: {view.text[:_SHORT]}"
             for view in self._around(now)
-            if view is not before
+            if view is not before and not view.placed
         ]
-        return "\n".join(lines)
+        return "\n".join(filter(None, (*lines, self._worlds.told(self.stand, now))))
 
     def _around(self, now: float) -> list[View]:
         """The newest first."""
@@ -122,14 +141,27 @@ class Sight:
         turned = around(view.stand.heading - self.stand.heading)
         return abs(turned) <= _SAME and self.stand.to(view.stand.place)[1] <= _STEPS
 
-    async def _take_in(self, picture: bytes, stand: Stand, whom: str) -> None:
-        place = self._place
+    async def _take_in(self, picture: Picture, whom: str) -> None:
+        place, stand = self._place, picture.stand
+        names = ", ".join(self._worlds.expected(stand))
+        question = _RULES.replace("{whom}", whom).replace(
+            "{known}", _KNOWN.replace("{names}", names) if names else ""
+        )
         try:
-            question = _RULES.replace("{whom}", whom)
-            text = await asked(self._glance, picture, question)
+            scene = read(await asked(self._glance, picture.jpeg, question))
         except Exception:
             logger.warning("she did not make out what she sees", exc_info=True)
             return
         if place == self._place:
-            others = [v for v in self._views if abs(stand.to(v.spot)[0]) > _SAME]
-            self._views = [*others, View(stand, " ".join(text.split()), time.time())]
+            self._know(picture, scene)
+
+    def _know(self, picture: Picture, scene: Scene) -> None:
+        stand, seen = picture.stand, list(scene.placed(picture))
+        others = [v for v in self._views if abs(stand.to(v.spot)[0]) > _SAME]
+        view = View(stand, scene.phrase, time.time(), placed=bool(seen))
+        self._views = [*others, view]
+        logger.info(
+            "she sees %d things, %d in their places", len(scene.points), len(seen)
+        )
+        if news := self._worlds.take(stand, scene, seen):
+            self.startles(news)

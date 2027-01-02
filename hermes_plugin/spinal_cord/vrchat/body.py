@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...brain.cortex.bearings import Spot
 from ..body import Known, Picture
 
 
@@ -50,10 +51,8 @@ class RoomBody:
     async def photo(self) -> bytes | None:
         return await self._adapter.photo()
 
-    async def reach(
-        self, picture: Picture, x: float, y: float, **how: Any
-    ) -> float | None:
-        return await self._adapter.reach(look=picture.number, x=x, y=y, **how)
+    async def reach(self, way: list[Spot], **how: Any) -> float | None:
+        return await self._adapter.reach(way=way, **how)
 
     async def free(self) -> bool:
         return await self._adapter.company.free()

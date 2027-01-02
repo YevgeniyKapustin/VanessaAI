@@ -8,6 +8,7 @@ import logging
 from ...brain.cortex.bearings import Stand
 from ...brain.cortex.beside import Where
 from ...brain.cortex.space import Space
+from ..body import Picture
 from .company import Company
 from .hearing import Hearing
 from .link import Told
@@ -22,6 +23,14 @@ def stand(told: Told) -> Stand:
     return Stand(float(told["heading"]), (float(right), float(ahead)))
 
 
+def picture(told: Told) -> Picture:
+    return Picture(
+        jpeg=base64.b64decode(told["jpeg"]),
+        stand=stand(told),
+        **{name: float(told[name]) for name in ("up", "sight", "wide", "height")},
+    )
+
+
 class Senses:
     def __init__(self, room: Room, company: Company, hearing: Hearing) -> None:
         self._room = room
@@ -30,6 +39,7 @@ class Senses:
         self._hearing = hearing
         # How awake her body knows her to be; None: not yet told.
         self.awake: float | None = None
+        self._space.sight.startles = company.moved
 
     def take(self, told: Told) -> None:
         known = {
@@ -40,6 +50,7 @@ class Senses:
             "heard": self._heard,
             "seen": self._seen,
             "where": self._where,
+            "held": lambda told: self._space.held(stand(told)),
             "room": self._with,
         }
         if takes := known.get(told["op"]):
@@ -63,7 +74,7 @@ class Senses:
         self._hearing.clip(base64.b64decode(told["wav"]))
 
     def _seen(self, told: Told) -> None:
-        self._space.look(base64.b64decode(told["jpeg"]), stand(told))
+        self._space.look(picture(told))
 
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")

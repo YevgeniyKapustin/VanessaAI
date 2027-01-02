@@ -67,7 +67,10 @@ your own on top of it without the owner's agreement.
   plan move the same legs: `motor_cortex/moves.py` reads one move in words, from the look
   and from the tool.
 - There her body lives without her mind: `vrchat/standing.py` keeps the other in sight and
-  fidgets, with no model call, and tells only where they are (`cortex/space.py`). Silence
+  fidgets, `vrchat/gaze.py` moves her eyes and lids, with no model call, and they tell only
+  where the other is (`cortex/space.py`). Her mind tells them one thing, how awake she is:
+  it stands on her face. Her body tells which gestures the avatar can show, and her mind
+  knows of no other. Silence
   beside somebody presses in seconds (`hypothalamus/company.py`), longer each time nobody
   takes it up, and she may then say or do something by the same quick look
   (`basal_ganglia/quiet.md`). `spinal_cord/vrchat/company.py` knows whose word it is: a

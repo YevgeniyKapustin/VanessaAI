@@ -43,6 +43,8 @@ class VRChat(BasePlatformAdapter):
         self.company = Company()
         self._hearing = Hearing(self.company, self._heard)
         self._jobs: list[asyncio.Task[None]] = []
+        # How awake her body knows her to be; None: not yet told.
+        self._shown: float | None = None
         self.link = Link(self._on_body)
         self._mouth = Mouth(self.link, self.company, self._hearing.own_voice)
 
@@ -108,9 +110,10 @@ class VRChat(BasePlatformAdapter):
         if takes := known.get(told["op"]):
             takes(told)
 
-    def _on_here(self, _told: Told) -> None:
-        self._room.open()
+    def _on_here(self, told: Told) -> None:
+        self._room.open(told.get("gestures", ()))
         self.company.alone()
+        self._shown = None
         logger.info("her body is here")
 
     def _on_voice(self, _told: Told) -> None:
@@ -138,12 +141,18 @@ class VRChat(BasePlatformAdapter):
         """Somebody is with her and nobody speaks: sooner or later something comes."""
         while True:
             await asyncio.sleep(_BEAT)
-            if self._is_taken():
-                continue
             try:
-                await self._quiet(self.company.presses(self._room.alertness(), _BEAT))
+                await self._beat(self._room.alertness())
             except Exception:
                 logger.warning("nothing came to her", exc_info=True)
+
+    async def _beat(self, alertness: float) -> None:
+        # How awake she is stands on her face.
+        level = round(alertness, 1)
+        if level != self._shown and await self.link.tell(op="awake", level=level):
+            self._shown = level
+        if not self._is_taken():
+            await self._quiet(self.company.presses(alertness, _BEAT))
 
     def _is_taken(self) -> bool:
         """She answers, a turn of hers goes on, or there is nobody to speak to."""
@@ -171,7 +180,7 @@ class VRChat(BasePlatformAdapter):
             message_type=MessageType.TEXT,
             source=source,
             message_id=number,
-            raw_message=await self._room.around(),
+            raw_message=await self._room.scene(),
         )
 
 

@@ -10,7 +10,10 @@ only ears, mouth, eyes and legs between them.
 - **eyes**: the picture of her client's window when somebody begins to speak;
 - **standing**: nobody stands still. While she means nothing by it, her body keeps you in
   sight, looks aside for a moment, shifts from foot to foot and steps back when you come
-  too close. A voice or a move of her own ends it at once;
+  too close, nods while you speak and moves her head with her own words. A voice or a move
+  of her own ends it at once;
+- **gaze**: her eyes rest on your face, go aside while she thinks, and blink. Sleepy, her
+  lids are heavy; asleep she stands with her eyes shut and her head down;
 - **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a
   friend by the plate with the name, which is yellow for friends, so she comes up, keeps
   by your side and turns to you when you speak. The accounts have to be friends, and the
@@ -30,8 +33,11 @@ the host without a password.
 5. Nothing to set in it. All clients on a computer share one set of settings, so the
    program lays hers there while she starts (the cable as an open microphone, OSC on, no
    earmuffs, voices alone and softly), then puts yours back.
-6. Give her an avatar with the usual emotes. The `Robot` of a new account has none: she
-   walks, turns, jumps and speaks in it, but does not wave.
+6. Give her an avatar about as tall as yours: how far you are she tells by the height of
+   your name above her eyes. She nods and shakes her head in any. She can wave and dance only
+   in one with the usual emotes (`VRCEmote`), and is told so when her body starts.
+7. Put the avatar on again once OSC is on (`Options`, `OSC` in the round menu): the game
+   opens its face and eyes only as it loads.
 
 Windows may ask whether to let the game through the firewall. She needs no yes: all of it
 stays inside this computer.

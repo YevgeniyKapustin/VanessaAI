@@ -34,6 +34,8 @@ class Person:
     side: float
     # The height of the plate, of the height of the picture: the nearer, the larger.
     size: float
+    # Degrees the plate is above where she looks.
+    above: float
 
 
 def friend(picture: Image.Image) -> Person | None:
@@ -51,8 +53,12 @@ def friend(picture: Image.Image) -> Person | None:
     size = max(_run(line, row) for line in ground[:, first : last + _PAST].T)
     if not size:
         return None
-    middle = (first + last) / 2
-    return Person(_angle(middle, dots.shape[1], dots.shape[0]), size / len(dots))
+    high, wide = dots.shape[:2]
+    return Person(
+        side=_angle((first + last) / 2 - wide / 2, high),
+        size=size / high,
+        above=_angle(high / 2 - row, high),
+    )
 
 
 def _like(dots: np.ndarray, colour: tuple[int, ...], off: int) -> np.ndarray:
@@ -89,6 +95,7 @@ def _run(line: np.ndarray, middle: int) -> int:
     return int(max(0, bottom - top - 1))
 
 
-def _angle(column: float, width: int, height: int) -> float:
+def _angle(off: float, height: int) -> float:
+    """Of a dot so far off the middle of the picture."""
     far = height / 2 / math.tan(math.radians(_SIGHT / 2))
-    return math.degrees(math.atan((column - width / 2) / far))
+    return math.degrees(math.atan(off / far))

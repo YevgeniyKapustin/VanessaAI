@@ -11,7 +11,6 @@ from ..gateway import adapter_for, running_key
 from ..platforms import VRCHAT
 from ..signal import Signal
 from .body import RoomBody
-from .place import PLACE
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +51,7 @@ class Nerve:
 
 
 def _signal(event: Any) -> Signal:
-    source = event.source
+    source, scene = event.source, event.raw_message
     return Signal(
         chat_id=int(source.chat_id),
         private=False,
@@ -63,6 +62,6 @@ def _signal(event: Any) -> Signal:
         # There are only the two of them: whatever is said is said to her.
         mentions_bot=True,
         sent_at=event.timestamp,
-        place=PLACE,
-        around=event.raw_message,
+        place=scene.place,
+        around=scene.around,
     )

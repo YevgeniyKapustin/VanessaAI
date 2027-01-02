@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -16,8 +17,8 @@ from vrchat.osc import Osc
 
 logger = logging.getLogger(__name__)
 
-# The emotes every avatar of VRChat has in its first menu, by their numbers.
-GESTURES = {
+# The emotes an avatar of VRChat usually has in its first menu, by their numbers.
+EMOTES = {
     "wave": 1,
     "clap": 2,
     "point": 3,
@@ -27,15 +28,29 @@ GESTURES = {
     "sadness": 7,
     "die": 8,
 }
+# What her head says in any avatar: an axis, how fast, and for how long.
+HEAD = {
+    "nod": (("LookVertical", -0.5, 0.12), ("LookVertical", 0.5, 0.12)) * 2,
+    "shake": (
+        ("LookHorizontal", -1.0, 0.07),
+        ("LookHorizontal", 1.0, 0.14),
+        ("LookHorizontal", -1.0, 0.14),
+        ("LookHorizontal", 1.0, 0.07),
+    ),
+    # Nobody means this one: a voice moves the head.
+    "beat": (("LookVertical", -0.3, 0.1), ("LookVertical", 0.3, 0.1)),
+}
 _WAYS = {
     "forward": ("Vertical", 1.0),
     "back": ("Vertical", -1.0),
     "left": ("Horizontal", -1.0),
     "right": ("Horizontal", 1.0),
 }
-_AXES = ("Vertical", "Horizontal", "LookHorizontal")
+_AXES = ("Vertical", "Horizontal", "LookHorizontal", "LookVertical")
 # Degrees a second of a full turn of the stick: a circle took 1.8 s in the game.
 TURNING = 200.0
+# Up and down, at the half of the stick.
+_TILTING, _SOFTLY = 92.0, 0.5
 _PRESS, _GESTURE = 0.15, 1.0
 # The box above her: at most so many letters, and a new one not too often.
 _BOX, _READING = 144, 3.5
@@ -82,13 +97,24 @@ class Legs:
         async with self._held("LookHorizontal", 1.0 if degrees > 0 else -1.0):
             await asyncio.sleep(abs(degrees) / TURNING)
 
+    async def _tilt(self, degrees: float) -> None:
+        async with self._held("LookVertical", math.copysign(_SOFTLY, degrees)):
+            await asyncio.sleep(abs(degrees) / _TILTING)
+
     async def _jump(self) -> None:
         self._osc.send("/input/Jump", 1)
         await asyncio.sleep(_PRESS)
         self._osc.send("/input/Jump", 0)
 
     async def _gesture(self, name: str) -> None:
-        self._osc.send("/avatar/parameters/VRCEmote", GESTURES[name])
+        for axis, value, seconds in HEAD.get(name, ()):
+            async with self._held(axis, value):
+                await asyncio.sleep(seconds)
+        if name in EMOTES:
+            await self._emote(EMOTES[name])
+
+    async def _emote(self, number: int) -> None:
+        self._osc.send("/avatar/parameters/VRCEmote", number)
         await asyncio.sleep(_GESTURE)
         self._osc.send("/avatar/parameters/VRCEmote", 0)
 
@@ -121,7 +147,7 @@ class Legs:
             await asyncio.sleep(_READING)
 
 
-_KNOWN = ("go", "turn", "jump", "gesture")
+_KNOWN = ("go", "turn", "tilt", "jump", "gesture")
 
 
 def parts(text: str) -> list[str]:

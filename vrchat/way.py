@@ -7,24 +7,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from collections.abc import Callable, Coroutine
 from typing import Any
 
+from vrchat.head import SETTLES, Head
 from vrchat.legs import Legs
 from vrchat.pace import Trail, sticks
-from vrchat.people import Person
 
 logger = logging.getLogger(__name__)
 
-# The plate of somebody at the distance of a talk, and of one who has gone away again.
-_NEAR, _AWAY = 0.065, 0.05
-# Within so many degrees she looks at them.
-_FACING, _CORRECTIONS = 7.0, 3
-# Nobody in sight: round, step by step.
-_STEP_ROUND, _STEPS_ROUND = 60.0, 6
-# After a turn the picture has to stand still.
-_SETTLES = 0.25
+# So many metres are the distance of a talk, and somebody has gone away again.
+_NEAR, _AWAY = 2.2, 3.5
 _LONGEST = 15.0
 # Something is in the way: steps aside, the other way the next time.
 _ROUND_IT = (("right", 0.7), ("left", 1.4), ("right", 2.1))
@@ -35,15 +28,12 @@ _ON_THE_WAY = ("jump", "gesture")
 
 
 class Way:
-    def __init__(self, legs: Legs, see: Callable[[], Person | None]) -> None:
+    def __init__(self, legs: Legs, head: Head) -> None:
         self._legs = legs
-        self._see = see
+        self._head = head
         self._going: asyncio.Task[bool] | None = None
         self._idling: asyncio.Task[bool] | None = None
         self._follows = False
-        # When she last had somebody before her eyes, and whom.
-        self.seen_at = 0.0
-        self.seen: Person | None = None
 
     @property
     def busy(self) -> bool:
@@ -56,7 +46,7 @@ class Way:
     async def do(self, how: str, **more: Any) -> bool:
         """Any move of hers, led by her eyes or not."""
         if how in _ON_THE_WAY:
-            return await self._legs.do(how, **more)
+            return await self._beside(how, **more)
         self.stay()
         self._follows = how == "follow"
         if how == "stay":
@@ -67,6 +57,12 @@ class Way:
         return await self._go(
             self.come() if how == "come" else self._legs.do(how, **more)
         )
+
+    async def _beside(self, how: str, **more: Any) -> bool:
+        """On a way she cannot tell her own head from the steps by her eyes."""
+        if how == "gesture" and not self.busy:
+            return await self._head.show(**more)
+        return await self._legs.do(how, **more)
 
     def stay(self) -> None:
         for task in (self._going, self._idling):
@@ -86,28 +82,8 @@ class Way:
         if not (self._legs.busy or self.busy):
             await self._go(self._turn_to(side))
 
-    async def look(self) -> Person | None:
-        person = await asyncio.to_thread(self._see)
-        if person is not None:
-            self.seen_at, self.seen = time.monotonic(), person
-        return person
-
-    async def turn(self, degrees: float) -> None:
-        await self._legs.do("turn", degrees=degrees)
-        await asyncio.sleep(_SETTLES)
-
     async def step(self, way: str, seconds: float) -> None:
         await self._legs.do("go", way=way, seconds=seconds)
-
-    async def face(self) -> bool:
-        """Turns to them; False when they are nowhere round her."""
-        person = await self._find()
-        for _ in range(_CORRECTIONS):
-            if person is None or abs(person.side) <= _FACING:
-                break
-            await self.turn(person.side)
-            person = await self.look()
-        return person is not None
 
     async def come(self) -> bool:
         """Up to them; False when they are nowhere or something is in the way."""
@@ -123,9 +99,9 @@ class Way:
         return await _ended(task)
 
     async def _turn_to(self, side: float) -> bool:
-        if await self.look() is None and abs(side) > _FROM_ASIDE:
-            await self.turn(side * _ALL_THE_WAY)
-        return await self.face()
+        if await self._head.look() is None and abs(side) > _FROM_ASIDE:
+            await self._head.turn(side * _ALL_THE_WAY)
+        return await self._head.face()
 
     async def _round(self) -> bool:
         """Straight on, and with a step aside where that does not do."""
@@ -139,40 +115,33 @@ class Way:
         """By their side, until she means something else or has lost them."""
         there = True
         while there:
-            person = await self.look()
-            if person is None or person.size < _AWAY:
+            person = await self._head.look()
+            if person is None or person.metres > _AWAY:
                 there = await self.come()
-            await asyncio.sleep(_SETTLES)
+            await asyncio.sleep(SETTLES)
         logger.info("she has lost them")
         return False
 
     async def _straight(self) -> bool:
-        if not await self.face():
+        if not await self._head.face():
             return False
         async with self._legs.led() as lead:
             near = await self._walk(lead)
-        await asyncio.sleep(_SETTLES)
-        return near and await self.face()
+        await asyncio.sleep(SETTLES)
+        return near and await self._head.face()
 
     async def _walk(self, lead: Callable[[float, float], None]) -> bool:
         trail = Trail()
         while trail.goes_on():
-            person = await self.look()
+            person = await self._head.look()
             trail.add(person)
             if person is None:
                 continue
-            if person.size >= _NEAR:
+            if person.metres <= _NEAR:
                 return True
             lead(*sticks(person))
         logger.info("she does not get nearer")
         return False
-
-    async def _find(self) -> Person | None:
-        for _ in range(_STEPS_ROUND):
-            if person := await self.look():
-                return person
-            await self.turn(_STEP_ROUND)
-        return await self.look()
 
 
 async def _ended(task: asyncio.Task[bool]) -> bool:

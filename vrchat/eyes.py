@@ -10,6 +10,9 @@ import numpy as np
 from PIL import Image
 
 _WHOLE = 2  # PW_RENDERFULLCONTENT: what the video card draws too
+# PER_MONITOR_AWARE_V2. Without it Windows tells the size of a window in its enlarged
+# dots, the game still draws in real ones, and the right and lower edges are cut off.
+_REAL_DOTS = ctypes.c_void_p(-4)
 _ROWS_FROM_TOP = -1
 _SIDE, _QUALITY = 768, 70
 # A view is new from this mean difference of its small grey copies, of 255.
@@ -63,6 +66,7 @@ def _small(picture: Image.Image) -> np.ndarray:
 
 def taken(window: int) -> Image.Image | None:
     user, gdi, place = ctypes.windll.user32, ctypes.windll.gdi32, w.RECT()
+    user.SetThreadDpiAwarenessContext(_REAL_DOTS)
     user.GetClientRect(w.HWND(window), ctypes.byref(place))
     width, height = place.right, place.bottom
     if not width or not height:

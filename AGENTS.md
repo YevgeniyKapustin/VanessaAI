@@ -98,7 +98,9 @@ your own on top of it without the owner's agreement.
   blind, she has to see for real, by ready models). `vrchat/watch.py` and `vrchat/sight.py` look several
   times a second with two models on the video card, no request to anybody: `figures.py` finds people,
   `depth.py` tells the metres of every dot and, by the floor before her, how her head is
-  held, which the game does not tell. A name over somebody is a friend; with the name hidden
+  held, which the game does not tell. `reading.py` reads the names over the heads, by who is in
+  the room: in every recorded picture with her friend it found him, in none without; the
+  colours of the plate (`people.py`) are only for a computer without that model. A name over somebody is a friend; with the name hidden
   it is still they, where she had them a moment ago; a figure with no name is nobody she
   knows (posters, mirrors), and alone in a room she believes no name at all. A yellow
   picture on a wall is no plate (on 2027-01-02 she went to one and took it for her friend): a
@@ -119,6 +121,9 @@ your own on top of it without the owner's agreement.
   same line. Without that one order came a minute late.
 - A portal leads among strangers, and she goes through one by merely walking into it (it
   happened in a check, 2027-01-02): `vrchat/client.py` makes portals ask first.
+- What her body tells by itself runs in the scope of the profile (`link.py`), or her looks
+  get no key of her model. A short phrase is heard in the language of the talk
+  (`temporal/tongue.py`).
 - A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live
   talk, nobody waits half a minute there: the quick look is the answer itself
   (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. Nothing there waits

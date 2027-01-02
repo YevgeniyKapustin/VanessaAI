@@ -19,6 +19,8 @@ from .place import PLACE, ROOM, TITLE
 # However sleepy she is, somebody beside her keeps her from nodding off.
 _ROUSED = 0.3
 _LONGEST = 40
+# So many phrases tell in which language they talk.
+_LAST = 12
 
 
 class Room:
@@ -41,6 +43,11 @@ class Room:
         """Her body is there: the room is one of her chats from now on."""
         self._journal.enable_group(ROOM, TITLE)
         self.space.enter(ROOM, TITLE, self.speaker()[1])
+
+    def talk(self) -> str:
+        """What was said here last."""
+        said = self._journal.log(ROOM, _LAST)
+        return " ".join(one.content for one in said)
 
     def says(self, words: str) -> None:
         self.space.aloud.says(words)

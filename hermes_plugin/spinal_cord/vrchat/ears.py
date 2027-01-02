@@ -40,9 +40,9 @@ class Phrase:
         return await self._pieces.get()
 
 
-async def words(phrase: Phrase) -> str:
-    """Empty when nobody said anything."""
-    live = await asyncio.to_thread(_opened)
+async def words(phrase: Phrase, tongue: str) -> str:
+    """Empty when nobody said anything. ``tongue``: the language they talk in, if known."""
+    live = await asyncio.to_thread(_opened, tongue)
     while (piece := await phrase.next()) is not None:
         if live is not None:
             live.push_audio(piece)
@@ -53,11 +53,15 @@ async def words(phrase: Phrase) -> str:
     return " ".join(_SOUND.sub(" ", said).split()).lstrip("/ ")
 
 
-def _opened() -> Any:
+def _opened(tongue: str) -> Any:
     """None: this kind of transcription takes only whole phrases."""
     from speech.transcription.streaming import open_streaming_session
+    from speech.transcription.transcriber import _load_stt_config
 
-    return open_streaming_session(purpose="conversation")
+    # A language the owner has set himself goes first.
+    config = _load_stt_config()
+    hinted = {**config, "language": config.get("language") or tongue}
+    return open_streaming_session(stt_config=hinted, purpose="conversation")
 
 
 def _last(live: Any) -> str | None:

@@ -10,7 +10,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from itertools import count
 from typing import Any
 
@@ -24,9 +24,13 @@ type Told = dict[str, Any]
 
 
 class Link:
-    def __init__(self, heard: Callable[[Told], None]) -> None:
-        """``heard``: takes what the body tells by itself."""
+    def __init__(
+        self, heard: Callable[[Told], None], scope: Callable[[], Any] = nullcontext
+    ) -> None:
+        """``heard``: takes what the body tells by itself, in the ``scope`` of this
+        profile: what it stirs in her needs the keys of her model."""
         self._heard = heard
+        self._scope = scope
         self._server: asyncio.Server | None = None
         self._writer: asyncio.StreamWriter | None = None
         self._asked: dict[int, asyncio.Future[Told]] = {}
@@ -83,8 +87,9 @@ class Link:
                 return
             self._drop(self._writer)
             self._writer = writer
-            self._heard(hello)
-            await self._listen(reader)
+            async with self._scope():
+                self._heard(hello)
+                await self._listen(reader)
         except (ValueError, KeyError, TypeError, TimeoutError, ConnectionError):
             logger.warning("the line to her body broke off", exc_info=True)
         finally:

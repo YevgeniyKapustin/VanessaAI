@@ -75,7 +75,7 @@ async def _photo(body: Any, space: Space, move: Move) -> Came:
 
 async def _do(body: Any, space: Space, move: Move) -> str:
     if move.how == "look around":
-        return await around(body)
+        return await around(body, space)
     if move.to and not space.others.is_one(move.to):
         return await up_to(body, space, move)
     # Without an aim of its own it is to the one who is there.

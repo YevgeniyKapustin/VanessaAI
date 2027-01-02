@@ -40,12 +40,16 @@ async def up_to(body: Walking, space: Space, move: Move) -> str:
     return failed
 
 
-async def around(body: Walking) -> str:
-    """All the way round: what is on each side of her."""
+async def around(body: Walking, space: Space) -> str:
+    """All the way round: what is on each side of her. Whoever looks for somebody stops
+    when they have them."""
+    looks_for = space.misses
     for degrees in (*_ROUND, _ROUND[0]):
         await body.move("turn", degrees=degrees)
         if not await body.look():
             return _BLIND
+        if looks_for and not space.misses:
+            break
     return ""
 
 

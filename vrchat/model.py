@@ -29,10 +29,16 @@ _ONLY_ERRORS, _WHITE = 3, 255.0
 
 
 class Model:
-    def __init__(self, path: Path, size: tuple[int, int], look: np.ndarray) -> None:
+    def __init__(
+        self,
+        path: Path,
+        size: tuple[int, int],
+        look: np.ndarray,
+        sides: tuple[str, ...],
+    ) -> None:
         options = ort.SessionOptions()
         options.log_severity_level = _ONLY_ERRORS
-        for side, long in zip(("batch", "width", "height"), (1, *size), strict=True):
+        for side, long in zip(sides, (1, *size), strict=True):
             options.add_free_dimension_override_by_name(side, long)
         cards = [_CARD, "CPUExecutionProvider"]
         self._runs = ort.InferenceSession(str(path), options, providers=cards)
@@ -52,11 +58,13 @@ def opened(
     size: tuple[int, int],
     mean: tuple[float, ...] = (0.0,) * 3,
     spread: tuple[float, ...] = (1.0,) * 3,
+    sides: tuple[str, ...] = ("batch", "width", "height"),
 ) -> Model | None:
     """``size``: width and height it sees a picture in; ``mean`` and ``spread``: of the
-    colours it has been taught with. None where it is not installed."""
+    colours it has been taught with; ``sides``: what it calls how many, how wide and how
+    high. None where it is not installed."""
     path = MODELS / f"{name}.onnx"
     if ort is None or not path.exists():
         logger.warning("she sees without the model %r", name)
         return None
-    return Model(path, size, np.array((mean, spread), np.float32))
+    return Model(path, size, np.array((mean, spread), np.float32), sides)

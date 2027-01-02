@@ -44,9 +44,9 @@ class VRChat(BasePlatformAdapter):
         self._nerve = nerve
         self._home: Path = get_hermes_home()
         self.company = Company()
-        self._hearing = Hearing(self.company, self._heard)
+        self._hearing = Hearing(self.company, self._heard, room.talk)
         self._jobs: list[asyncio.Task[None]] = []
-        self.link = Link(self._told)
+        self.link = Link(self._told, partial(profile_scope, self._home))
         self.mouth = Mouth(self.link, self.company, self._hearing.own_voice, room)
         self._senses = Senses(room, self.company, self._hearing, self.mouth)
 

@@ -64,10 +64,16 @@ class Standing:
         if self._now.asleep:
             await self._head.hang()
         elif person is None:
-            await self._head.regain()
+            await self._seek()
         elif not await keep(self._head, person):
             await self._small(person)
         return True
+
+    async def _seek(self) -> None:
+        if self._head.lost:
+            await self._head.begin()
+        else:
+            await self._head.regain()
 
     async def _small(self, person: Seen) -> None:
         """In a talk her head says something, otherwise she only stands."""

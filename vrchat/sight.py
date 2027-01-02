@@ -13,6 +13,7 @@ from vrchat.depth import Depth, Far
 from vrchat.figures import Figure, Figures
 from vrchat.people import SIGHT, Person, named
 from vrchat.range import Seen, face
+from vrchat.reading import Reading, Written
 
 # It is still they, with no name in sight, so near to where she had them a moment ago: in
 # degrees, and so many times nearer or farther.
@@ -27,6 +28,8 @@ _CLOSER = 3
 _SMALL, _CUT = 0.6, 2.0
 # Who takes less of the height of the picture is far off, and is taken to be so tall.
 _AFAR, _TALL = 0.25, 1.5
+# A plate is so many times higher than the name on it.
+_PLATE = 1.6
 
 
 @dataclass(frozen=True)
@@ -69,23 +72,37 @@ class Sight:
     def __init__(self) -> None:
         self._figures = Figures()
         self._depth = Depth()
+        self._reading = Reading()
+        # Who is in the room with her, by name.
+        self.known: tuple[str, ...] = ()
 
     def see(self, picture: Image.Image, height: float | None, view: View) -> View:
         far = self._depth.see(picture, height)
         whom = _people(self._figures.see(picture), far, picture)
-        names = named(picture)
+        names = self._names(picture)
         name, friend = _owned(names, whom)
         if friend is None:
             closer = self._closer(picture, names[:_CLOSER])
             name, friend = _owned(names, _people(closer, far, picture))
+        if name is None and self._reading.able:
+            # There is no mistaking what she has read.
+            name = next(iter(names), None)
         large = (one for one in names if one.size > _LARGE)
         return replace(
             view,
-            friend=replace(name, metres=friend.metres) if name and friend else None,
+            friend=name and replace(name, metres=friend.metres if friend else None),
             maybe=None if name else next(large, None),
             others=[one for one in whom if one is not friend],
             up=far.up if far else None,
         )
+
+    def _names(self, picture: Image.Image) -> list[Person]:
+        """Where a name of somebody she is with hangs. Who cannot read goes by colours."""
+        if not self._reading.able:
+            return named(picture)
+        wide = picture.width / picture.height
+        read = self._reading.names(picture, self.known) if self.known else []
+        return [_hangs(one, wide) for one in read]
 
     def _closer(self, picture: Image.Image, names: list[Person]) -> list[Figure]:
         wide = picture.width / picture.height
@@ -96,6 +113,14 @@ class Sight:
                 picture, 0.5 + _off(name.side) / wide, 0.5 - _off(name.above)
             )
         ]
+
+
+def _hangs(name: Written, wide: float) -> Person:
+    return Person(
+        side=_angle(((name.left + name.right) / 2 - 0.5) * wide),
+        size=(name.bottom - name.top) * _PLATE,
+        above=_angle(0.5 - (name.top + name.bottom) / 2),
+    )
 
 
 def _person(figure: Figure, far: Far | None, wide: float) -> Person:

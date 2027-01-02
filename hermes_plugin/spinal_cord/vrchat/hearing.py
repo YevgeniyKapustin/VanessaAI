@@ -10,6 +10,7 @@ import time
 from collections.abc import Awaitable, Callable
 
 from ...brain.temporal.own_voice import OwnVoice
+from ...brain.temporal.tongue import tongue
 from . import ears
 from .company import Company
 
@@ -18,10 +19,15 @@ logger = logging.getLogger(__name__)
 
 class Hearing:
     def __init__(
-        self, company: Company, take: Callable[[str], Awaitable[None]]
+        self,
+        company: Company,
+        take: Callable[[str], Awaitable[None]],
+        talk: Callable[[], str],
     ) -> None:
+        """``talk``: what was said last, for the language they talk in."""
         self._company = company
         self._take = take
+        self._talk = talk
         self.own_voice = OwnVoice()
         # She has heard something and has not made up her mind yet.
         self.busy = False
@@ -66,7 +72,7 @@ class Hearing:
 
     async def _in_words(self, phrase: ears.Phrase) -> str:
         try:
-            return await ears.words(phrase)
+            return await ears.words(phrase, tongue(self._talk()))
         except Exception:
             logger.warning("what was said was not heard", exc_info=True)
             return ""

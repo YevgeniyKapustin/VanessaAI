@@ -79,6 +79,11 @@ class Space:
         """Somebody is with her."""
         return bool(self._chat) and self.others.there
 
+    @property
+    def misses(self) -> bool:
+        """Somebody is with her, and she does not see them."""
+        return self.together and not self._beside.where.seen
+
     def room(self, world: str, avatar: str, people: Mapping[str, str]) -> str:
         """Who is in the room. What is news of it; empty: nothing."""
         if self.others.is_elsewhere(world):

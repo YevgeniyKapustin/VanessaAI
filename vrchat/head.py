@@ -23,8 +23,12 @@ SETTLES = 0.25
 _JUST, _NEAR, _UP = 3.0, 2.5, 20.0
 # So near and so lately: they are still there, though their name is out of her sight.
 _CLOSE, _LATELY = 1.6, 20.0
-# Her head goes so far down and no further: from there she knows where level is.
-_LOWEST = -78.0
+# Her head goes so far down and no further: from there she knows where level is. So far down
+# she sees the floor, and it tells within so many degrees whether her head has obeyed: a game
+# that still loads does not. So often she tries, after a wait.
+_LOWEST, _DOWN, _ABOUT, _TRIES, _WAIT = -78.0, -30.0, 15.0, 4, 2.0
+# So long with neither the floor nor anybody before her eyes: does she hold her head right?
+_LOST = 45.0
 # It hangs so far down in sleep.
 _NODS_OFF = -25.0
 
@@ -50,6 +54,8 @@ class Head:
         self.unsure: Person | None = None
         # Her own head has moved since she last looked.
         self._moved = False
+        # When she last knew for sure how her head is held.
+        self._sure_at = time.monotonic()
         # When she last had somebody before her eyes, how they were then, and where.
         self._seen_at = 0.0
         self._last: Seen | None = None
@@ -119,6 +125,7 @@ class Head:
         """How her head is held. With no floor in sight: by how far they slid."""
         if up is not None:
             self._tilt, self._moved = up, False
+            self._sure_at = time.monotonic()
         elif person is not None and person.size:
             self._slid(person)
 
@@ -148,9 +155,22 @@ class Head:
 
     async def begin(self) -> None:
         """She looks down at herself and up again."""
-        await self.tilt(2 * _LOWEST)
-        self._tilt = _LOWEST
+        for _ in range(_TRIES):
+            await self.tilt(2 * _LOWEST)
+            self._tilt = _LOWEST
+            await self.tilt(_DOWN - _LOWEST)
+            up = (await self._see()).up
+            if up is not None and abs(up - _DOWN) < _ABOUT:
+                self._tilt = up
+                break
+            await asyncio.sleep(_WAIT)
+        self._sure_at = time.monotonic()
         await self.level()
+
+    @property
+    def lost(self) -> bool:
+        """She may stare at the ceiling and not know it."""
+        return time.monotonic() - max(self._sure_at, self._seen_at) > _LOST
 
     async def level(self) -> bool:
         """False when it is level already."""

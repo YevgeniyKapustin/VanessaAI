@@ -45,6 +45,7 @@ class Body:
     def __init__(self, line: Line, pid: int, mouth: Mouth, sight: Sight) -> None:
         self._line = line
         self._pid = pid
+        self._sight = sight
         self._eyes = eyes = Eyes(pid)
         now = Now()
         osc = Osc()
@@ -140,6 +141,7 @@ class Body:
             self._here = here
             self._legs.forget()
         self._head.alone = not there["people"]
+        self._sight.known = tuple(there["people"])
         if self._head.alone:
             self._head.forget()
         await self._line.tell("room", **there)

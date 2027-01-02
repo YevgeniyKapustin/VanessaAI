@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from html import escape
 
 from ...spinal_cord.body import Picture
+from ..hippocampus.floor import Ray
 from ..hippocampus.worlds import Worlds
 from ..occipital.sight import Sight
 from .bearings import Stand, ago
@@ -102,7 +103,10 @@ class Space:
 
     def held(self, stand: Stand) -> None:
         """Something is in her way there."""
-        self.worlds.now.held(stand)
+        self.worlds.now.floor.held(stand)
+
+    def felt(self, stand: Stand, rays: list[Ray]) -> None:
+        self.worlds.now.felt(stand, rays)
 
     def look(self, picture: Picture) -> None:
         self.sight.look(picture, self.others.for_eyes())

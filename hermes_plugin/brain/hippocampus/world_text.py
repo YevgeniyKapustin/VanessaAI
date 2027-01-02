@@ -13,8 +13,7 @@ from .world import World
 def written(world: World) -> str:
     kept = {
         "things": [_thing(thing) for thing in world.things],
-        "trod": [_short(spot) for spot in world.trod],
-        "walls": [_short(spot) for spot in world.walls],
+        **{name: [*map(_short, spots)] for name, spots in world.floor.grounds()},
         "entry": _stand(world.entry),
         "stand": _stand(world.stand),
     }
@@ -23,17 +22,19 @@ def written(world: World) -> str:
 
 def read(name: str, text: str) -> World:
     kept = json.loads(text)
-    return World(
+    world = World(
         name,
         things=[
             Thing(what, tuple(spot), rough, at, seen, views=[_from(v) for v in views])
             for what, spot, rough, at, seen, views in kept["things"]
         ],
-        trod=[tuple(spot) for spot in kept["trod"]],
-        walls=[tuple(spot) for spot in kept["walls"]],
         entry=_from(kept["entry"]),
         stand=_from(kept["stand"]),
     )
+    for which, ground in world.floor.grounds():
+        for right, ahead in kept.get(which, ()):
+            ground.add((right, ahead))
+    return world
 
 
 def _thing(thing: Thing) -> list[Any]:

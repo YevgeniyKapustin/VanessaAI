@@ -8,8 +8,10 @@ she knows it when she sees it.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections import deque
+from collections.abc import Mapping
 
 from ...db import Database
 from ..cortex.bearings import Spot, Stand, ago, side
@@ -30,6 +32,7 @@ _BY = 1.6
 _MISSED = 900.0
 # Just known again she may still be so wrong: metres, and degrees.
 _OFF, _TURNED = 1.5, 15.0
+_QUARTER = 90
 
 
 class Worlds:
@@ -57,7 +60,8 @@ class Worlds:
     def take(self, stand: Stand, scene: Scene, seen: list[Sighting]) -> str:
         """One look. What is not as she remembers it, in words; empty: nothing."""
         self.now.take(stand, seen)
-        self._recognise(stand)
+        if self._kept:
+            self._recognise(stand, self._kept)
         now, gone = time.time(), self.now.miss(stand, scene)
         self._missed += [(now, thing.name, thing.spot) for thing in gone]
         if now - self._written > _EVERY:
@@ -83,7 +87,8 @@ class Worlds:
             for metres, name, spot in near[:_MOST]
             if metres < _NEAR
         ]
-        return "\n".join(filter(None, (self._old(now), _listed(there), self._new(now))))
+        parts = (self._old(now), _listed(there), self._new(now), _free(self.now.round))
+        return "\n".join(filter(None, parts))
 
     def by(self, spot: Spot | None, now: float) -> str:
         """The thing that stands right there."""
@@ -109,19 +114,17 @@ class Worlds:
             if now - at < _MISSED
         )
 
-    def _recognise(self, stand: Stand) -> None:
-        if self._kept is None:
-            return
-        shift = recognised(self._kept, self.now)
+    def _recognise(self, stand: Stand, kept: World) -> None:
+        shift = recognised(kept, self.now)
         if shift is None:
             return
-        kept, now, self._kept = self._kept, self.now, None
+        now, self._kept = self.now, None
         kept.lay(shift)
         kept.off, kept.turned, kept.stand = _OFF, _TURNED, now.stand
         kept.take(stand, [Sighting(t.name, t.spot, t.rough) for t in now.things])
         kept.entry = now.entry
-        kept.trod += now.trod
-        kept.walls += now.walls
+        kept.floor.join(now.floor)
+        kept.round = now.round
         self.now = kept
         logger.info("she knows the place again: %d things", len(kept.things))
 
@@ -146,6 +149,20 @@ def _listed(there: list[str]) -> str:
     return (
         f"What stands where, as you remember it: {'; '.join(there)}." if there else ""
     )
+
+
+def _free(round_her: Mapping[int, float]) -> str:
+    """What she feels of the walls on her four sides, where her body has rays."""
+    sides = [
+        f"{side(degrees)} {_far(metres)}"
+        for degrees, metres in sorted(round_her.items())
+        if degrees % _QUARTER == 0
+    ]
+    return f"The walls, as you feel them: {', '.join(sides)}." if sides else ""
+
+
+def _far(metres: float) -> str:
+    return "none near" if math.isinf(metres) else f"{metres:.1f} m"
 
 
 def _where(stand: Stand, spot: Spot) -> str:

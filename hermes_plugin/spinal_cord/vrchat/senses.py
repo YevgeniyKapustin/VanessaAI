@@ -8,6 +8,7 @@ import logging
 from ...brain.cortex.bearings import Stand
 from ...brain.cortex.beside import Where
 from ...brain.cortex.space import Space
+from ...brain.hippocampus.floor import Ray
 from ..body import Picture
 from .company import Company
 from .hearing import Hearing
@@ -51,6 +52,7 @@ class Senses:
             "seen": self._seen,
             "where": self._where,
             "held": lambda told: self._space.held(stand(told)),
+            "feels": self._feels,
             "room": self._with,
         }
         if takes := known.get(told["op"]):
@@ -75,6 +77,13 @@ class Senses:
 
     def _seen(self, told: Told) -> None:
         self._space.look(picture(told))
+
+    def _feels(self, told: Told) -> None:
+        rays = [
+            Ray(int(side), float(metres), bool(hits), bool(low))
+            for side, metres, hits, low in told["rays"]
+        ]
+        self._space.felt(stand(told), rays)
 
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")

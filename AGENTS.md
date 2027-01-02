@@ -77,6 +77,11 @@ your own on top of it without the owner's agreement.
   when she is back she knows it again by three things that stand as she remembers
   (`hippocampus/recognition.py`). What is gone is believed only after two looks that say
   so, else each slip of the model is news to her.
+- In an avatar with rays (`vrchat/avatar/Rays.cs`) she feels the walls round her, as with a
+  lidar: `vrchat/feelers.py` tells it as she moves, `hippocampus/floor.py` keeps what stands
+  there apart from what has held her (a ray at her chest goes over a sofa and must not wipe
+  it off), and `motor_cortex/footing.py` says what each step would cost. Two rays that end
+  within 0.7 m have met one wall. Without rays all goes on as before.
 - She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
   the orders she gave: so what she saw keeps its side also after she has walked off
   (`cortex/bearings.py`, `occipital/sight.py`).

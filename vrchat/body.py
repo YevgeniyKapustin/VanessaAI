@@ -14,6 +14,7 @@ from vrchat.balance import Balance, Stand
 from vrchat.box import Box
 from vrchat.ears import Ears
 from vrchat.eyes import Eyes
+from vrchat.feelers import Feelers
 from vrchat.gaze import Gaze
 from vrchat.guise import Guise
 from vrchat.head import Head
@@ -46,10 +47,11 @@ class Body:
         self._legs = legs = Legs(osc)
         self._box = box = Box(osc)
         self._guise = guise = Guise(osc, pid)
-        self._balance = balance = Balance()
+        self._feelers = feelers = Feelers()
+        self._balance = balance = Balance(feelers.take)
         self._head = head = Head(legs, balance, self._friend, lambda: guise.height)
         self._gaze = Gaze(osc, head, now)
-        self._way = way = Way(legs, head, Stride(legs, head, self._held))
+        self._way = way = Way(legs, head, Stride(legs, head, self._held, feelers.shut))
         where = Whereabouts(
             head, lambda: way.follows, lambda told: line.tell("where", **told)
         )
@@ -82,6 +84,7 @@ class Body:
             self._till_the_game_ends(),
             self._orders.obey(),
             self._balance.live(),
+            self._feelers.live(lambda: self._balance.stand, self._line.tell),
             self._standing.live(),
             self._gaze.live(),
             self._guise.live(self._orders.looks),

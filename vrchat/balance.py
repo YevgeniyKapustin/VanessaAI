@@ -10,6 +10,7 @@ import asyncio
 import math
 import struct
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from vrchat.osc import PORT
@@ -49,7 +50,9 @@ def around(degrees: float) -> float:
 
 
 class Balance(asyncio.DatagramProtocol):
-    def __init__(self) -> None:
+    def __init__(self, others: Callable[[str, float], None]) -> None:
+        """``others``: takes what the game tells beside her movement."""
+        self._others = others
         self._stand = Stand(0.0, (0.0, 0.0))
         self._goes = {_ASIDE: 0.0, _AHEAD: 0.0, _ROUND: 0.0}
         self._since = time.monotonic()
@@ -68,6 +71,8 @@ class Balance(asyncio.DatagramProtocol):
         if name in self._goes:
             self._go_on()
             self._goes[name] = value
+        else:
+            self._others(name, value)
 
     @property
     def stand(self) -> Stand:

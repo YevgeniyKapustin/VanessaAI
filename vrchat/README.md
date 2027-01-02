@@ -21,6 +21,9 @@ only ears, mouth, eyes and legs between them.
   knows her place with her eyes shut;
 - **where**: with her back to you, or walked off, she still knows where you are. Her mind is
   told of it each time it changes;
+- **feelers**: in an avatar that has rays she feels the walls round her without touching
+  them, so she knows the doorways and goes through them. `avatar/Rays.cs` gives them to any
+  avatar in Unity;
 - **room**: the log of her client tells in what world she is, who comes and who goes, and in
   what avatar;
 - **gaze**: her eyes rest on your face, go aside while she thinks, and blink. Sleepy, her

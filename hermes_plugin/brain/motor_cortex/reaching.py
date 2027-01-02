@@ -105,8 +105,8 @@ class _Reaching:
         return None if far or (self._walks and left > _THERE) else ""
 
     async def _go(self, there: Spot, near: float) -> float | None:
-        world, here = self._space.worlds.now, self._space.sight.stand.place
-        way = route(here, there, world.trod, world.walls) if self._walks else [there]
+        floor, here = self._space.worlds.now.floor, self._space.sight.stand.place
+        way = route(here, there, floor) if self._walks else [there]
         return await self._body.reach(
             way, near=near, manner=self._move.manner, walk=self._walks
         )

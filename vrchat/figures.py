@@ -4,7 +4,7 @@ like. Who it is this does not tell, and one on a poster or in a mirror is a figu
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from PIL import Image
@@ -18,6 +18,8 @@ _SURE, _SAME = 0.32, 0.6
 _FACE, _MIDDLE, _ACROSS = 0.08, (0.2, 0.6), (0.35, 0.65)
 # So near to the upper edge of the picture the head is cut off.
 _EDGE = 0.01
+# Looking closer she leaves so much of that part over the spot.
+_ABOVE = 0.15
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,24 @@ class Figures:
         boxes = self._model.see(picture)[0].T
         boxes = boxes[boxes[:, 4] > _SURE]
         return list(_apart(boxes[np.argsort(-boxes[:, 4])]))
+
+    def closer(self, picture: Image.Image, middle: float, top: float) -> list[Figure]:
+        """Only what is round there and below, at its full size: somebody far off is too
+        small in the whole picture. Parts of its width and of its height."""
+        (wide, high), (across, down) = picture.size, _SIZE
+        left = max(0, min(wide - across, int(middle * wide - across / 2)))
+        over = max(0, min(high - down, int(top * high - down * _ABOVE)))
+        part = picture.crop((left, over, left + across, over + down))
+        return [
+            replace(
+                one,
+                left=(left + one.left * across) / wide,
+                right=(left + one.right * across) / wide,
+                top=(over + one.top * down) / high,
+                bottom=(over + one.bottom * down) / high,
+            )
+            for one in self.see(part)
+        ]
 
 
 def _apart(boxes: np.ndarray) -> Iterator[Figure]:

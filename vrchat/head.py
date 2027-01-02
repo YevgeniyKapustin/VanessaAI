@@ -11,7 +11,7 @@ from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
 from vrchat.people import Person
 from vrchat.range import Seen, level, metres
-from vrchat.watch import View
+from vrchat.sight import View
 
 # It is level within so many degrees.
 _OFF = 6.0

@@ -17,20 +17,22 @@ from PIL import Image
 
 # Yellow: so bright a red at least, so much green of it, and no more blue of it than this.
 _RED, _GREEN, _BLUE = 95, (0.66, 1.06), 0.42
-# The ground: no part of it brighter, and of one plate no dot farther off its colour.
-_DARK, _GROUND_OFF = 70, 6
-# A dot of a letter has the ground so far to its left and to its right, by the size.
-_BESIDE = (1, 2, 4, 8, 14)
+# The ground: no part of it brighter, and of one plate no dot farther off its colour; close
+# to the letters they shine on it a little.
+_DARK, _GROUND_OFF, _SHINE = 70, 6, 10
+# A dot of a letter has the ground so far over it and under it, by the size. It is flat
+# there: the next dot is no farther off than this, as on no leaf and no shadow.
+_BEYOND, _FLAT = (3, 5, 8, 12, 17, 23), 4
 # Fewer yellow dots than this on the ground are no name.
 _LEAST = 12
 # A name has no gap wider than this, of the height of the picture: what is further is a
 # lamp or a letter of something else. Places as large are looked through, the fullest first.
-_GAP, _PLACES = 1 / 20, 12
+_GAP, _PLACES = 1 / 20, 20
 # The plate is measured where no letter is in the way, also so far past the last one.
 _PAST = 14
 # It is so many times higher than the letters: what is lower is no plate, what is higher a
-# board with writing. And so much between the letters is the ground.
-_HIGHER, _BETWEEN = (1.5, 5.0), 0.18
+# board with writing.
+_HIGHER = (1.5, 5.0)
 # And it is so many times wider than high at least: over or under the letters some rows are
 # nearly all ground. So is no small picture with yellow in it.
 _WIDER, _ROWS, _NEARLY = 1.8, 3, 0.88
@@ -53,6 +55,18 @@ class Person:
 
 
 @dataclass(frozen=True)
+class _Dots:
+    """Yellow ones with the ground of a plate over and under them, and its colour."""
+
+    rows: np.ndarray
+    columns: np.ndarray
+    ground: np.ndarray
+
+    def only(self, which: np.ndarray) -> _Dots:
+        return _Dots(self.rows[which], self.columns[which], self.ground[which])
+
+
+@dataclass(frozen=True)
 class _Plate:
     row: int
     # Of the name.
@@ -66,8 +80,7 @@ def named(picture: Image.Image) -> list[Person]:
     among them."""
     dots = np.asarray(picture.convert("RGB"))
     high, wide = dots.shape[:2]
-    letters = _yellow(dots) & _beside(dots.max(2) < _DARK)
-    found = (_plate(dots, *name) for name in _names(letters, high * _GAP))
+    found = (_plate(dots, name) for name in _names(_letters(dots), high * _GAP))
     plates = sorted(filter(None, found), key=lambda one: -one.size)
     return [_person(plate, high, wide) for plate in plates]
 
@@ -87,65 +100,81 @@ def _yellow(dots: np.ndarray) -> np.ndarray:
     return alike & (red > _RED)
 
 
-def _names(letters: np.ndarray, gap: float) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-    """The dots of each thing that may be a name, their rows and their columns."""
-    rows, columns = np.nonzero(letters)
+def _letters(dots: np.ndarray) -> _Dots:
+    rows, columns = np.nonzero(_yellow(dots))
+    over, under = (_ground(dots, rows, columns, way) for way in (-1, 1))
+    # Nowhere ground is NaN, and that is like nothing.
+    alike = (np.abs(over - under) <= _GROUND_OFF).all(1)
+    return _Dots(rows, columns, over).only(alike)
+
+
+def _ground(
+    dots: np.ndarray, rows: np.ndarray, columns: np.ndarray, way: int
+) -> np.ndarray:
+    """The colour of the nearest ground on that side of each dot."""
+    found = np.full((len(rows), 3), np.nan, np.float32)
+    last = len(dots) - 1
+    for step in reversed(_BEYOND):
+        here = dots[np.clip(rows + way * step, 0, last), columns].astype(np.int16)
+        beyond = dots[np.clip(rows + way * (step + 1), 0, last), columns]
+        flat = (here.max(1) < _DARK) & (np.abs(here - beyond) <= _FLAT).all(1)
+        found[flat] = here[flat]
+    return found
+
+
+def _names(letters: _Dots, gap: float) -> Iterator[_Dots]:
+    """The dots of each thing that may be a name."""
     for _ in range(_PLACES):
-        if len(rows) < _LEAST:
+        if len(letters.rows) < _LEAST:
             return
-        places, which, dots = np.unique(
-            (rows // gap) * len(letters[0]) + columns // gap,
-            return_inverse=True,
-            return_counts=True,
-        )
-        fullest = which == np.argmax(dots) if len(places) else which
-        row = np.median(rows[fullest])
-        line = np.abs(rows - row) < gap
-        first, last = _name(columns[line], np.median(columns[fullest]), gap)
-        here = line & (columns >= first) & (columns <= last)
+        here = _fullest(letters, gap)
         if np.count_nonzero(here) >= _LEAST:
-            yield rows[here], columns[here]
-        rows, columns = rows[~here], columns[~here]
+            yield letters.only(here)
+        letters = letters.only(~here)
 
 
-def _plate(dots: np.ndarray, rows: np.ndarray, columns: np.ndarray) -> _Plate | None:
+def _fullest(letters: _Dots, gap: float) -> np.ndarray:
+    """Where the most of them are, all on one line and on one ground."""
+    rows, columns = letters.rows, letters.columns
+    cells = (rows // gap) * 1e4 + columns // gap
+    _, which, count = np.unique(cells, return_inverse=True, return_counts=True)
+    fullest = which == np.argmax(count)
+    colour = np.median(letters.ground[fullest], 0)
+    one = (np.abs(letters.ground - colour) <= _GROUND_OFF).all(1)
+    if not (one & fullest).any():
+        return fullest
+    line = one & (np.abs(rows - np.median(rows[one & fullest])) < gap)
+    first, last = _name(columns[line], np.median(columns[one & fullest]), gap)
+    return line & (columns >= first) & (columns <= last)
+
+
+def _plate(dots: np.ndarray, name: _Dots) -> _Plate | None:
     """None when it is yellow on the dark, but no plate."""
-    row, first, last = int(np.median(rows)), int(columns.min()), int(columns.max())
-    top, bottom = (int(one) for one in np.percentile(rows, (3, 97)))
-    inside = dots[top : bottom + 1, first : last + 1].reshape(-1, 3)
-    dark = inside[inside.max(1) < _DARK]
-    colour = np.median(dark, 0) if len(dark) else np.zeros(3)
-    between = np.count_nonzero(_near(inside, colour)) / len(inside)
-    ground = _near(dots[:, first : last + _PAST], colour)
-    size = max(_run(line, row) for line in ground.T)
+    colour = np.median(name.ground, 0)
+    off = np.abs(dots - colour).max(2)
+    # What is right behind the plate may be nearly of its colour, so first the strict way.
+    grounds = (_bounded(off <= most, name) for most in (_GROUND_OFF, _SHINE))
+    return next(filter(None, grounds), None)
+
+
+def _bounded(ground: np.ndarray, name: _Dots) -> _Plate | None:
+    """The plate round the name, if that ground has its height and its width."""
+    first, last = int(name.columns.min()), int(name.columns.max())
+    row = int(np.median(name.rows))
+    top, bottom = (int(one) for one in np.percentile(name.rows, (3, 97)))
+    size = max(_run(line, row) for line in ground[:, first : last + _PAST].T)
     least, most = _HIGHER
-    high = size / (bottom - top + 1)
-    if between < _BETWEEN or not least < high < most:
-        return None
     plate = _Plate(row, first, last, size)
-    return plate if _is_wide(dots, plate, colour) else None
+    fits = least < size / (bottom - top + 1) < most and _is_wide(ground, plate)
+    return plate if fits else None
 
 
-def _is_wide(dots: np.ndarray, plate: _Plate, colour: np.ndarray) -> bool:
+def _is_wide(ground: np.ndarray, plate: _Plate) -> bool:
     middle, half = (plate.first + plate.last) // 2, int(plate.size * _WIDER / 2)
     high = int(plate.size * _INSIDE)
     rows = slice(max(0, plate.row - high), plate.row + high)
-    part = dots[rows, max(0, middle - half) : middle + half]
-    filled = np.sort(_near(part, colour).mean(1))
+    filled = np.sort(ground[rows, max(0, middle - half) : middle + half].mean(1))
     return bool(filled[-_ROWS:].mean() > _NEARLY)
-
-
-def _near(dots: np.ndarray, colour: np.ndarray) -> np.ndarray:
-    return (np.abs(dots - colour) <= _GROUND_OFF).all(-1)
-
-
-def _beside(ground: np.ndarray) -> np.ndarray:
-    """Dots with the ground of a plate on both sides of them."""
-    left, right = np.zeros_like(ground), np.zeros_like(ground)
-    for step in _BESIDE:
-        left[:, step:] |= ground[:, :-step]
-        right[:, :-step] |= ground[:, step:]
-    return left & right
 
 
 def _name(columns: np.ndarray, middle: float, gap: float) -> tuple[int, int]:

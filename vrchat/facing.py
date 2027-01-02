@@ -17,7 +17,8 @@ async def turn_to(head: Head, person: Seen | None) -> bool:
     for _ in range(_CORRECTIONS):
         if person is None or not await _correct(head, person, _FACING):
             break
-        person = await head.look()
+        # Not made out for once: they are where they were a moment ago.
+        person = await head.look() or head.before
     return person is not None or head.beside
 
 

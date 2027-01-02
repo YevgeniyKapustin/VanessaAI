@@ -9,6 +9,8 @@ from vrchat.head import Head, Seen
 _STEP_ROUND, _STEPS_ROUND = 60.0, 6
 # A voice from further aside than this turns her to it, all the way is so many degrees.
 _FROM_ASIDE, _ALL_THE_WAY = 0.2, 90.0
+# She does not make them out at every look: so many before they are gone.
+_LOOKS = 4
 
 
 class Search:
@@ -22,7 +24,7 @@ class Search:
     async def heed(self, side: float) -> bool:
         """A reflex to a voice: she turns to whom she sees, else to where it is from, and
         no more. To look for them all round is for her to mean."""
-        if await self._head.look() is None and abs(side) > _FROM_ASIDE:
+        if await self._look() is None and abs(side) > _FROM_ASIDE:
             # It is newer than what she remembers.
             self._head.forget()
             await self._head.turn(side * _ALL_THE_WAY)
@@ -41,11 +43,19 @@ class Search:
     async def _about(self) -> Seen | None:
         head = self._head
         return (
-            await head.look()
+            await self._look()
             or await head.regain()
             or await self._recall()
             or await self._peer()
         )
+
+    async def _look(self) -> Seen | None:
+        """Again, while she had them there a moment ago."""
+        for _ in range(_LOOKS):
+            person = await self._head.look()
+            if person or not self._head.sees:
+                return person
+        return None
 
     async def _peer(self) -> Seen | None:
         """Somebody stands so close that she sees no name: is it they?"""

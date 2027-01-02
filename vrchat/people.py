@@ -1,29 +1,36 @@
 """Who is before her: VRChat hangs a plate with a name above every head.
 
-The plate has the same colours in any light, and the name of a friend is yellow on it. So
-her eyes find a friend by themselves, with no model: where to turn and how far to go.
+The name of a friend is yellow on it, and the ground is dark and all of one colour. Which
+yellow and which dark is another thing in every world: fog, evening and the filters of its
+maker lie on the plate too. So she goes by what it is like and not by the colours
+themselves, and finds a friend with no model: where to turn and how far to go.
 """
 
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
 from PIL import Image
 
-# The ground of the plate and the letters of a friend's name, and how far off they may be.
-_GROUND, _GROUND_OFF = (15, 15, 25), 6
-_LETTERS, _LETTERS_OFF = (235, 185, 10), 45
+# Yellow: so bright a red at least, so much green of it, and no more blue of it than this.
+_RED, _GREEN, _BLUE = 95, (0.66, 1.06), 0.42
+# The ground: no part of it brighter, and of one plate no dot farther off its colour.
+_DARK, _GROUND_OFF = 70, 6
 # A dot of a letter has the ground so far to its left and to its right, by the size.
 _BESIDE = (1, 2, 4, 8, 14)
 # Fewer yellow dots than this on the ground are no name.
 _LEAST = 12
 # A name has no gap wider than this, of the height of the picture: what is further is a
-# lamp or a letter of something else.
-_GAP = 1 / 20
+# lamp or a letter of something else. Places as large are looked through, the fullest first.
+_GAP, _PLACES = 1 / 20, 12
 # The plate is measured where no letter is in the way, also so far past the last one.
 _PAST = 14
+# It is so many times higher than the letters: what is lower is no plate, what is higher a
+# board with writing. And so much between the letters is the ground.
+_HIGHER, _BETWEEN = (1.5, 5.0), 0.18
 # The height of the picture is so many degrees of her sight.
 SIGHT = 60.0
 
@@ -38,35 +45,78 @@ class Person:
     above: float
 
 
+@dataclass(frozen=True)
+class _Plate:
+    row: int
+    # Of the name.
+    first: int
+    last: int
+    size: int
+
+
 def friend(picture: Image.Image) -> Person | None:
     """The nearest one; None when no friend is before her."""
     dots = np.asarray(picture.convert("RGB"))
-    yellow = _like(dots, _LETTERS, _LETTERS_OFF)
-    if np.count_nonzero(yellow) < _LEAST:
-        return None
-    ground = _like(dots, _GROUND, _GROUND_OFF)
-    rows, columns = np.nonzero(yellow & _beside(ground))
-    if len(rows) < _LEAST:
-        return None
-    row, gap = int(np.median(rows)), len(dots) * _GAP
-    first, last = _name(columns[np.abs(rows - row) < gap], gap)
-    size = max(_run(line, row) for line in ground[:, first : last + _PAST].T)
-    if not size:
-        return None
     high, wide = dots.shape[:2]
+    letters = _yellow(dots) & _beside(dots.max(2) < _DARK)
+    found = (_plate(dots, *name) for name in _names(letters, high * _GAP))
+    plate = max(filter(None, found), key=lambda one: one.size, default=None)
+    if plate is None:
+        return None
     return Person(
-        side=_angle((first + last) / 2 - wide / 2, high),
-        size=size / high,
-        above=_angle(high / 2 - row, high),
+        side=_angle((plate.first + plate.last) / 2 - wide / 2, high),
+        size=plate.size / high,
+        above=_angle(high / 2 - plate.row, high),
     )
 
 
-def _like(dots: np.ndarray, colour: tuple[int, ...], off: int) -> np.ndarray:
-    alike = np.ones(dots.shape[:2], bool)
-    for part, usual in enumerate(colour):
-        least, most = max(0, usual - off), min(255, usual + off)
-        alike &= (dots[..., part] >= least) & (dots[..., part] <= most)
-    return alike
+def _yellow(dots: np.ndarray) -> np.ndarray:
+    red, green, blue = (dots[..., part].astype(np.float32) for part in range(3))
+    least, most = _GREEN
+    alike = (green > red * least) & (green < red * most) & (blue < red * _BLUE)
+    return alike & (red > _RED)
+
+
+def _names(letters: np.ndarray, gap: float) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    """The dots of each thing that may be a name, their rows and their columns."""
+    rows, columns = np.nonzero(letters)
+    for _ in range(_PLACES):
+        if len(rows) < _LEAST:
+            return
+        places, which, dots = np.unique(
+            (rows // gap) * len(letters[0]) + columns // gap,
+            return_inverse=True,
+            return_counts=True,
+        )
+        fullest = which == np.argmax(dots) if len(places) else which
+        row = np.median(rows[fullest])
+        line = np.abs(rows - row) < gap
+        first, last = _name(columns[line], np.median(columns[fullest]), gap)
+        here = line & (columns >= first) & (columns <= last)
+        if np.count_nonzero(here) >= _LEAST:
+            yield rows[here], columns[here]
+        rows, columns = rows[~here], columns[~here]
+
+
+def _plate(dots: np.ndarray, rows: np.ndarray, columns: np.ndarray) -> _Plate | None:
+    """None when it is yellow on the dark, but no plate."""
+    row, first, last = int(np.median(rows)), int(columns.min()), int(columns.max())
+    top, bottom = (int(one) for one in np.percentile(rows, (3, 97)))
+    inside = dots[top : bottom + 1, first : last + 1].reshape(-1, 3)
+    dark = inside[inside.max(1) < _DARK]
+    colour = np.median(dark, 0) if len(dark) else np.zeros(3)
+    between = np.count_nonzero(_near(inside, colour)) / len(inside)
+    ground = _near(dots[:, first : last + _PAST], colour)
+    size = max(_run(line, row) for line in ground.T)
+    least, most = _HIGHER
+    high = size / (bottom - top + 1)
+    if between < _BETWEEN or not least < high < most:
+        return None
+    return _Plate(row, first, last, size)
+
+
+def _near(dots: np.ndarray, colour: np.ndarray) -> np.ndarray:
+    return (np.abs(dots - colour) <= _GROUND_OFF).all(-1)
 
 
 def _beside(ground: np.ndarray) -> np.ndarray:
@@ -78,11 +128,11 @@ def _beside(ground: np.ndarray) -> np.ndarray:
     return left & right
 
 
-def _name(columns: np.ndarray, gap: float) -> tuple[int, int]:
-    """Its first and its last column: of all groups the one with the most dots."""
+def _name(columns: np.ndarray, middle: float, gap: float) -> tuple[int, int]:
+    """Its first and its last column: of all groups the one that is at ``middle``."""
     ordered = np.sort(columns)
     groups = np.split(ordered, np.flatnonzero(np.diff(ordered) > gap) + 1)
-    name = max(groups, key=len)
+    name = min(groups, key=lambda one: np.abs(one - middle).min())
     return int(name[0]), int(name[-1])
 
 

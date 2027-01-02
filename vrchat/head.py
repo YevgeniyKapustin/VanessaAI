@@ -17,8 +17,6 @@ _FACING, _DRIFTED, _CORRECTIONS = 7.0, 12.0, 3
 # So far up or down her head may be off their face, and the highest place of the name that
 # is still well in sight.
 _OFF, _HIGHEST = 6.0, 20.0
-# Nobody in sight: round, step by step.
-_STEP_ROUND, _STEPS_ROUND = 60.0, 6
 # She sees so far to each side.
 _SIGHT = 45.0
 # After a turn the picture has to stand still.
@@ -148,9 +146,8 @@ class Head:
         if self._tilt > _NODS_OFF / 2:
             await self.tilt(_NODS_OFF - self._tilt)
 
-    async def face(self) -> bool:
-        """Turns to them; False when they are nowhere round her."""
-        person = await self.find()
+    async def face(self, person: Seen | None) -> bool:
+        """Right before her; False when nobody is there."""
         for _ in range(_CORRECTIONS):
             if person is None or not await self._correct(person):
                 break
@@ -170,28 +167,11 @@ class Head:
             await self.tilt(up)
         return aside or off
 
-    async def find(self) -> Seen | None:
-        person = await self.look() or await self.regain() or await self._remembered()
-        if person or self.beside:
-            return person
-        for _ in range(_STEPS_ROUND):
-            await self.turn(_STEP_ROUND)
-            if person := await self.look():
-                return person
-        return None
-
-    async def _remembered(self) -> Seen | None:
-        """Where she last had them."""
-        if self.seen is None:
-            return None
-        await self.turn(self.seen.side)
-        return await self.look() or await self._up_close(self.seen)
-
     async def regain(self) -> Seen | None:
         """They may have come close a moment ago."""
-        return await self._up_close(self.before if self.sees else None)
+        return await self.up_close(self.before if self.sees else None)
 
-    async def _up_close(self, seen: Seen | None) -> Seen | None:
+    async def up_close(self, seen: Seen | None) -> Seen | None:
         """Their name may be above her sight: up, then level again."""
         if seen and seen.metres < _NEAR:
             await self.tilt(_UP)

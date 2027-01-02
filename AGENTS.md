@@ -89,6 +89,11 @@ your own on top of it without the owner's agreement.
 - She knows her place by what the game tells of her own speed (`vrchat/balance.py`), never by
   the orders she gave: so what she saw keeps its side also after she has walked off
   (`cortex/bearings.py`, `occipital/sight.py`).
+- The colours of the plate are others in every world: fog, evening and filters lie on it too,
+  and by exact colours she did not see her friend right before her (2027-01-02). So
+  `vrchat/people.py` goes by what a plate is like. And what her body cannot see must not make
+  it run wild: a voice turns her to its side and no further (`vrchat/search.py`), all round
+  she looks only when she means to, once.
 - When the picture before her changes, she is told which of the two has moved
   (`cortex/beside.py`): on 2027-01-02 she turned herself, was not told so, and took it that
   the other had run off. So near that the name is above her sight, her body goes by memory

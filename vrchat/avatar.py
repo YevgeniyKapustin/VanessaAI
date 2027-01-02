@@ -23,6 +23,8 @@ _SIZE = "ScaleFactor"
 _BOTH, _SWITCH = 3, ("T", "F")
 # These are about how the avatar moves by itself, nothing that people see on her.
 _INNER = ("VisemeControl", "EmotesControl", "BlinkEnable")
+# And these are what she feels with: `feelers.py`, `touch.py`.
+_SENSES = ("Ray_", "Touch_")
 # The names are of those who made the avatar.
 _MOST, _LONGEST = 24, 40
 
@@ -68,6 +70,7 @@ def _things(shows: dict[str, Any]) -> list[tuple[str, bool]]:
         if one.get("TYPE") in _SWITCH
         and one.get("ACCESS") == _BOTH
         and name not in _INNER
+        and not name.startswith(_SENSES)
         and len(name) <= _LONGEST
     ]
 

@@ -21,7 +21,7 @@ from ..hippocampus.days import failed
 from ..hippocampus.journal import Journal
 from ..hippocampus.recall import Recall
 from ..prefrontal.doing import still_running
-from ..prefrontal.thought import read
+from ..prefrontal.thought import read, told
 from ..temporal.elsewhere import elsewhere
 from .chats import OWN, your_chats
 from .initiative.situation import Situation
@@ -105,7 +105,7 @@ class OwnTurn:
         answer = str(assistant_response or "").strip()
         if own and not failed(answer):
             self._inside.mind.keep(0, read(answer))
-            self._inside.stream.ended(answer)
+            self._inside.stream.ended(told(answer))
 
     def _listing(self, now: float, tone: Tone) -> str:
         lines = []

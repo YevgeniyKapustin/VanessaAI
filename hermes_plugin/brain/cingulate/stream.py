@@ -7,11 +7,14 @@ from datetime import datetime, timedelta, tzinfo
 from html import escape
 
 from ...db import Database
+from ..hippocampus.stems import alike
 from ..hippocampus.traces import block
 
 _KEPT = timedelta(days=30).total_seconds()
 # What of it is still with her in a talk.
 _RECENT = timedelta(hours=6).total_seconds()
+# From so much in common a thought was about that very thing.
+_ABOUT = 0.3
 # Of what came of a turn of hers: what is kept, and what the night is told.
 _CAME, _SHORT = 300, 150
 # So many of her own doings the night is told of.
@@ -35,12 +38,12 @@ class Stream:
         )
         self._db.write("DELETE FROM thoughts WHERE at < ?", now - _KEPT)
 
-    def ended(self, answer: str) -> None:
-        """Her turn after the last thought that pulled her is over."""
+    def ended(self, came: str) -> None:
+        """Her turn after the last thought that pulled her is over, and this came."""
         self._db.write(
             "UPDATE thoughts SET came = ? "
             "WHERE id = (SELECT MAX(id) FROM thoughts WHERE pull != '')",
-            " ".join(answer.split())[:_CAME],
+            " ".join(came.split())[:_CAME],
         )
 
     def unfelt(self) -> tuple[int, str, str] | None:
@@ -80,6 +83,12 @@ class Stream:
     def followed_since(self, moment: float) -> int:
         sql = "SELECT COUNT(*) FROM thoughts WHERE pull != '' AND at > ?"
         return self._db.rows(sql, moment)[0][0]
+
+    def lately(self, about: str) -> int:
+        """How many of her last thoughts were of this: one tires of the same."""
+        sql = "SELECT what, pull FROM thoughts WHERE at > ?"
+        rows = self._db.rows(sql, time.time() - _RECENT)
+        return sum(alike(about, f"{what} {pull}") >= _ABOUT for what, pull in rows)
 
     def shown(self, limit: int) -> str:
         """The last few of the last hours, the newest at the end."""

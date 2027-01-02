@@ -25,6 +25,7 @@ from ...spinal_cord.reach import is_heard
 from ...spinal_cord.signal import Signal, answers_other
 from ..amygdala.face import asked
 from ..brainstem.alarm import Alarm
+from ..brainstem.standstill import Standstill
 from ..broca.talking import Talking
 from ..cortex.context import TurnContext
 from ..cortex.inside import Inside
@@ -64,6 +65,11 @@ _BUSY = (
     "\n\nYou are busy with <your_work>. Your decision about <current_message>: "
     "PASS, REACT <emoji>, or SPEAK: you answer it from the work, while it goes on."
 )
+# Hermes has lost a turn of hers there and does none till her owner lets go of it.
+_STANDS = (
+    "\n\nYour work in this chat stands till your owner sets it going: what you "
+    "promise here now waits with the rest."
+)
 
 
 @cache
@@ -96,12 +102,18 @@ def _to_whom(message: Signal) -> str:
 
 class Look:
     def __init__(
-        self, llm: Any, context: TurnContext, inside: Inside, alarm: Alarm
+        self,
+        llm: Any,
+        context: TurnContext,
+        inside: Inside,
+        alarm: Alarm,
+        standstill: Standstill,
     ) -> None:
         self._llm = llm
         self._context = context
         self._inside = inside
         self._alarm = alarm
+        self._standstill = standstill
 
     async def glance(
         self,
@@ -121,6 +133,7 @@ class Look:
         if work:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
         else:
+            content += _STANDS if self._standstill.at(message.chat_id) else ""
             content += _ASK_LIVE if live else _ASK
         rules = _LIVE if live else _WRITTEN
         answer = await self._decided(message, rules, content, talking)

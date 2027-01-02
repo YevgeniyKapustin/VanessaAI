@@ -90,10 +90,16 @@ class Wandering:
             for held in self._mind.everything(now)
             if held.kind != "doing" and (settings.other_chats or not held.chat_id)
         ]
-        return (
+        found = (
             Piece(_DOING, at_it) if at_it else None,
             self._meant(random.choice(meant)) if meant else None,  # noqa: S311
         )
+        return tuple(self._stale(one) if one else None for one in found)
+
+    def _stale(self, piece: Piece) -> Piece:
+        """What has come over and over in the last hours draws her less."""
+        times = self._stream.lately(piece.text)
+        return replace(piece, weight=piece.weight / (1 + times / 2))
 
     def _pulled(self, piece: Piece | None, tone: Tone) -> Piece | None:
         """What points to a chat weighs by how writing there first has gone."""

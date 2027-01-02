@@ -15,9 +15,11 @@ from .thought_shape import Line, Thought
 from .thought_values import Part, items, numbers, plain
 from .thought_words import LINE, POINT, kind, number, once, opened
 
-__all__ = ["Line", "Thought", "read"]
+__all__ = ["Line", "Thought", "read", "told"]
 
 _FENCE = "```"
+# «Nothing, the ring is done»: nothing to go on with, and what came of it.
+_NO = re.compile(r"^[\s`*]*(?:nothing|none|ничего|нет)\b[\s`*.,;:—–-]*", re.IGNORECASE)
 
 
 def read(raw: str) -> Thought:
@@ -38,13 +40,28 @@ def read(raw: str) -> Thought:
     return _thought(text[:end], held, text[end:])
 
 
+def told(raw: str) -> str:
+    """What she says came of a turn of her own: the words before her thought.
+
+    Without them it stands where the model likes to tell it, under DOING or DONE.
+    """
+    text, marks = opened(raw.strip())
+    if not marks:
+        return text
+    if before := text[: marks[0].start()].strip():
+        return before
+    held = _parts(text, marks)
+    words = [
+        _NO.sub("", part.text).strip()
+        for part in held
+        if part.kind in ("doing", "done")
+    ]
+    return next((one for one in words if re.search(r"[^\W\d]", one)), "")
+
+
 def _thought(text: str, marks: list[re.Match[str]], said: str) -> Thought:
     """A value goes on till the next word. Empty when she began with SAY."""
-    ends = [mark.start() for mark in marks[1:]] + [len(text)]
-    parts = [
-        Part(kind(mark), number(mark), text[mark.end() : end])
-        for mark, end in zip(marks, ends, strict=False)
-    ]
+    parts = _parts(text, marks)
     last = {part.kind: part.text for part in parts}
     return Thought(
         doing=plain(last["doing"]) if "doing" in last else None,
@@ -55,6 +72,14 @@ def _thought(text: str, marks: list[re.Match[str]], said: str) -> Thought:
         point=_point(said),
         labelled=bool(parts),
     )
+
+
+def _parts(text: str, marks: list[re.Match[str]]) -> list[Part]:
+    ends = [mark.start() for mark in marks[1:]] + [len(text)]
+    return [
+        Part(kind(mark), number(mark), text[mark.end() : end])
+        for mark, end in zip(marks, ends, strict=False)
+    ]
 
 
 def _point(text: str) -> str:

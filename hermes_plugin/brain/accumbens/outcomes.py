@@ -11,7 +11,6 @@ from __future__ import annotations
 import time
 from collections.abc import Collection
 from datetime import UTC, datetime, tzinfo
-from functools import partial
 from html import escape
 
 from ...core.messages import ContextMessage
@@ -30,12 +29,15 @@ class Outcomes:
     def __init__(self, db: Database, zone: tzinfo) -> None:
         self._db = db
         self._zone = zone
-        teach = partial(deeds.came_out, db)
-        self._traces = Traces(db, zone, trace_store.CAME_OUT, teach)
+        self._traces = Traces(db, zone, trace_store.CAME_OUT)
 
     def take(self, message: Signal, answer: str) -> tuple[str, str, int]:
         """Keeps how it came out for her; the answer without that line, and the sign."""
-        return self._traces.take(message, answer, _WORD)
+        rest, felt = self._traces.take(message, answer, _WORD)
+        what, strength, sign = felt
+        if strength:
+            deeds.came_out(self._db, message, felt)
+        return rest, what, sign
 
     def shown(
         self,

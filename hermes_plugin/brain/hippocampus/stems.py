@@ -55,3 +55,13 @@ def stems(text: str) -> set[str]:
     """What a text is about: its words of three letters and more, the common aside."""
     found = {stem(word) for word in words(text) if len(word) >= _SHORTEST}
     return found - _COMMON_STEMS
+
+
+def alike(one: str, other: str, aside: frozenset[str] = frozenset()) -> float:
+    """From 0 to 1: how much of the shorter text stands in the other one.
+
+    One word in common says nothing yet. ``aside``: stems that do not count.
+    """
+    first, second = stems(one) - aside, stems(other) - aside
+    common = len(first & second)
+    return common / min(len(first), len(second)) if common > 1 else 0.0

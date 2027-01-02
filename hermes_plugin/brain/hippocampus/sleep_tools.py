@@ -13,6 +13,7 @@ from ..hypothalamus.night import SINCE
 from ..motor_cortex.own_tools import as_tool
 from ..prefrontal.doing import in_chat
 from ..temporal.people import PERSONAL, Archive, Person
+from ..temporal.people.accounts import accounts, join
 from .journal import Journal
 from .sleep_schemas import SCHEMAS
 
@@ -67,6 +68,7 @@ class SleepTools:
             "portrait": self._portrait,
             "note": self._note,
             "forget": self._forget,
+            "same": self._same,
         }
         action = actions.get(str(args.get("action") or ""))
         if action is None:
@@ -75,22 +77,39 @@ class SleepTools:
 
     def _everybody(self, _args: dict[str, Any]) -> Any:
         return [
-            {"user_id": p.user_id, "name": p.name, "portrait": p.portrait} | _feeling(p)
+            {"user_id": p.user_id, "name": p.name, "portrait": p.portrait}
+            | _feeling(p)
+            | self._others(p)
             for p in self._archive.people()
         ]
 
     def _person(self, args: dict[str, Any]) -> Any:
         person = self._known(args)
         notes = self._archive.facts(person.user_id)
-        return {
-            "name": person.name,
-            "also_called": list(person.aliases),
-            "portrait": person.portrait,
-            "notes": [
-                {"id": n.id, "kind": n.kind, "text": n.body, "chat_id": n.chat_id}
-                for n in notes
-            ],
-        } | _feeling(person)
+        return (
+            {
+                "name": person.name,
+                "also_called": list(person.aliases),
+                "portrait": person.portrait,
+                "notes": [
+                    {"id": n.id, "kind": n.kind, "text": n.body, "chat_id": n.chat_id}
+                    for n in notes
+                ],
+            }
+            | _feeling(person)
+            | self._others(person)
+        )
+
+    def _others(self, person: Person) -> dict[str, list[int]]:
+        """The same one by other accounts."""
+        found = accounts(self._db, person.user_id)
+        others = [number for number in found if number != person.user_id]
+        return {"also_writes_as": others} if others else {}
+
+    def _same(self, args: dict[str, Any]) -> Any:
+        other = self._known({"user_id": args.get("other_id")})
+        join(self._db, self._known(args).user_id, other.user_id)
+        return {"saved": True}
 
     def _portrait(self, args: dict[str, Any]) -> Any:
         person = self._known(args)

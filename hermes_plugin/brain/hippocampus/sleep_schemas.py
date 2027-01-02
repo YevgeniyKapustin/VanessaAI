@@ -26,16 +26,18 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "from a time with them and how it felt), a fact or a quote is about "
             "`user_id`; glossary, event and recommendation are about the chat. "
             "A note keeps the chat it came from, `chat_id`. `forget` drops "
-            "a note by `id`."
+            "a note by `id`. `same`: `user_id` and `other_id` are two accounts of "
+            "one person."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["people", "person", "portrait", "note", "forget"],
+                    "enum": ["people", "person", "portrait", "note", "forget", "same"],
                 },
                 "user_id": {"type": "integer", "description": "The person."},
+                "other_id": {"type": "integer", "description": "For same."},
                 "chat_id": {"type": "integer", "description": "Id from <your_chats>."},
                 "text": {"type": "string", "description": "Portrait or note."},
                 "kind": {"type": "string", "enum": list(KINDS)},

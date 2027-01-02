@@ -8,7 +8,7 @@ with its person, and in the night she sees those of the day.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Collection
+from collections.abc import Collection
 from datetime import datetime, tzinfo
 from html import escape
 
@@ -16,6 +16,7 @@ from ...core.side_lines import leading_sign, split_felt, take_line
 from ...db import Database
 from ...spinal_cord.signal import Signal, is_group
 from . import trace_store
+from .novelty import news
 
 _OF_DAY = 40
 # A line with the number at its end, and of it what she keeps.
@@ -23,40 +24,35 @@ _LINE, _WHAT = 300, 120
 # From this level she feels it strongly, under that one faintly.
 _STRONGLY, _FAINTLY = 3, 1
 
-# What it was, how strong, from 1 to 5, and how pleasant: 1, -1 or 0.
+# What it was, how strong, from 1 to 5, and how pleasant: 1, -1 or 0. With strength 0
+# it is nothing new to her: it leaves no trace and teaches nothing.
 type Felt = tuple[str, int, int]
 
 
 class Traces:
-    def __init__(
-        self,
-        db: Database,
-        zone: tzinfo,
-        kind: str,
-        teach: Callable[[Signal, Felt], None],
-    ) -> None:
-        """``teach``: what a new trace does at once."""
-        self._teach = teach
+    def __init__(self, db: Database, zone: tzinfo, kind: str) -> None:
         self._db = db
         self._zone = zone
         self._kind = kind
 
     def take(
         self, message: Signal, answer: str, word: str, otherwise: int = 0
-    ) -> tuple[str, str, int]:
-        """Keeps what the line on ``word`` says: the answer without that line, what it
-        says and its sign. ``otherwise``: the sign of one that names none."""
+    ) -> tuple[str, Felt]:
+        """Keeps what the line on ``word`` says: the answer without that line, and what
+        it says. ``otherwise``: the sign of one that names none."""
         rest, said = take_line(answer, word, _LINE)
         what, strength, sign = split_felt(said)
         what = what[:_WHAT]
         if self._kind == trace_store.CAME_OUT:
             sign = sign or leading_sign(what)
+        if not what:
+            return rest, ("", 0, 0)
         sign = sign or otherwise
-        if what:
-            felt = (what, strength, sign)
+        strength = news(self._db, self._kind, message, (what, strength, sign))
+        felt = (what, strength, sign)
+        if strength:
             trace_store.leave(self._db, self._kind, message, felt)
-            self._teach(message, felt)
-        return rest, what, sign if what else 0
+        return rest, felt
 
     def lines(self, chat_id: int, persons: Collection[int]) -> str:
         """For a talk in this chat with these people; 0: for her alone."""

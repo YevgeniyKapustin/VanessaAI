@@ -58,7 +58,8 @@ def items(parts: list[Part], kind: str) -> tuple[Line, ...]:
 
 def _item(part: Part, after: Part) -> Line | None:
     number, what = referred(plain(part.text))
-    if not what:
+    # «— (it is played, the matter is closed)»: nothing, and why.
+    if not what or not _PARENTHESES.sub("", what).strip(" .,;—–-"):
         return None
     when = _moment(after.text) if after.kind == "when" else ""
     return Line(what, when, part.number or number)

@@ -5,8 +5,12 @@ from __future__ import annotations
 import re
 from functools import cache
 
-# "Nothing, it waits for an OK" is nothing too, and «ничего себе» is a feeling.
-_NOTHING = re.compile(r"(?:(?:nothing|none)\b.*|ничего|нет)?", re.IGNORECASE)
+# "Nothing, it waits for an OK" is nothing too, «ничего, уже закрыто» as well, but
+# «ничего себе» is a feeling and «ничего не вышло» an outcome.
+_NOTHING = re.compile(
+    r"(?:(?:nothing|none)\b.*|(?:ничего|нет)(?:(?:\s*[.,;:(]|\s+[—–-]).*)?)?",
+    re.IGNORECASE,
+)
 _EDGES = " \t\r\n.*_`<>•—-"
 # Several may stand on one line: each ends where the next begins.
 # The model joins the two words of one as it likes: «CAME_OUT», «CAME-OUT».
@@ -24,10 +28,11 @@ _MARK = re.compile(r"(?:^|(?<=[\s,;:(\[*]))[+−-]$")
 # Only set off from the feeling by punctuation or the number: else it is a part of it.
 _PLEASANT = re.compile(
     r"(?:^|(?<=[,;:(\[*—–|/\d])|(?<=\s-))[\s*]*"
-    r"(unpleasant|pleasant|good|bad|неприятно|приятно|хорошо|плохо)" + _TAIL,
+    r"(unpleasant|pleasant|good|bad|(?:не)?приятн(?:о|ое|ая|ый)|хорош(?:о|ее|ая|ий)|"
+    r"плох(?:о|ое|ая|ой))" + _TAIL,
     re.IGNORECASE,
 )
-_UNPLEASANT = frozenset({"unpleasant", "bad", "неприятно", "плохо"})
+_UNPLEASANT = ("unpleasant", "bad", "неприятн", "плох")
 _BETTER = re.compile(r"\W*(better|лучше)\b", re.IGNORECASE)
 _WORSE = re.compile(r"\W*(worse|хуже)\b", re.IGNORECASE)
 _SEPARATORS = " \t,;:([*—–|/-"
@@ -68,7 +73,8 @@ def _word(rest: str, sign: int, word: str) -> tuple[str, int, str]:
     if found is None:
         return rest, sign, word
     word = found[1]
-    return rest[: found.start()], -1 if word.lower() in _UNPLEASANT else 1, word
+    bad = word.lower().startswith(_UNPLEASANT)
+    return rest[: found.start()], -1 if bad else 1, word
 
 
 def leading_sign(what: str) -> int:

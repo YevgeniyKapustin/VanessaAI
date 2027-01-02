@@ -11,10 +11,14 @@ from datetime import datetime, tzinfo
 
 from ...core.moments import moment_ahead
 from ..hippocampus.intentions import Held, Intentions
+from ..hippocampus.stems import alike
 from .thought_shape import Line, Thought
-from .thought_values import plain
+from .thought_values import plain, referred
 
 _LENGTH = 300
+# So much in common makes it the same thing in other words. What is left of a work is
+# told anew each time, and its steps and numbers are others.
+_SAME, _SAME_WORK = 0.6, 0.4
 
 
 class Keeping:
@@ -32,6 +36,7 @@ class Keeping:
         """The thought as she wrote it, its moments as full dates."""
         done = self._done(thought)
         self._doing(thought.doing)
+        self._left(thought.left)
         ahead = tuple(self._line("mean", line) for line in thought.ahead)
         waiting = tuple(self._line("wait", line) for line in thought.waiting)
         return replace(thought, ahead=ahead, waiting=waiting, done=done)
@@ -64,6 +69,21 @@ class Keeping:
         since = old.since if old.what == what else self._now
         self._memory.change(replace(old, what=what, since=since, at=self._now))
 
+    def _left(self, left: str) -> None:
+        """Work she goes on with is promised: it stays till it is done, also when the
+        next turn never comes or takes up something else."""
+        number, what = referred(left)
+        if not what:
+            return
+        held = [h for h in self._memory.of(self._chat, self._now) if h.kind == "mean"]
+        old = [h for h in held if h.number == number] or [
+            h for h in held if alike(h.what, what) >= _SAME_WORK
+        ]
+        if old:
+            self._change(old[0], "mean", what, 0.0)
+        else:
+            self._memory.add(self._new("mean", what))
+
     def _line(self, kind: str, line: Line) -> Line:
         moment = moment_ahead(line.when, self._zone, self._now) or 0.0
         # «In the evening» is no moment, but she said it.
@@ -78,14 +98,27 @@ class Keeping:
 
     def _meant(self, kind: str, what: str, words: str, moment: float) -> None:
         """The same thing in other words is the item she has, not a second one."""
+        new = self._new(kind, _joined(what, words))
+        new = replace(new, moment=moment, rings=int(moment > self._now))
         held = self._memory.of(self._chat, self._now)
-        same = next((h for h in held if h.kind == kind and _same(h.what, what)), None)
-        if same is None:
-            new = self._new(kind, _joined(what, words))
-            self._memory.add(replace(new, moment=moment, rings=int(moment > self._now)))
+        found = [h for h in held if h.kind == kind and self._same(h, new, what)]
+        if not found:
+            self._memory.add(new)
             return
-        longer = max((same.what, what), key=len)
-        self._change(same, kind, _joined(longer, words), moment)
+        same, *doubles = found
+        for double in doubles:
+            self._memory.drop(double.number)
+        # In fewer of the same words it is no news, in others it is how she sees it now.
+        whole = same.what if _within(what, same.what) else what
+        self._change(same, kind, _joined(whole, words), moment)
+
+    def _same(self, held: Held, new: Held, what: str) -> bool:
+        if _within(held.what, what) or _within(what, held.what):
+            return True
+        # On another day or with another number it is another thing.
+        if held.moment and new.moment and held.moment != new.moment:
+            return False
+        return _numbers(held.what) == _numbers(what) and alike(held.what, what) >= _SAME
 
     def _change(self, held: Held, kind: str, what: str, moment: float) -> None:
         # Copied as she was shown it, it is the same to a letter.
@@ -110,9 +143,11 @@ def _joined(what: str, words: str) -> str:
     return ", ".join(parts)[:_LENGTH]
 
 
-def _same(one: str, other: str) -> bool:
+def _within(one: str, other: str) -> bool:
     """All the words of one are in the other, case and punctuation aside."""
     first, second = (set(re.findall(r"\w+", text.casefold())) for text in (one, other))
-    if not first or not second:
-        return one == other
-    return first <= second or second <= first
+    return first <= second if first and second else one == other
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\b\d+\b", text))

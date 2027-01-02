@@ -13,6 +13,7 @@ from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..accumbens.log import InitiativeLog
 from ..accumbens.outcomes import Outcomes
+from ..amygdala.attitude import Before
 from ..amygdala.feelings import Feelings
 from ..amygdala.mood import mood
 from ..basal_ganglia import habits
@@ -118,10 +119,12 @@ class Inside:
 
         The answer without those lines, and what they said, for the log.
         """
-        answer, came, sign = self.outcomes.take(message, answer)
-        answer, felt = self.feelings.take(message, answer, sign)
-        answer, back = self.reminded.take(message, answer)
+        tone = self.tone()
         answer, slip = slips.take(self.db, message, answer)
+        answer, came, sign = self.outcomes.take(message, answer)
+        before = Before(tone, slipped=bool(slip))
+        answer, felt = self.feelings.take(message, answer, sign, before)
+        answer, back = self.reminded.take(message, answer)
         said = f"felt: {felt} / came out: {came} / reminds: {back} / slipped: {slip}"
         return answer, said
 

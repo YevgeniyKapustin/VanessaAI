@@ -223,6 +223,11 @@ your own on top of it without the owner's agreement.
   not: the line of her quick look, a reflex, and the result of a scheduled task, which
   Hermes sends itself. Her words may tell a fact otherwise than the point did, the owner
   wants no check of that. Files and pictures go beside the words, from the point alone.
+- A turn cut off by a restart stands in Hermes' queue and holds all that came after it,
+  while her quick look goes on talking there. `brainstem/standstill.py` tells the owner in
+  private and the look; the way out is Hermes' own `/discard` in that chat.
+- The model writes her thought in Russian too: `core/side_lines.py` has to know «хорошее»
+  as well as «хорошо», and that «ничего, уже закрыто» is nothing.
 - A turn whose last request failed has no thought: `spinal_cord/notices.py` knows it by
   Hermes' hooks and lets its notice go out as it is. Given to her voice, it came back as
   a made up answer that said the thing was done (seen live).
@@ -250,7 +255,9 @@ your own on top of it without the owner's agreement.
 - A turn ends with her words and nothing runs after it. LEFT in the thought names what
   she goes on with, and `prefrontal/onward.py` puts the next turn behind this one.
   Nothing in code limits it: she is told how many turns in a row nobody has written.
-  A silent answer starts nothing.
+  A silent answer starts nothing. LEFT is a promise, so it is also an intention of its
+  own till DONE: on 2027-01-02 half of what Homunculus had promised was gone with the
+  first turn that ended in a question.
 - In a private chat nothing of hers is seen before the end of her work. Rules in the
   prompt did not make her write earlier; the end of every request does, it says who
   waits and for how long (`hypothalamus/waiting.py`).
@@ -269,7 +276,12 @@ your own on top of it without the owner's agreement.
 - `amygdala/attitude.py` keeps what she feels for each person, learned from `FELT` and
   from their reactions, the first impression most. It stands on the card beside her
   portrait, makes them harder to miss and decides whom she misses
-  (`cingulate/missed.py`). It carries no rights.
+  (`cingulate/missed.py`). It carries no rights. What she brought with her is not laid on
+  them (`Before`): her mood, her being spent, a slip of her own. Two accounts of one person
+  share it (`temporal/people/accounts.py`), she joins them herself in the night.
+- The same thing again stirs only what it adds to what is still on
+  (`hippocampus/novelty.py`), and what she has just thought of over and over draws her
+  less (`cingulate/wandering.py`). Without that one lost game was felt seven times.
 - What she did by herself is felt at once: the end of her own turn keeps what came of it
   (`cingulate/stream.py`), and the next beat brings it as a thought that only feels and
   starts no turn. Any thought may leave `FELT` and `CAME OUT`, of nobody (chat 0). The

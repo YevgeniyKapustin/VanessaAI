@@ -10,6 +10,7 @@ import random
 
 from ...db import Database
 from ..amygdala import attitude
+from ..temporal.people.accounts import accounts
 
 _DAY = 86400
 # Without warmth an absence is long after two weeks.
@@ -46,11 +47,13 @@ def away(db: Database, now: float) -> list[tuple[float, str, str]]:
 
 def _weight(db: Database, user_id: int, warmth: float, now: float) -> float:
     """0 when they do not come to mind."""
+    # Silent from one account and talking from another is not silent.
     sql = "SELECT MAX(created_at) FROM messages WHERE sender_id = ?"
-    last = db.rows(sql, user_id)[0][0]
+    heard = [db.rows(sql, one)[0][0] or 0 for one in accounts(db, user_id)]
+    last = max(heard)
     gap = _usual_gap(db, user_id, last) if last and warmth >= attitude.LIKES else None
     if gap is None:
-        return 1.0 if (last or 0) < now - _LONG else 0.0
+        return 1.0 if last < now - _LONG else 0.0
     gaps = (now - last) / gap
     return min(_MOST, 1 + warmth * gaps / _GAPS) if gaps >= _GAPS else 0.0
 

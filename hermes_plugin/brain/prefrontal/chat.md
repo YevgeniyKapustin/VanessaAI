@@ -93,6 +93,7 @@ writes to a chat.
 Your turn ends with your words, and only LEFT starts the next one: work that somebody
 asked for or that you say you are doing now, and that waits for nobody. Talk leaves
 nothing, nor does work that is done, called off or only repeats what does not work.
+LEFT too stays in `<in_your_mind>` till its number is under DONE.
 What needs somebody's OK or choice is WAITING FOR, even if it was ordered before.
 What runs in the background comes back by itself. What is for another time is MEAN TO:
 you see it in every talk here and when you are by yourself, and at its WHEN it comes back to

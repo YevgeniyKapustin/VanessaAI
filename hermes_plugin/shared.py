@@ -9,6 +9,7 @@ from typing import Any
 from .brain.accumbens.log import InitiativeLog
 from .brain.accumbens.outcomes import Outcomes
 from .brain.amygdala.feelings import Feelings
+from .brain.brainstem.standstill import Standstill
 from .brain.broca.speech import Speech
 from .brain.cingulate.stream import Stream
 from .brain.cortex.context import TurnContext
@@ -52,6 +53,7 @@ class Shared:
     speech: Speech
     context: TurnContext
     recall: Recall
+    standstill: Standstill
     lease: Lease | None
 
 
@@ -77,6 +79,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         space=Space(Sight(writer.glance, album.take, worlds), worlds),
     )
     recall = Recall(db, journal, archive, zone, days)
+    outbox, owner = Outbox(journal), min(settings.owner_ids, default=0)
     return Shared(
         db=db,
         zone=zone,
@@ -84,7 +87,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         archive=archive,
         posts=Posts(db, zone),
         inside=inside,
-        outbox=Outbox(journal),
+        outbox=outbox,
         answers=Answers(db),
         album=album,
         writer=writer,
@@ -92,5 +95,6 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         speech=Speech(llm, talk, inside, stickers),
         context=TurnContext(journal, talk, recall, album, inside),
         recall=recall,
+        standstill=Standstill(db, journal, outbox.post, owner),
         lease=build_lease(db),
     )

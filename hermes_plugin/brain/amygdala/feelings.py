@@ -14,7 +14,7 @@ from datetime import tzinfo
 from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..hippocampus.trace_store import FELT
-from ..hippocampus.traces import Felt, Traces, block
+from ..hippocampus.traces import Traces, block
 from . import attitude
 from .face import Face
 
@@ -24,22 +24,25 @@ _WORD = "FELT"
 class Feelings:
     def __init__(self, db: Database, zone: tzinfo) -> None:
         self.face = Face()
+        self._db = db
+        self._traces = Traces(db, zone, FELT)
 
-        def warm(message: Signal, felt: Felt) -> None:
-            _, strength, sign = felt
-            attitude.felt(db, message.sender_id, sign, strength)
-            self.face.stirred(*felt)
-
-        self._traces = Traces(db, zone, FELT, warm)
-
-    def take(self, message: Signal, answer: str, came: int = 0) -> tuple[str, str]:
+    def take(
+        self, message: Signal, answer: str, came: int, before: attitude.Before
+    ) -> tuple[str, str]:
         """Keeps what the first step says she felt; the answer without that line.
 
         ``came``: how things came out for her at that moment, 1, -1 or 0. A feeling
-        she calls neither good nor bad is as good or bad as that.
+        she calls neither good nor bad is as good or bad as that. ``before``: how she
+        was when it came, and not all of it is about the one who wrote then.
         """
-        rest, felt, _ = self._traces.take(message, answer, _WORD, came)
-        return rest, felt
+        rest, felt = self._traces.take(message, answer, _WORD, came)
+        what, strength, sign = felt
+        if strength:
+            theirs = strength * before.theirs(sign)
+            attitude.felt(self._db, message.sender_id, sign, theirs)
+            self.face.stirred(*felt)
+        return rest, what
 
     def shown(self, chat_id: int, persons: Collection[int] = ()) -> str:
         """What she still feels, for a talk in this chat; 0: for a time of her own."""

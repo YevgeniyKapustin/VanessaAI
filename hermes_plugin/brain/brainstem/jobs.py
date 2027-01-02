@@ -50,7 +50,8 @@ def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
     initiative = _initiative(shared, situation)
     night = Sleep(db, journal, shared.outbox, inside)
     # Sleep first: nothing of hers begins on a beat where she falls asleep.
-    jobs: list[Job] = [*of_channels, shared.album.tick, initiative.tick, night.tick]
+    jobs: list[Job] = [*of_channels, shared.standstill.tick, shared.album.tick]
+    jobs += [initiative.tick, night.tick]
     if settings.activity:
         jobs.append(_thinking(ctx, shared, situation).tick)
     if settings.reflection:

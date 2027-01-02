@@ -27,7 +27,7 @@ def build_her(
     inside = shared.inside
     live.register(ctx)
     alarm = Alarm(shared.outbox.post, min(settings.owner_ids, default=0))
-    look = Look(ctx.llm, shared.context, inside, alarm)
+    look = Look(ctx.llm, shared.context, inside, alarm, shared.standstill)
     stir = Stir(ctx.llm, shared.context, inside)
     attention = Attention(shared.db, inside.tiredness)
     gate = Gate(shared.journal, shared.archive, look, stir, attention, shared.album)

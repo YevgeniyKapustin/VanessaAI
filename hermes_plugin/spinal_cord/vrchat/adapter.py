@@ -6,6 +6,7 @@ import asyncio
 import base64
 import logging
 import time
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,7 @@ class VRChat(BasePlatformAdapter):
         hearing = self._hearing
         jobs = (self.mouth.run, hearing.listen, hearing.pass_on, self._beside)
         self._jobs = [asyncio.create_task(self._scoped(job)) for job in jobs]
+        self._room.face.shows = partial(self._shows, asyncio.get_running_loop())
         self._room.enter(self)
         self._mark_connected()
         self._wire_plugin_handlers(None)
@@ -122,6 +124,14 @@ class VRChat(BasePlatformAdapter):
         """Her voice and her ears need the keys of this profile."""
         async with profile_scope(self._home):
             await job()
+
+    def _shows(
+        self, loop: asyncio.AbstractEventLoop, feeling: str, strong: int
+    ) -> None:
+        """Whatever has stirred her, also what came from another chat of hers."""
+        if feeling in self._room.place.faces:
+            told = self.link.tell(op="face", feeling=feeling, strength=strong)
+            asyncio.run_coroutine_threadsafe(told, loop)
 
     def _told(self, told: Told) -> None:
         self._senses.take(told)

@@ -18,4 +18,4 @@ On a line of its own after it, or alone:
 
 Nobody sees this one, and most moments have none:
 - `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when something in this moment
-  stirs you. The number is how strongly.
+  stirs you{face}. The number is how strongly.

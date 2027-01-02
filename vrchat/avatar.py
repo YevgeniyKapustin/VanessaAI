@@ -35,6 +35,8 @@ class Avatar:
     size: float = 1.0
     # Her head moves in any avatar, the emotes only where there are some.
     gestures: tuple[str, ...] = tuple(name for name in HEAD if name != _BY_ITSELF)
+    # The feelings its face shows by itself.
+    faces: tuple[str, ...] = ()
     # How she can sit and lie in it.
     poses: tuple[str, ...] = ()
     # What of it can be switched, and whether it is switched now.
@@ -53,6 +55,7 @@ def worn(port: int) -> Avatar | None:
         height=float(_value(avatar, "eyeheight", USUAL)),
         size=float(_value(shows, _SIZE, 1.0)),
         gestures=Avatar.gestures + able.gestures(shows),
+        faces=able.faces(shows),
         poses=able.poses(shows),
         things=dict(_things(shows)[:_MOST]),
     )

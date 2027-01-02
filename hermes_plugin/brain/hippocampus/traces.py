@@ -23,6 +23,9 @@ _LINE, _WHAT = 300, 120
 # From this level she feels it strongly, under that one faintly.
 _STRONGLY, _FAINTLY = 3, 1
 
+# What it was, how strong, from 1 to 5, and how pleasant: 1, -1 or 0.
+type Felt = tuple[str, int, int]
+
 
 class Traces:
     def __init__(
@@ -30,9 +33,9 @@ class Traces:
         db: Database,
         zone: tzinfo,
         kind: str,
-        teach: Callable[[Signal, int, int], None],
+        teach: Callable[[Signal, Felt], None],
     ) -> None:
-        """``teach``: what a new trace teaches, by its strength and sign."""
+        """``teach``: what a new trace does at once."""
         self._teach = teach
         self._db = db
         self._zone = zone
@@ -52,7 +55,7 @@ class Traces:
         if what:
             felt = (what, strength, sign)
             trace_store.leave(self._db, self._kind, message, felt)
-            self._teach(message, strength, sign)
+            self._teach(message, felt)
         return rest, what, sign if what else 0
 
     def lines(self, chat_id: int, persons: Collection[int]) -> str:

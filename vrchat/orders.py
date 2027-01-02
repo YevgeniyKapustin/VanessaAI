@@ -35,9 +35,10 @@ class Orders:
         head: Head,
         way: Way,
         where: Whereabouts,
+        feels: Callable[[str, int], None],
         aside: Callable[[Coroutine[Any, Any, None]], None],
     ) -> None:
-        """``aside``: does a thing beside the others."""
+        """``feels``: shows a feeling; ``aside``: does a thing beside the others."""
         self._line = line
         self._guise = guise
         self._now = now
@@ -47,6 +48,7 @@ class Orders:
         self._head = head
         self._way = way
         self._where = where
+        self._feels = feels
         self._aside = aside
 
     async def obey(self) -> None:
@@ -62,6 +64,7 @@ class Orders:
             "photo": lambda order: self._aside(self._photo(order["id"])),
             "write": lambda order: self._box.write(order["text"]),
             "awake": self._wakes,
+            "face": self._face,
         }
         async for order in self._line.orders():
             if does := known.get(order["op"]):
@@ -81,6 +84,11 @@ class Orders:
     def _wakes(self, order: dict[str, Any]) -> None:
         logger.info("awake: %.1f", order["level"])
         self._now.awake = order["level"]
+
+    def _face(self, order: dict[str, Any]) -> None:
+        feeling, strength = str(order["feeling"]), int(order["strength"])
+        logger.info("feels: %s, %d", feeling, strength)
+        self._feels(feeling, strength)
 
     async def _move(self, order: dict[str, Any]) -> None:
         more = {k: v for k, v in order.items() if k not in ("op", "id")}

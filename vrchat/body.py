@@ -76,6 +76,7 @@ class Body:
             head=head,
             way=way,
             where=where,
+            feels=legs.feels,
             aside=self._do,
         )
         self._listening = Listening(

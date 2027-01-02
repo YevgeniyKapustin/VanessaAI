@@ -29,6 +29,7 @@ class Room:
         self._outbox = shared.outbox
         self._tiredness = shared.inside.tiredness
         self.space = shared.inside.space
+        self.face = shared.inside.feelings.face
         self.place: Place = PLACE
 
     def enter(self, adapter: Any) -> None:
@@ -58,6 +59,7 @@ class Room:
             PLACE,
             gestures=tuple(told.get("gestures", ())) or PLACE.gestures,
             poses=tuple(told.get("poses", ())),
+            faces=tuple(told.get("faces", ())),
             things=tuple(map(_name, things)),
             avatars=tuple(map(_name, told.get("avatars", ()))),
         )

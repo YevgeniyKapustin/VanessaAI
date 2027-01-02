@@ -24,7 +24,8 @@ only ears, mouth, eyes and legs between them.
 - **shows**: emotes, poses and faces, each by its number. She sits and lies in an avatar that
   has [GoGo Loco](https://booth.pm/en/items/3290806), and gets up by herself before she
   walks. For a face the avatar needs a whole number `Mood`: 0 calm, 1 a smile, 2 angry,
-  3 afraid, 4 surprised, 5 a smirk;
+  3 afraid, 4 surprised, 5 a smirk. She shows one on purpose, and what she feels shows by
+  itself;
 - **touch**: in an avatar with the places for it she feels a hand of another on her head,
   face, shoulders, back and hands. `avatar/Touch.cs` gives them to any avatar in Unity, it
   needs `Rays.cs` beside it. The other has to allow avatar interactions in the game;

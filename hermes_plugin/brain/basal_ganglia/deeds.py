@@ -12,6 +12,7 @@ from ...db import Database
 from ...spinal_cord.marks import VOICE
 from ...spinal_cord.signal import Signal, is_group
 from ..amygdala import attitude
+from ..hippocampus.traces import Felt
 from . import habits
 
 # What answers her without naming a message is about her last one, not older.
@@ -32,8 +33,9 @@ _HERS = (
 type Row = tuple[int, int | None, str, float]
 
 
-def came_out(db: Database, message: Signal, strength: int, sign: int) -> None:
+def came_out(db: Database, message: Signal, felt: Felt) -> None:
     """Better or worse than she expected, by the message that brought it."""
+    _, strength, sign = felt
     if not sign:
         return
     row = _answered(db, message)

@@ -67,6 +67,10 @@ class Legs:
         """A new avatar and a new world find her standing."""
         self._shows.pose = ""
 
+    def feels(self, feeling: str, strength: int) -> None:
+        """A face needs no legs: it comes also while she walks."""
+        self._shows.feels(feeling, strength)
+
     async def take(self, pose: str) -> bool:
         async with self._one:
             return await self._shows.take(pose)

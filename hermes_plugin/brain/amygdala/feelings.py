@@ -14,17 +14,21 @@ from datetime import tzinfo
 from ...db import Database
 from ...spinal_cord.signal import Signal
 from ..hippocampus.trace_store import FELT
-from ..hippocampus.traces import Traces, block
+from ..hippocampus.traces import Felt, Traces, block
 from . import attitude
+from .face import Face
 
 _WORD = "FELT"
 
 
 class Feelings:
     def __init__(self, db: Database, zone: tzinfo) -> None:
+        self.face = Face()
 
-        def warm(message: Signal, strength: int, sign: int) -> None:
+        def warm(message: Signal, felt: Felt) -> None:
+            _, strength, sign = felt
             attitude.felt(db, message.sender_id, sign, strength)
+            self.face.stirred(*felt)
 
         self._traces = Traces(db, zone, FELT, warm)
 

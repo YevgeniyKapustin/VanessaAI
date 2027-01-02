@@ -23,6 +23,7 @@ from typing import Any
 from ...spinal_cord.body import Place
 from ...spinal_cord.reach import is_heard
 from ...spinal_cord.signal import Signal, answers_other
+from ..amygdala.face import asked
 from ..brainstem.alarm import Alarm
 from ..broca.talking import Talking
 from ..cortex.context import TurnContext
@@ -72,6 +73,7 @@ def _rules(place: Place, what: Path) -> str:
     )
     for name, text in (
         ("stirs", stirs),
+        ("face", asked(place.faces)),
         ("aloud", aloud),
         ("moves", known(place)),
         ("reactions", " ".join(sorted(place.reactions))),

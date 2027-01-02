@@ -127,6 +127,11 @@ your own on top of it without the owner's agreement.
   Loco's, the faces are our own parameter `Mood`, since those of the fingers OSC cannot move.
   Nobody walks sitting: her body gets up by itself. A public avatar of hers may hold nothing
   explicit, not even unseen: VRChat forbids it, and it is the owner's account that uploads it.
+- A face comes two ways, as in a person: a smile on purpose is a move she means (`DO smile`),
+  a feeling shows by itself, past her will (`amygdala/face.py`, from the `FELT` line, whatever
+  chat stirred it). The line begins with the word of a basic feeling when it is one; a good
+  one with no such word is joy, a bad one shows nothing. The stronger, the longer, and a
+  strong one shows through a face she means.
 - What she says aloud is not written above her head (owner's word, 2027-01-02): she writes
   there only what she means to (`write`), and a phrase that got no voice. Her clothes, size
   and avatar are what her body tells of itself (`vrchat/guise.py`, `Place.things`,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from vrchat.facing import turn_to
 from vrchat.head import Head, Seen
 
 # Nobody in sight: round, step by step.
@@ -16,7 +17,7 @@ class Search:
 
     async def face(self) -> bool:
         """Turns to them; False when they are nowhere round her."""
-        return await self._head.face(await self._find())
+        return await turn_to(self._head, await self._find())
 
     async def heed(self, side: float) -> bool:
         """A reflex to a voice: she turns to whom she sees, else to where it is from, and
@@ -25,7 +26,7 @@ class Search:
             # It is newer than what she remembers.
             self._head.forget()
             await self._head.turn(side * _ALL_THE_WAY)
-        return await self._head.face(await self._about())
+        return await turn_to(self._head, await self._about())
 
     async def _find(self) -> Seen | None:
         person = await self._about()
@@ -33,13 +34,22 @@ class Search:
             return person
         for _ in range(_STEPS_ROUND):
             await self._head.turn(_STEP_ROUND)
-            if person := await self._head.look():
+            if person := await self._head.look() or await self._peer():
                 return person
         return None
 
     async def _about(self) -> Seen | None:
         head = self._head
-        return await head.look() or await head.regain() or await self._recall()
+        return (
+            await head.look()
+            or await head.regain()
+            or await self._recall()
+            or await self._peer()
+        )
+
+    async def _peer(self) -> Seen | None:
+        """Somebody stands so close that she sees no name: is it they?"""
+        return await self._head.up_close(self._head.unsure)
 
     async def _recall(self) -> Seen | None:
         """Where she last had them. Not there: then she does not know where they are."""

@@ -100,7 +100,9 @@ your own on top of it without the owner's agreement.
   `depth.py` tells the metres of every dot and, by the floor before her, how her head is
   held, which the game does not tell. A name over somebody is a friend; with the name hidden
   it is still they, where she had them a moment ago; a figure with no name is nobody she
-  knows (posters, mirrors), and alone in a room she believes no name at all. On the card in
+  knows (posters, mirrors), and alone in a room she believes no name at all. A yellow
+  picture on a wall is no plate (on 2027-01-02 she went to one and took it for her friend): a
+  plate is wide and nearly all ground. Somebody close with no name in sight makes her look up. On the card in
   the processor the same models gave wrong numbers, so it has to be the strong one. A model
   of things (D-FINE) finds nothing on a card and is not used: her mind names the things. The
   walls are left to her rays, which are exact.

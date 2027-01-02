@@ -10,14 +10,11 @@ from dataclasses import replace
 from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
 from vrchat.people import Person
-from vrchat.range import Seen, face, level, metres
+from vrchat.range import Seen, level, metres
 from vrchat.watch import View
 
-# Within so many degrees aside she looks at them; her eyes alone do not go further.
-_FACING, _DRIFTED, _CORRECTIONS = 7.0, 12.0, 3
-# So far up or down her head may be off their face, and the highest place of the name that
-# is still well in sight.
-_OFF, _HIGHEST = 6.0, 20.0
+# It is level within so many degrees.
+_OFF = 6.0
 # She sees so far to each side.
 _SIGHT = 45.0
 # After a turn the picture has to stand still.
@@ -49,6 +46,8 @@ class Head:
         self._tilt = 0.0
         # Nobody is in the room with her: whom she sees is a picture or her own reflection.
         self.alone = False
+        # Somebody is there whose name is above her sight.
+        self.unsure: Person | None = None
         # Her own head has moved since she last looked.
         self._moved = False
         # When she last had somebody before her eyes, how they were then, and where.
@@ -102,6 +101,7 @@ class Head:
         """Where the other is in it."""
         person = None if self.alone else self._other(view)
         self._feel(view.up, person)
+        self.unsure = view.unsure
         if person is None:
             return None
         far = person.metres or metres(person, self._tilt, self._eyes())
@@ -164,35 +164,14 @@ class Head:
         if self._tilt > _NODS_OFF / 2:
             await self.tilt(_NODS_OFF - self._tilt)
 
-    async def face(self, person: Seen | None) -> bool:
-        """Right before her; False when nobody is there."""
-        for _ in range(_CORRECTIONS):
-            if person is None or not await self._correct(person):
-                break
-            person = await self.look()
-        return person is not None or self.beside
-
-    async def keep(self, person: Seen) -> bool:
-        """After somebody who moves; False when there is no need."""
-        return await self._correct(person, _DRIFTED)
-
-    async def _correct(self, person: Seen, most: float = _FACING) -> bool:
-        """False when they are right before her."""
-        if aside := abs(person.side) > most:
-            await self.turn(person.side)
-        up = person.above - min(_HIGHEST, face(person.metres))
-        if off := abs(up) > _OFF:
-            await self.tilt(up)
-        return aside or off
-
     async def regain(self) -> Seen | None:
         """They may have come close a moment ago."""
         return await self.up_close(self.before if self.sees else None)
 
-    async def up_close(self, seen: Seen | None) -> Seen | None:
+    async def up_close(self, seen: Seen | Person | None) -> Seen | None:
         """Their name may be above her sight: up, then level again."""
         if seen and seen.metres < _NEAR:
-            await self.tilt(_UP)
+            await self.tilt(_UP - self._tilt)
             # It is they who have moved.
             self._moved = False
             if person := await self.look():

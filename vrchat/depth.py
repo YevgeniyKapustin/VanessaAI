@@ -48,6 +48,10 @@ class Far:
         aside = ((columns.start + columns.stop) / 2 - wide / 2) / (high / 2) * _HALF
         return float(np.median(part)) * math.hypot(1.0, aside)
 
+    def height(self, figure: Figure) -> float:
+        """Metres of them that she sees."""
+        return 2 * _HALF * (figure.bottom - figure.top) * self.to(figure)
+
 
 class Depth:
     def __init__(self) -> None:

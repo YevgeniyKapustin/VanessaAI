@@ -31,6 +31,11 @@ _PAST = 14
 # It is so many times higher than the letters: what is lower is no plate, what is higher a
 # board with writing. And so much between the letters is the ground.
 _HIGHER, _BETWEEN = (1.5, 5.0), 0.18
+# And it is so many times wider than high at least: over or under the letters some rows are
+# nearly all ground. So is no small picture with yellow in it.
+_WIDER, _ROWS, _NEARLY = 1.8, 3, 0.88
+# Those rows are no farther from the middle of the letters than so much of its height.
+_INSIDE = 0.7
 # The height of the picture is so many degrees of her sight.
 SIGHT = 60.0
 
@@ -117,7 +122,17 @@ def _plate(dots: np.ndarray, rows: np.ndarray, columns: np.ndarray) -> _Plate | 
     high = size / (bottom - top + 1)
     if between < _BETWEEN or not least < high < most:
         return None
-    return _Plate(row, first, last, size)
+    plate = _Plate(row, first, last, size)
+    return plate if _is_wide(dots, plate, colour) else None
+
+
+def _is_wide(dots: np.ndarray, plate: _Plate, colour: np.ndarray) -> bool:
+    middle, half = (plate.first + plate.last) // 2, int(plate.size * _WIDER / 2)
+    high = int(plate.size * _INSIDE)
+    rows = slice(max(0, plate.row - high), plate.row + high)
+    part = dots[rows, max(0, middle - half) : middle + half]
+    filled = np.sort(_near(part, colour).mean(1))
+    return bool(filled[-_ROWS:].mean() > _NEARLY)
 
 
 def _near(dots: np.ndarray, colour: np.ndarray) -> np.ndarray:

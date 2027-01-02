@@ -12,6 +12,7 @@ import asyncio
 from collections.abc import Callable
 from random import SystemRandom
 
+from vrchat.facing import keep
 from vrchat.head import Head, Seen
 from vrchat.now import Now
 from vrchat.urge import Urge
@@ -64,7 +65,7 @@ class Standing:
             await self._head.hang()
         elif person is None:
             await self._head.regain()
-        elif not await self._head.keep(person):
+        elif not await keep(self._head, person):
             await self._small(person)
         return True
 

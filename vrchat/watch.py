@@ -29,6 +29,9 @@ _STILL, _TIMES = 20.0, 1.7
 # A name hangs over somebody within so many degrees aside. With nobody under it, it is no
 # smaller than this, of the height of the picture.
 _UNDER, _LARGE = 8.0, 0.03
+# What shows less of itself than so many metres is a small picture on a wall. And so far
+# over her sight a name begins to be cut off.
+_SMALL, _CUT = 0.6, 2.0
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,13 @@ class View:
     others: list[Person] = field(default_factory=list)
     # Degrees her head is up; None: she does not see it.
     up: float | None = None
+
+    @property
+    def unsure(self) -> Person | None:
+        """The nearest one whose name must be above her sight: she has to look up."""
+        high = (one for one in self.others if one.above > SIGHT / 2 - _CUT)
+        near = (one for one in high if one.metres)
+        return min(near, key=lambda one: one.metres, default=None)
 
     def nearest(self, there: Seen) -> Person | None:
         """Whom she had there a moment ago. They come close, or something hides their name:
@@ -70,6 +80,7 @@ class Sight:
         whom = [
             _person(one, far, picture.width / picture.height)
             for one in self._figures.see(picture)
+            if not far or far.height(one) > _SMALL
         ]
         names = named(picture)
         owned = [(name, under) for name in names if (under := _under(name, whom))]

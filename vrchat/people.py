@@ -43,6 +43,8 @@ class Person:
     size: float
     # Degrees the plate is above where she looks.
     above: float
+    # As far as her eyes tell it by themselves; None: only the plate does.
+    metres: float | None = None
 
 
 @dataclass(frozen=True)
@@ -54,15 +56,18 @@ class _Plate:
     size: int
 
 
-def friend(picture: Image.Image) -> Person | None:
-    """The nearest one; None when no friend is before her."""
+def named(picture: Image.Image) -> list[Person]:
+    """Every friend before her, the nearest first. Something yellow on a dark poster may be
+    among them."""
     dots = np.asarray(picture.convert("RGB"))
     high, wide = dots.shape[:2]
     letters = _yellow(dots) & _beside(dots.max(2) < _DARK)
     found = (_plate(dots, *name) for name in _names(letters, high * _GAP))
-    plate = max(filter(None, found), key=lambda one: one.size, default=None)
-    if plate is None:
-        return None
+    plates = sorted(filter(None, found), key=lambda one: -one.size)
+    return [_person(plate, high, wide) for plate in plates]
+
+
+def _person(plate: _Plate, high: int, wide: int) -> Person:
     return Person(
         side=_angle((plate.first + plate.last) / 2 - wide / 2, high),
         size=plate.size / high,

@@ -26,11 +26,11 @@ from vrchat.mouth import Mouth
 from vrchat.now import Now
 from vrchat.orders import Orders
 from vrchat.osc import Osc
-from vrchat.people import Person, friend
 from vrchat.speaking import Speaking
 from vrchat.standing import Standing
 from vrchat.stride import Stride
 from vrchat.touch import Touch
+from vrchat.watch import Sight, Watch
 from vrchat.way import Way
 from vrchat.where import Whereabouts
 
@@ -42,7 +42,7 @@ _LOOKS_FOR_GAME, _AGAIN = 3.0, 10.0
 class Body:
     """One life of it, as long as the game and the line are there."""
 
-    def __init__(self, line: Line, pid: int, mouth: Mouth) -> None:
+    def __init__(self, line: Line, pid: int, mouth: Mouth, sight: Sight) -> None:
         self._line = line
         self._pid = pid
         self._eyes = eyes = Eyes(pid)
@@ -54,7 +54,13 @@ class Body:
         self._feelers = feelers = Feelers()
         self._touch = touch = Touch()
         self._balance = balance = Balance(feelers.take, touch.take)
-        self._head = head = Head(legs, balance, self._friend, lambda: guise.height)
+        self._watch = watch = Watch(
+            sight,
+            eyes.picture,
+            lambda: balance.stand,
+            lambda: None if legs.pose else guise.height,
+        )
+        self._head = head = Head(legs, balance, watch.fresh, lambda: guise.height)
         self._gaze = Gaze(osc, head, now)
         self._way = way = Way(legs, head, Stride(legs, head, self._held, feelers.shut))
         where = Whereabouts(
@@ -100,6 +106,7 @@ class Body:
             self._orders.obey(),
             self._listening.live(),
             self._balance.live(),
+            self._watch.live(self._head.notice),
             self._feelers.live(lambda: self._balance.stand, self._line.tell),
             self._touch.live(self._line.tell),
             self._standing.live(),
@@ -132,17 +139,14 @@ class Body:
         if here != self._here:
             self._here = here
             self._legs.forget()
-        if not there["people"]:
+        self._head.alone = not there["people"]
+        if self._head.alone:
             self._head.forget()
         await self._line.tell("room", **there)
 
     async def _held(self, stand: Stand) -> None:
         """Her mind keeps it on its map."""
         await self._line.tell("held", **asdict(stand))
-
-    def _friend(self) -> Person | None:
-        picture = self._eyes.picture()
-        return friend(picture) if picture else None
 
     async def _till_the_game_ends(self) -> None:
         while game.process() == self._pid:  # noqa: ASYNC110 - only Windows knows
@@ -162,12 +166,12 @@ class Body:
 
 async def run(host: str, port: int) -> None:
     """For ever: she is there whenever her client is."""
-    mouth = Mouth()
+    mouth, sight = Mouth(), await asyncio.to_thread(Sight)
     while True:
         pid = await _her_client()
         try:
             async with open_line(host, port) as line:
-                await Body(line, pid, mouth).live()
+                await Body(line, pid, mouth, sight).live()
         except (OSError, TimeoutError) as error:
             logger.warning("%s", error)
         logger.info("the line is closed")

@@ -8,8 +8,10 @@ only ears, mouth, eyes and legs between them.
 - **mouth**: her voice goes into a virtual audio cable, and her client takes the other end
   as its microphone. Above her head stands only what she means to write there, or a phrase
   her voice did not come for;
-- **eyes**: the picture of her client's window when somebody begins to speak. She takes
-  photos with them too, and can send one;
+- **eyes**: the picture of her client's window. All the time, several times a second, two
+  models on the video card here tell who is before her, how far off and how her own head is
+  held, with no request to anybody. When somebody begins to speak her mind gets the picture
+  too. She takes photos with them, and can send one;
 - **guise**: what of her avatar can be switched (a hat, a skirt), how large she is, and the
   other avatars she has ever worn. The game tells it over OSCQuery, her mind is told
   each time it changes;
@@ -36,20 +38,24 @@ only ears, mouth, eyes and legs between them.
   what avatar;
 - **gaze**: her eyes rest on your face, go aside while she thinks, and blink. Sleepy, her
   lids are heavy; asleep she stands with her eyes shut and her head down;
-- **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she finds a
-  friend by the plate with the name, which is yellow for friends, so she comes up, keeps
-  by your side and turns to you when you speak. The accounts have to be friends, and the
+- **legs**: VRChat's own OSC input, on a port of hers. Her eyes lead them: she knows a
+  friend by the plate with the name over somebody, which is yellow for friends, and when the
+  name is hidden she does not lose them. So she comes up, keeps by your side and turns to
+  you when you speak. The accounts have to be friends, and the
   plates of names have to be shown in her client. A thing she goes up to is found by the
   model in the picture, and how low it stands there tells how far it is. What is in the
   way she jumps over, or goes round. Slowly, running or jumping is hers to say.
 
 Needed: Windows 10 2004 or newer, Python 3.12 or newer with `numpy` and `pillow`, `ssh` to
-the host without a password.
+the host without a password. For her eyes also `onnxruntime-directml` and a video card;
+without them she sees only the plates with names.
 
 ## Once
 
 1. Make a VRChat account for her. Terms of VRChat (13.2) forbid clients that are not run by
    a person, so this account may be banned. Do not use your own.
+   Her eyes: `python -m pip install onnxruntime-directml`, then `python -m vrchat.fetch`
+   brings the two models (95 MB) into `vrchat/models/`.
 2. Install a virtual audio cable, [VB-CABLE](https://vb-audio.com/Cable/), and restart.
 3. On the host: `hermes config set plugins.entries.vanessa.settings.vrchat_port 8790`, then
    restart the gateway.

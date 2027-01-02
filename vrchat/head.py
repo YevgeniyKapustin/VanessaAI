@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
 from vrchat.balance import Balance, Place, Stand
 from vrchat.legs import Legs
 from vrchat.people import Person
 from vrchat.range import Seen, face, level, metres
+from vrchat.watch import View
 
 # Within so many degrees aside she looks at them; her eyes alone do not go further.
 _FACING, _DRIFTED, _CORRECTIONS = 7.0, 12.0, 3
@@ -36,16 +37,18 @@ class Head:
         self,
         legs: Legs,
         balance: Balance,
-        see: Callable[[], Person | None],
+        see: Callable[[], Awaitable[View]],
         eyes: Callable[[], float],
     ) -> None:
-        """``eyes``: how high above the floor they are now."""
+        """``see``: a new view; ``eyes``: how high above the floor they are now."""
         self._legs = legs
         self._balance = balance
         self._see = see
         self._eyes = eyes
-        # Up from level, as far as she knows: the game does not tell it.
+        # Up from level: the game does not tell it, the floor before her does.
         self._tilt = 0.0
+        # Nobody is in the room with her: whom she sees is a picture or her own reflection.
+        self.alone = False
         # Her own head has moved since she last looked.
         self._moved = False
         # When she last had somebody before her eyes, how they were then, and where.
@@ -93,18 +96,33 @@ class Head:
         self._last = None
 
     async def look(self) -> Seen | None:
-        person = await asyncio.to_thread(self._see)
+        return self.notice(await self._see())
+
+    def notice(self, view: View) -> Seen | None:
+        """Where the other is in it."""
+        person = None if self.alone else self._other(view)
+        self._feel(view.up, person)
         if person is None:
             return None
-        self._feel(person)
-        far = metres(person, self._tilt, self._eyes())
-        self._last = seen = Seen(person.side, person.above, far)
+        far = person.metres or metres(person, self._tilt, self._eyes())
+        self._last = Seen(person.side, person.above, far)
         self._seen_at = time.monotonic()
-        self._there = self.stand.off(seen.side, seen.metres)
-        return seen
+        self._there = view.stand.off(person.side, far)
+        return self.seen
 
-    def _feel(self, person: Person) -> None:
-        """What her own move has come to: by how far they slid before her eyes."""
+    def _other(self, view: View) -> Person | None:
+        if view.friend or not self.before:
+            return view.friend or view.maybe
+        return view.nearest(self.before)
+
+    def _feel(self, up: float | None, person: Person | None) -> None:
+        """How her head is held. With no floor in sight: by how far they slid."""
+        if up is not None:
+            self._tilt, self._moved = up, False
+        elif person is not None and person.size:
+            self._slid(person)
+
+    def _slid(self, person: Person) -> None:
         if (up := level(person, self._eyes())) is not None:
             self._tilt = up
         elif self._moved and self.before:

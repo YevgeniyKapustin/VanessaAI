@@ -91,9 +91,19 @@ your own on top of it without the owner's agreement.
   (`cortex/bearings.py`, `occipital/sight.py`).
 - The colours of the plate are others in every world: fog, evening and filters lie on it too,
   and by exact colours she did not see her friend right before her (2027-01-02). So
-  `vrchat/people.py` goes by what a plate is like. And what her body cannot see must not make
+  `vrchat/people.py` goes by what a plate is like. What her body cannot see must not make
   it run wild: a voice turns her to its side and no further (`vrchat/search.py`), all round
   she looks only when she means to, once.
+- Her body sees by itself (owner's word, 2027-01-02: rules of mine about colours left her
+  blind, she has to see for real, by ready models). `vrchat/watch.py` looks several times a
+  second with two models on the video card, no request to anybody: `figures.py` finds people,
+  `depth.py` tells the metres of every dot and, by the floor before her, how her head is
+  held, which the game does not tell. A name over somebody is a friend; with the name hidden
+  it is still they, where she had them a moment ago; a figure with no name is nobody she
+  knows (posters, mirrors), and alone in a room she believes no name at all. On the card in
+  the processor the same models gave wrong numbers, so it has to be the strong one. A model
+  of things (D-FINE) finds nothing on a card and is not used: her mind names the things. The
+  walls are left to her rays, which are exact.
 - When the picture before her changes, she is told which of the two has moved
   (`cortex/beside.py`): on 2027-01-02 she turned herself, was not told so, and took it that
   the other had run off. So near that the name is above her sight, her body goes by memory
@@ -130,8 +140,8 @@ your own on top of it without the owner's agreement.
   show, and her mind knows of no other.
 - She sits, lies and smiles by numbers of the avatar (`vrchat/shows.py`): the poses are GoGo
   Loco's, the faces are our own parameter `Mood`, since those of the fingers OSC cannot move.
-  Nobody walks sitting: her body gets up by itself. A public avatar of hers may hold nothing
-  explicit, not even unseen: VRChat forbids it, and it is the owner's account that uploads it.
+  Nobody walks sitting: her body gets up by itself. What the author of her avatar made is
+  not touched, only added to (owner's word, 2027-01-02).
 - A face comes two ways, as in a person: a smile on purpose is a move she means (`DO smile`),
   a feeling shows by itself, past her will (`amygdala/face.py`, from the `FELT` line, whatever
   chat stirred it). The line begins with the word of a basic feeling when it is one; a good

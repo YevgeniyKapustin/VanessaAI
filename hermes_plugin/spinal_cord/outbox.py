@@ -9,6 +9,7 @@ from typing import Any
 from ..brain.hippocampus.journal import Journal
 from .attach import play, split, upload
 from .body import VoiceNote
+from .gateway import way_to
 from .reach import is_heard
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,11 @@ class Outbox:
     def address(self, chat_id: int) -> str:
         """How Hermes names this chat to send something there; once connected."""
         return f"{self._of(chat_id).platform.value}:{chat_id}"
+
+    def way(self, chat_id: int) -> dict[str, Any] | None:
+        """How Hermes names the talk there, to begin a turn in it."""
+        adapter = self._of(chat_id)
+        return way_to(adapter, chat_id) if adapter is not None else None
 
     def keep(self, note: VoiceNote) -> None:
         """So that its words are known when a message names its file."""

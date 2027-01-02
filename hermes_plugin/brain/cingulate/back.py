@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...spinal_cord.outbox import Outbox
 from ..broca.reply import SILENT
 from ..hippocampus.answers import Answers
 from ..prefrontal.thought import read
@@ -26,10 +27,11 @@ _TEXT = (
 
 class Back:
     def __init__(
-        self, ctx: Any, turns: Turns, stream: Stream, answers: Answers
+        self, ctx: Any, turns: Turns, outbox: Outbox, stream: Stream, answers: Answers
     ) -> None:
         self._ctx = ctx
         self._turns = turns
+        self._outbox = outbox
         self._stream = stream
         self._answers = answers
 
@@ -37,13 +39,15 @@ class Back:
         self._ctx.register_hook("post_llm_call", self.on_turn_end)
 
     def start(self, chat_id: int, thought: str, pull: str) -> bool:
-        """False when there is no way back: nobody has written there since the start,
-        or the owner has not let the plugin begin turns."""
+        """False when there is no way back: she has had no turn there yet, or the owner
+        has not let the plugin begin turns."""
         turn = self._turns.last(chat_id)
-        if turn is None or not self._ctx._gateway_injection_allowed():
+        # After a restart the turns are gone, and Hermes still knows the talk.
+        address = turn.body.address if turn else self._outbox.way(chat_id)
+        if address is None or not self._ctx._gateway_injection_allowed():
             return False
         text = _TEXT.format(thought=thought, pull=pull)
-        return bool(self._ctx.inject_message(text, origin=turn.body.address))
+        return bool(self._ctx.inject_message(text, origin=address))
 
     def on_turn_end(self, platform: str = "", session_id: str = "", **_: Any) -> None:
         """``post_llm_call``: what came of it, for her to feel."""

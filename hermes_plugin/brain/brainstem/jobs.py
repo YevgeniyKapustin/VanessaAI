@@ -41,7 +41,7 @@ def _thinking(ctx: Any, shared: Shared, situation: Situation, turns: Turns) -> T
     OwnTools(inside, journal, unsaid, shared.speech).register(ctx)
     own = OwnTurn(db, journal, inside, shared.recall, situation)
     own.register(ctx)
-    back = Back(ctx, turns, inside.stream, shared.answers)
+    back = Back(ctx, turns, shared.outbox, inside.stream, shared.answers)
     back.register()
     wandering = Wandering(db, journal, inside.mind, inside.stream, shared.zone)
     return Thinking(db, shared.outbox, unsaid, inside, wandering, own, back, ctx.llm)

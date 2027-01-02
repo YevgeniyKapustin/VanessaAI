@@ -11,6 +11,19 @@ def adapter_for(gateway: Any, source: Any) -> Any:
     return gateway._adapter_for_source(source)
 
 
+def way_to(adapter: Any, chat_id: int) -> dict[str, Any] | None:
+    """How Hermes names the last talk of this bot there; it keeps that over a restart."""
+    from gateway.run import _gateway_runner_ref
+
+    gateway = _gateway_runner_ref()
+    talks = gateway.session_store.list_sessions() if gateway else []
+    there = [x.origin for x in talks if x.origin and x.origin.chat_id == str(chat_id)]
+    # The store is one for all profiles; the newest talk comes first.
+    ours = (source for source in there if adapter_for(gateway, source) is adapter)
+    source = next(ours, None)
+    return source.to_dict() if source else None
+
+
 def running_key(gateway: Any, source: Any) -> str | None:
     """The session key of this chat while an agent runs in it.
 

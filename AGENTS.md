@@ -288,9 +288,10 @@ your own on top of it without the owner's agreement.
   (owner's word, 2027-01-02: nothing hardcoded, they are to be like people): it comes to
   her as a thought as soon as her hands are free (`rings`, `Mind.promised`), and the thought
   decides whether it pulls her. It pulls her back into that talk (`cingulate/back.py`), not
-  into a turn apart: there people see that she types. Until then such a thing lay in the
-  draw with old talks and notes, and she said "I am at it" with nothing behind it. What she
-  means to do for herself still comes with boredom alone.
+  into a turn apart: there people see that she types, and the same work is not done twice at
+  once (seen live right after a restart; Hermes knows the talk then, `Outbox.way`). Until
+  then such a thing lay in the draw with old talks and notes, and she said "I am at it" with
+  nothing behind it. What she means to do for herself still comes with boredom alone.
 - Nothing of her work is seen before its end. Rules in the prompt did not make her write
   earlier; the end of every request does, it says what the chat has seen of her last,
   how long ago and who is left not knowing, in a group too (`hypothalamus/waiting.py`). With

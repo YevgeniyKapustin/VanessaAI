@@ -66,6 +66,7 @@ class Way:
             "turn": self._turn,
             "go": self._walks,
             "leap": self._leaps,
+            "pose": self._poses,
         }
         return how in ways and await self._go(ways[how](**more))
 
@@ -92,6 +93,9 @@ class Way:
         await self.step(way, seconds)
         await self._head.look()
         return True
+
+    async def _poses(self, name: str) -> bool:
+        return await self._legs.take(name)
 
     async def _leaps(self, way: str) -> bool:
         await self._legs.do("leap", way=way)

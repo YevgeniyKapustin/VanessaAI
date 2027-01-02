@@ -93,7 +93,8 @@ class Senses:
 
     def _where(self, told: Told) -> None:
         names = ("side", "metres", "seen", "walks")
-        where = Where(**{name: told[name] for name in names})
+        pose = str(told.get("pose", ""))
+        where = Where(**{name: told[name] for name in names}, pose=pose)
         if news := self._space.take(where, stand(told)):
             self._company.moved(news)
 

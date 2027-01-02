@@ -33,17 +33,20 @@ class Where:
     # Degrees to her right and metres; None: she does not know where they are.
     side: float | None
     metres: float | None
+    # How she sits or lies; empty: she stands.
+    pose: str = ""
 
     def is_news(self, told: Where | None) -> bool:
-        if told is None or (self.seen, self.walks) != (told.seen, told.walks):
-            return True
-        if self._has_moved(told):
+        if told is None or self._how() != told._how() or self._has_moved(told):
             return True
         if None in (self.side, told.side):
             return self.side != told.side
         aside = abs(around(self.side - told.side))
         far = self.metres / told.metres
         return aside > _ASIDE or not 1 / _NEARER < far < _NEARER
+
+    def _how(self) -> tuple[bool, bool, str]:
+        return self.seen, self.walks, self.pose
 
     def _has_moved(self, told: Where) -> bool:
         turned = abs(around(self.heading - told.heading)) > _TURNED
@@ -55,10 +58,12 @@ class Whereabouts:
         self,
         head: Head,
         walks: Callable[[], bool],
+        pose: Callable[[], str],
         tell: Callable[[dict[str, Any]], Awaitable[None]],
     ) -> None:
         self._head = head
         self._walks = walks
+        self._pose = pose
         self._tell = tell
         self._told: Where | None = None
 
@@ -80,4 +85,5 @@ class Whereabouts:
             seen=head.sees,
             side=round(seen.side, 1) if seen else None,
             metres=max(_LEAST, round(seen.metres, 1)) if seen else None,
+            pose=self._pose(),
         )

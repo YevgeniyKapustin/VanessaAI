@@ -15,20 +15,10 @@ from typing import Any
 
 from vrchat.gait import WALK
 from vrchat.osc import Osc
+from vrchat.shows import Shows
 
 logger = logging.getLogger(__name__)
 
-# The emotes an avatar of VRChat usually has in its first menu, by their numbers.
-EMOTES = {
-    "wave": 1,
-    "clap": 2,
-    "point": 3,
-    "cheer": 4,
-    "dance": 5,
-    "backflip": 6,
-    "sadness": 7,
-    "die": 8,
-}
 # What her head says in any avatar: an axis, how fast, and for how long.
 HEAD = {
     "nod": (("LookVertical", -0.5, 0.12), ("LookVertical", 0.5, 0.12)) * 2,
@@ -52,7 +42,7 @@ _AXES = ("Vertical", "Horizontal", "LookHorizontal", "LookVertical")
 _TURNING = 200.0
 # Up and down, at the half of the stick.
 _TILTING, _SOFTLY = 92.0, 0.5
-_PRESS, _GESTURE = 0.15, 1.0
+_PRESS = 0.15
 # A leap: the run before it, and the time in the air.
 _RUN, _AIR = 0.25, 0.85
 
@@ -62,10 +52,24 @@ class Legs:
         self._osc = osc
         self._one = asyncio.Lock()
         self.gait = WALK
+        self._shows = Shows(osc)
 
     @property
     def busy(self) -> bool:
         return self._one.locked()
+
+    @property
+    def pose(self) -> str:
+        """Empty: she stands."""
+        return self._shows.pose
+
+    def forget(self) -> None:
+        """A new avatar and a new world find her standing."""
+        self._shows.pose = ""
+
+    async def take(self, pose: str) -> bool:
+        async with self._one:
+            return await self._shows.take(pose)
 
     async def do(self, how: str, **more: Any) -> bool:
         """One move after another. False for one this body does not know."""
@@ -78,6 +82,7 @@ class Legs:
 
     async def jump(self) -> None:
         """Also in the middle of a walk: it goes on meanwhile."""
+        await self._shows.rise()
         self._osc.send("/input/Jump", 1)
         try:
             await asyncio.sleep(_PRESS)
@@ -89,6 +94,7 @@ class Legs:
             self._osc.send(f"/input/{axis}", 0.0)
 
     async def _go(self, way: str, seconds: float) -> None:
+        await self._shows.rise()
         axis, value = _WAYS[way]
         kept = self.gait.kept(self._osc, self.jump)
         async with kept, self._held(axis, self.gait.forward(value)):
@@ -104,6 +110,7 @@ class Legs:
 
     async def _leap(self, way: str) -> None:
         """Over something or onto it."""
+        await self._shows.rise()
         axis, value = _WAYS[way]
         async with self._held(axis, value):
             await asyncio.sleep(_RUN)
@@ -114,13 +121,7 @@ class Legs:
         for axis, value, seconds in HEAD.get(name, ()):
             async with self._held(axis, value):
                 await asyncio.sleep(seconds)
-        if name in EMOTES:
-            await self._emote(EMOTES[name])
-
-    async def _emote(self, number: int) -> None:
-        self._osc.send("/avatar/parameters/VRCEmote", number)
-        await asyncio.sleep(_GESTURE)
-        self._osc.send("/avatar/parameters/VRCEmote", 0)
+        await self._shows.show(name)
 
     @asynccontextmanager
     async def led(self) -> AsyncIterator[Callable[[float, float], None]]:
@@ -130,11 +131,13 @@ class Legs:
             self._osc.send("/input/Vertical", self.gait.forward(forward))
             self._osc.send("/input/LookHorizontal", aside)
 
-        async with self._one, self.gait.kept(self._osc, self.jump):
-            try:
-                yield lead
-            finally:
-                self.stand()
+        async with self._one:
+            await self._shows.rise()
+            async with self.gait.kept(self._osc, self.jump):
+                try:
+                    yield lead
+                finally:
+                    self.stand()
 
     @asynccontextmanager
     async def _held(self, axis: str, value: float) -> AsyncIterator[None]:

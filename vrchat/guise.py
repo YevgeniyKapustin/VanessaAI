@@ -50,6 +50,7 @@ class Guise:
         now = self.now
         return {
             "gestures": list(now.gestures),
+            "poses": list(now.poses),
             "things": now.things,
             "avatars": [name for name, one in self._has.items() if one != now.number],
             "size": round(now.size, 2),

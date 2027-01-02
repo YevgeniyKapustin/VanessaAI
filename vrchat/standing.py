@@ -9,6 +9,7 @@ Where to go, whom to face and what to look for is her mind's: it is told where t
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from random import SystemRandom
 
 from vrchat.head import Head, Seen
@@ -27,11 +28,20 @@ _CHANCE = SystemRandom()
 
 
 class Standing:
-    def __init__(self, way: Way, head: Head, now: Now, where: Whereabouts) -> None:
+    def __init__(
+        self,
+        way: Way,
+        head: Head,
+        now: Now,
+        where: Whereabouts,
+        pose: Callable[[], str],
+    ) -> None:
+        """``pose``: empty while she stands."""
         self._way = way
         self._head = head
         self._now = now
         self._where = where
+        self._pose = pose
         self._foot = 1
         self._looks_away, self._shifts = Urge(_LOOKS_AWAY), Urge(_SHIFTS)
         self._nods, self._moves = Urge(_NODS), Urge(_MOVES)
@@ -72,7 +82,7 @@ class Standing:
             await self._head.show(name)
 
     async def _fidget(self, person: Seen) -> None:
-        if self._shifts.comes():
+        if self._shifts.comes() and not self._pose():
             self._foot = -self._foot
             way = "left" if self._foot > 0 else "right"
             await self._way.step(way, _CHANCE.uniform(*_FOOT))

@@ -119,6 +119,10 @@ your own on top of it without the owner's agreement.
   `vrchat/room.py` who is in the room, by the log of the game. Her mind tells it one thing,
   how awake she is: it stands on her face. Her body tells which gestures the avatar can
   show, and her mind knows of no other.
+- She sits, lies and smiles by numbers of the avatar (`vrchat/shows.py`): the poses are GoGo
+  Loco's, the faces are our own parameter `Mood`, since those of the fingers OSC cannot move.
+  Nobody walks sitting: her body gets up by itself. A public avatar of hers may hold nothing
+  explicit, not even unseen: VRChat forbids it, and it is the owner's account that uploads it.
 - What she says aloud is not written above her head (owner's word, 2027-01-02): she writes
   there only what she means to (`write`), and a phrase that got no voice. Her clothes, size
   and avatar are what her body tells of itself (`vrchat/guise.py`, `Place.things`,

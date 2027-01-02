@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 from typing import Any
 
-from vrchat.legs import EMOTES, HEAD
+from vrchat import shows as able
+from vrchat.legs import HEAD
 
 _NETSTAT = (r"C:\Windows\System32\netstat.exe", "-ano", "-p", "TCP")
 _HERE, _OK, _WAIT = "127.0.0.1:", 200, 1.0
@@ -17,7 +18,7 @@ _HERE, _OK, _WAIT = "127.0.0.1:", 200, 1.0
 USUAL = 1.45
 # Nobody means it: her head moves so with her own words.
 _BY_ITSELF = "beat"
-_EMOTE, _SIZE = "VRCEmote", "ScaleFactor"
+_SIZE = "ScaleFactor"
 # What the game may both tell and take, and that is on or off.
 _BOTH, _SWITCH = 3, ("T", "F")
 # These are about how the avatar moves by itself, nothing that people see on her.
@@ -34,6 +35,8 @@ class Avatar:
     size: float = 1.0
     # Her head moves in any avatar, the emotes only where there are some.
     gestures: tuple[str, ...] = tuple(name for name in HEAD if name != _BY_ITSELF)
+    # How she can sit and lie in it.
+    poses: tuple[str, ...] = ()
     # What of it can be switched, and whether it is switched now.
     things: dict[str, bool] = field(default_factory=dict)
 
@@ -45,12 +48,12 @@ def worn(port: int) -> Avatar | None:
         return None
     avatar = told.get("CONTENTS", {})
     shows = avatar.get("parameters", {}).get("CONTENTS", {})
-    emotes = tuple(EMOTES) if _EMOTE in shows else ()
     return Avatar(
         number=str(_value(avatar, "change", "")),
         height=float(_value(avatar, "eyeheight", USUAL)),
         size=float(_value(shows, _SIZE, 1.0)),
-        gestures=Avatar.gestures + emotes,
+        gestures=Avatar.gestures + able.gestures(shows),
+        poses=able.poses(shows),
         things=dict(_things(shows)[:_MOST]),
     )
 

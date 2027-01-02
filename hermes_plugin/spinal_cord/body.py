@@ -29,6 +29,8 @@ class Place:
     voice: bool = False
     # The gestures of a body that walks there, seen and heard; none: no such body.
     gestures: tuple[str, ...] = ()
+    # How she can sit and lie there.
+    poses: tuple[str, ...] = ()
     # What it has on and can switch, and the other avatars it can wear.
     things: tuple[str, ...] = ()
     avatars: tuple[str, ...] = ()

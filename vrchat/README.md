@@ -21,6 +21,10 @@ only ears, mouth, eyes and legs between them.
   knows her place with her eyes shut;
 - **where**: with her back to you, or walked off, she still knows where you are. Her mind is
   told of it each time it changes;
+- **shows**: emotes, poses and faces, each by its number. She sits and lies in an avatar that
+  has [GoGo Loco](https://booth.pm/en/items/3290806), and gets up by herself before she
+  walks. For a face the avatar needs a whole number `Mood`: 0 calm, 1 a smile, 2 angry,
+  3 afraid, 4 surprised, 5 a smirk;
 - **feelers**: in an avatar that has rays she feels the walls round her without touching
   them, so she knows the doorways and goes through them. `avatar/Rays.cs` gives them to any
   avatar in Unity;

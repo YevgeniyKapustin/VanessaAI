@@ -16,10 +16,11 @@ from .move import Move
 _TOLD = (
     "`go to <whom or what>`, `turn to <whom or what>`, `follow` (the one who is there "
     "with you), `stay` (no more), `look around`, `step back` (or forward, left, right), "
-    "`turn left` (or right, around), `jump`, `jump over <what>` (or onto), {gestures}, {guise}. "
+    "`turn left` (or right, around), `jump`, `jump over <what>` (or onto), {gestures}{poses}, {guise}. "
     "Name a thing as you saw it; your body finds the way itself. In what manner may "
     "stand at the end: `slowly`, `running`, `jumping`"
 )
+_POSES = ", {names} (you stay so till you go somewhere or get up)"
 _MANNERS = {
     "slowly": "slowly",
     "running": "running",
@@ -37,10 +38,15 @@ _STEP, _WALK = 0.5, 1.5
 
 def known(place: Place) -> str:
     """The moves of her body there, in words; empty where she has none."""
-    gestures = ", ".join(f"`{name}`" for name in place.gestures)
-    if not gestures:
+    if not place.gestures:
         return ""
-    return _TOLD.format(gestures=gestures, guise=told_guise(place))
+    poses = _POSES.format(names=_named(place.poses)) if place.poses else ""
+    gestures = _named(place.gestures)
+    return _TOLD.format(gestures=gestures, poses=poses, guise=told_guise(place))
+
+
+def _named(names: tuple[str, ...]) -> str:
+    return ", ".join(f"`{name}`" for name in names)
 
 
 def read(text: str, place: Place) -> Move | None:
@@ -50,10 +56,26 @@ def read(text: str, place: Place) -> Move | None:
         return guise
     words = text.lower().split()
     manner = _MANNERS.get(words[-1], "") if len(words) > 1 else ""
-    word, *rest = (words[:-1] if manner else words) or [""]
+    words = (words[:-1] if manner else words) or [""]
+    if shown := _shown(" ".join(words), place):
+        return shown
+    word, *rest = words
     if word in _VERBS:
         return _VERBS[word](rest, manner)
-    return Move("gesture", more={"name": word}) if word in place.gestures else None
+    return _shown(word, place) or _begun(word, place)
+
+
+def _shown(name: str, place: Place) -> Move | None:
+    for how, names in (("gesture", place.gestures), ("pose", place.poses)):
+        if name in names:
+            return Move(how, more={"name": name})
+    return None
+
+
+def _begun(word: str, place: Place) -> Move | None:
+    """``sit`` alone, or ``sit on the sofa``: the first pose of that kind."""
+    first = (name for name in place.poses if name.split()[0] == word)
+    return _shown(next(first, ""), place)
 
 
 def _go(rest: list[str], manner: str) -> Move | None:

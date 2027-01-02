@@ -56,9 +56,12 @@ class Body:
         self._gaze = Gaze(osc, head, now)
         self._way = way = Way(legs, head, Stride(legs, head, self._held, feelers.shut))
         where = Whereabouts(
-            head, lambda: way.follows, lambda told: line.tell("where", **told)
+            head,
+            lambda: way.follows,
+            lambda: legs.pose,
+            lambda told: line.tell("where", **told),
         )
-        self._standing = Standing(way, head, now, where)
+        self._standing = Standing(way, head, now, where, lambda: legs.pose)
         self._echo = echo = Echo()
         speaking = Speaking(line, mouth, now, echo, self._do)
         self._orders = Orders(
@@ -77,6 +80,8 @@ class Body:
             line, now, box, heed=self._heed, hush=speaking.hush, aside=self._do
         )
         self._doing: set[asyncio.Task[Any]] = set()
+        # The world she is in, and the avatar.
+        self._here = ("", "")
 
     async def live(self) -> None:
         await self._guise.learn()
@@ -119,6 +124,10 @@ class Body:
 
     async def _with(self, there: dict[str, Any]) -> None:
         """Who is in the room now."""
+        here = (there["world"], there["avatar"])
+        if here != self._here:
+            self._here = here
+            self._legs.forget()
         if not there["people"]:
             self._head.forget()
         await self._line.tell("room", **there)

@@ -25,6 +25,7 @@ from .others import Others
 # Her own moves stay with her so long, and so many of them.
 _RECENT, _MOVES, _SHORT = 600.0, 6, 80
 _WALKS = "You walk after them."
+_POSE = "Your body is still as you meant it: `{pose}`."
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +129,7 @@ class Space:
             self._beside.told(name, now) if self.together else "",
             self._by(name, now) if self.together else "",
             _WALKS if self._beside.where.walks else "",
+            _POSE.format(pose=pose) if (pose := self._beside.where.pose) else "",
             self._done(now),
             self.aloud.told(now),
             self.sight.told(now),

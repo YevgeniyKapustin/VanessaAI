@@ -35,6 +35,8 @@ class Where:
     metres: float | None
     seen: bool
     walks: bool
+    # How she sits or lies herself; empty: she stands.
+    pose: str = ""
 
     def spot(self, stand: Stand) -> Spot | None:
         if self.side is None or self.metres is None:

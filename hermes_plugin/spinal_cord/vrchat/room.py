@@ -57,6 +57,7 @@ class Room:
         self.place = replace(
             PLACE,
             gestures=tuple(told.get("gestures", ())) or PLACE.gestures,
+            poses=tuple(told.get("poses", ())),
             things=tuple(map(_name, things)),
             avatars=tuple(map(_name, told.get("avatars", ()))),
         )

@@ -10,6 +10,7 @@ from hermes_constants import get_hermes_home
 from ...config.settings import settings
 from ...shared import Shared
 from ..broca.unsaid import Unsaid
+from ..cingulate.back import Back
 from ..cingulate.initiative.planned import Planned
 from ..cingulate.initiative.runner import Initiative
 from ..cingulate.initiative.situation import Situation
@@ -19,6 +20,7 @@ from ..cingulate.wandering import Wandering
 from ..hippocampus.sleep_tools import SleepTools
 from ..hypothalamus.night import Sleep
 from ..motor_cortex.own_tools import OwnTools
+from ..thalamus.turns import Turns
 from .heart import Heart, Job
 from .scope import profile_scope
 
@@ -32,18 +34,22 @@ def _initiative(shared: Shared, situation: Situation) -> Initiative:
     return Initiative(journal, outbox, log, (planned.offer,), posts.chats_due)
 
 
-def _thinking(ctx: Any, shared: Shared, situation: Situation) -> Thinking:
+def _thinking(ctx: Any, shared: Shared, situation: Situation, turns: Turns) -> Thinking:
     """Her life by herself, and the tools she has in it."""
     db, journal, inside = shared.db, shared.journal, shared.inside
     unsaid = Unsaid(db, shared.outbox, inside.said)
     OwnTools(inside, journal, unsaid, shared.speech).register(ctx)
     own = OwnTurn(db, journal, inside, shared.recall, situation)
     own.register(ctx)
+    back = Back(ctx, turns, inside.stream, shared.answers)
+    back.register()
     wandering = Wandering(db, journal, inside.mind, inside.stream, shared.zone)
-    return Thinking(db, shared.outbox, unsaid, inside, wandering, own, ctx.llm)
+    return Thinking(db, shared.outbox, unsaid, inside, wandering, own, back, ctx.llm)
 
 
-def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
+def build_heart(
+    ctx: Any, shared: Shared, turns: Turns, of_channels: Iterable[Job]
+) -> Heart:
     db, zone = shared.db, shared.zone
     journal, inside = shared.journal, shared.inside
     situation = Situation(db, inside.said, zone)
@@ -53,7 +59,7 @@ def build_heart(ctx: Any, shared: Shared, of_channels: Iterable[Job]) -> Heart:
     jobs: list[Job] = [*of_channels, shared.standstill.tick, shared.album.tick]
     jobs += [initiative.tick, night.tick]
     if settings.activity:
-        jobs.append(_thinking(ctx, shared, situation).tick)
+        jobs.append(_thinking(ctx, shared, situation, turns).tick)
     if settings.reflection:
         SleepTools(db, journal, shared.archive, zone).register(ctx)
         inside.days.register(ctx)

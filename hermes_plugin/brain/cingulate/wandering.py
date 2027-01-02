@@ -70,6 +70,14 @@ class Wandering:
         found.sort(key=lambda one: random.random() ** (1 / one.weight), reverse=True)  # noqa: S311
         return [*ripe, *found][:_PIECES]
 
+    def promised(self, now: float) -> Piece | None:
+        held = self._mind.promised(now)
+        if held is None:
+            return None
+        piece = self._meant(held, held.number)
+        text = f"your hands are free, and there is still this. {piece.text}"
+        return replace(piece, text=text)
+
     def at_it(self) -> str:
         """What she is at by herself, since when and how often she came back."""
         held = self._mind.doing(0)

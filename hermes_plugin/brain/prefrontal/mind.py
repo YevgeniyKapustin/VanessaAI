@@ -67,6 +67,11 @@ class Mind:
     def due(self, now: float) -> bool:
         return bool(self.ripe(now))
 
+    def promised(self, now: float) -> Held | None:
+        """What she means to do for people and gave no moment: as in a person, what is
+        not finished comes back once her hands are free."""
+        return next((one for one in self.ripe(now) if not one.moment), None)
+
     def came_up(self, numbers: Iterable[int]) -> None:
         for number in numbers:
             self._memory.came_up(number)

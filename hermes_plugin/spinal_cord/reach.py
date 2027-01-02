@@ -12,6 +12,11 @@ def only_answers(chat_id: int) -> bool:
     return chat_id > FIRST_IN_APP
 
 
+def begins(chat_id: int) -> bool:
+    """A chat where people read her, and where she may also begin by herself."""
+    return 0 < abs(chat_id) < FIRST_IN_APP
+
+
 def is_heard(chat_id: int) -> bool:
     """A room where people hear each other: nothing is written there."""
     return chat_id < -FIRST_IN_APP

@@ -15,17 +15,15 @@ from dataclasses import dataclass, field
 from types import ModuleType
 from typing import Any
 
-from gateway import session_context
 from gateway.session_context import get_session_env
 
 from ...spinal_cord.body import Body, VoiceNote
 from ...spinal_cord.signal import Signal
+from .started import number, running_event, started_by
 
 _MAX_TURNS = 256
 _MAX_SESSIONS = 2048
 _SHELF = "vanessa_turns_by_body"
-# Opens the message of a turn she started herself, see `prefrontal/onward.py`.
-GO_ON = "[You go on with your work]"
 # Hermes puts this above every message it hands over late.
 _LATE_ID = re.compile(
     r'^Gateway message origin .*\n\{.*?"message_id": "(\d+)"', re.MULTILINE
@@ -96,15 +94,15 @@ class Turns:
         opener = self._opener()
         if opener is None:
             return []
-        return self._late(opener, _running_event()) or [opener]
+        return self._late(opener, running_event()) or [opener]
 
     def _late(self, opener: Turn, event: Any) -> list[Turn]:
         if event is None or event.internal:
             return []
-        own_id = _number(event.message_id)
+        own_id = number(event.message_id)
         ids = [own_id] if own_id else map(int, _LATE_ID.findall(event.text or ""))
         chat_id, sender_id = opener.message.chat_id, opener.message.sender_id
-        found = [self._turns.get((chat_id, number)) for number in ids]
+        found = [self._turns.get((chat_id, one)) for one in ids]
         late = [
             turn
             for turn in found
@@ -121,15 +119,19 @@ class Turns:
         """The turn named by the gateway's context."""
         if not self._heard_here():
             return None
-        chat_id = _number(get_session_env("HERMES_SESSION_CHAT_ID"))
+        chat_id = number(get_session_env("HERMES_SESSION_CHAT_ID"))
         if not chat_id:
             return None
-        message_id = _number(get_session_env("HERMES_SESSION_MESSAGE_ID"))
+        message_id = number(get_session_env("HERMES_SESSION_MESSAGE_ID"))
         if message_id is not None:
             return self._turns.get((chat_id, message_id))
-        return self._turns.get((chat_id, _started_by())) or self._last(
-            chat_id, _number(get_session_env("HERMES_SESSION_USER_ID"))
+        return self._turns.get((chat_id, started_by())) or self._last(
+            chat_id, number(get_session_env("HERMES_SESSION_USER_ID"))
         )
+
+    def last(self, chat_id: int) -> Turn | None:
+        """The newest turn of this chat, if anybody has written there by now."""
+        return self._last(chat_id, None)
 
     def _last(self, chat_id: int, user_id: int | None) -> Turn | None:
         """Hermes does not know what started this work: it was not a message."""
@@ -144,7 +146,7 @@ class Turns:
         )
 
     def bind_sender(self, session_id: str, sender_id: str) -> None:
-        self._senders[session_id] = _number(sender_id) or 0
+        self._senders[session_id] = number(sender_id) or 0
         self._senders.move_to_end(session_id)
         while len(self._senders) > _MAX_SESSIONS:
             self._senders.popitem(last=False)
@@ -158,42 +160,7 @@ class Turns:
             return self._senders[session_id]
         if not self._heard_here():
             return None
-        return _number(get_session_env("HERMES_SESSION_USER_ID")) or 0
+        return number(get_session_env("HERMES_SESSION_USER_ID")) or 0
 
     def _heard_here(self) -> bool:
         return self.hears(get_session_env("HERMES_SESSION_PLATFORM") or "")
-
-
-def _running_event() -> Any:
-    bound = getattr(session_context, "_SESSION_TURN_EVENT", None)
-    return bound.get() if bound is not None else None
-
-
-def _started_by() -> int | None:
-    """The message whose background work reports back in this turn.
-
-    By now somebody may have written more: that is not what the work was for.
-    """
-    metadata = getattr(_running_event(), "metadata", None) or {}
-    return _number(metadata.get("original_trigger_message_id"))
-
-
-def nobody_wrote() -> bool:
-    """The turn was started by Hermes or by herself, not by a message."""
-    return bool(getattr(_running_event(), "internal", False))
-
-
-def going_on() -> str:
-    """What she started this turn with, to finish her work; empty in any other."""
-    text = (_running_event().text or "") if nobody_wrote() else ""
-    return text if GO_ON in text else ""
-
-
-def is_background_result() -> bool:
-    """Work she handed over reports back; nobody wrote to her."""
-    return nobody_wrote() and not going_on()
-
-
-def _number(value: str | None) -> int | None:
-    text = (value or "").strip()
-    return int(text) if text.lstrip("-").isdigit() else None

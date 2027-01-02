@@ -41,6 +41,14 @@ class Answers:
             # The chat has the answer already: an error here would send it again.
             logger.exception("the whole answer was not kept")
 
+    def last(self, session_id: str) -> str:
+        """Her newest answer there as she thought it."""
+        rows = self._db.rows(
+            "SELECT whole FROM answers WHERE session_id = ? ORDER BY id DESC LIMIT 1",
+            session_id,
+        )
+        return rows[0][0] if rows else ""
+
     def _insert(self, session_id: str, kept: str, whole: str) -> None:
         self._db.write(
             "INSERT INTO answers (session_id, kept, whole, sent_at) "

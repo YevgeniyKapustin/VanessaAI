@@ -284,9 +284,18 @@ your own on top of it without the owner's agreement.
   A silent answer starts nothing. LEFT is a promise, so it is also an intention of its
   own till DONE: on 2027-01-02 half of what Homunculus had promised was gone with the
   first turn that ended in a question.
-- In a private chat nothing of hers is seen before the end of her work. Rules in the
-  prompt did not make her write earlier; the end of every request does, it says who
-  waits and for how long (`hypothalamus/waiting.py`).
+- What she means to do for people and gave no WHEN does not let go of her, as in a person
+  (owner's word, 2027-01-02: nothing hardcoded, they are to be like people): it comes to
+  her as a thought as soon as her hands are free (`rings`, `Mind.promised`), and the thought
+  decides whether it pulls her. It pulls her back into that talk (`cingulate/back.py`), not
+  into a turn apart: there people see that she types. Until then such a thing lay in the
+  draw with old talks and notes, and she said "I am at it" with nothing behind it. What she
+  means to do for herself still comes with boredom alone.
+- Nothing of her work is seen before its end. Rules in the prompt did not make her write
+  earlier; the end of every request does, it says what the chat has seen of her last,
+  how long ago and who is left not knowing, in a group too (`hypothalamus/waiting.py`). The
+  minutes alone did not move the live model, the one who waits did. No number in code says
+  when it is time to write a word.
 - A region does for her what it does in a person, and the map says it once for both
   (owner's decision, 2027-01-01): a difference is closed in the code, not described.
 - Feelings come by themselves: the first step ends with a `FELT` line and a `CAME OUT`

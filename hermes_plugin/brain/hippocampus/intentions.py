@@ -33,7 +33,7 @@ class Held:
     at: float
     # When she means to do it; 0: no moment of its own.
     moment: float = 0.0
-    # Its moment has not brought it up yet.
+    # It is to come to her by itself: at its moment, or as soon as her hands are free.
     rings: int = 0
     number: int = 0
 
@@ -92,7 +92,8 @@ class Intentions:
         return doing + sorted(rest, key=lambda held: held.number)
 
     def ripe(self, now: float) -> list[Held]:
-        """Their moment has come, and she has not thought of them since."""
+        """Their moment has come, and she has not thought of them since. One with no
+        moment is for now."""
         where = f"rings AND moment <= ? AND {_ALIVE} ORDER BY moment"
         return self._alive(where, now, now)
 

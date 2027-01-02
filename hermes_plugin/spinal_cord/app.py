@@ -23,7 +23,8 @@ from ..brain.prefrontal.doing import running_here
 from ..brain.prefrontal.thought import Thought, read
 from ..brain.prefrontal.work import Work
 from ..brain.thalamus.gate import Gate, Verdict
-from ..brain.thalamus.turns import Turn, Turns, going_on, is_background_result
+from ..brain.thalamus.started import going_on, is_background_result
+from ..brain.thalamus.turns import Turn, Turns
 from ..shared import Shared
 from .body import Body
 from .notices import Notices
@@ -123,8 +124,7 @@ class Vanessa:
         if not messages:
             return None
         block = self._context.build(messages, follow_up=is_background_result())
-        running = running_here(session_id)
-        return {"context": f"{running}\n{block}" if running else block}
+        return {"context": "\n".join(filter(None, (running_here(session_id), block)))}
 
     def on_tool(
         self,

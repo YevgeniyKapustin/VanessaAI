@@ -10,6 +10,7 @@ from dataclasses import replace
 from datetime import datetime, tzinfo
 
 from ...core.moments import moment_ahead
+from ...spinal_cord.reach import begins
 from ..hippocampus.intentions import Held, Intentions
 from ..hippocampus.stems import alike
 from .thought_shape import Line, Thought
@@ -98,8 +99,7 @@ class Keeping:
 
     def _meant(self, kind: str, what: str, words: str, moment: float) -> None:
         """The same thing in other words is the item she has, not a second one."""
-        new = self._new(kind, _joined(what, words))
-        new = replace(new, moment=moment, rings=int(moment > self._now))
+        new = self._new(kind, _joined(what, words), moment)
         held = self._memory.of(self._chat, self._now)
         found = [h for h in held if h.kind == kind and self._same(h, new, what)]
         if not found:
@@ -126,11 +126,21 @@ class Keeping:
         new = replace(held, kind=kind, what=what, at=self._now)
         # The same moment again is the old one: it came up already, or is to come.
         if moment and self._full(moment) != self._full(held.moment):
-            new = replace(new, moment=moment, rings=int(moment > self._now))
+            new = replace(new, moment=moment, rings=self._rings(kind, moment))
+        elif not held.moment:
+            new = replace(new, rings=self._rings(kind, 0.0))
         self._memory.change(new)
 
-    def _new(self, kind: str, what: str) -> Held:
-        return Held(self._chat, kind, what, since=self._now, at=self._now)
+    def _new(self, kind: str, what: str, moment: float = 0.0) -> Held:
+        rings = self._rings(kind, moment)
+        return Held(self._chat, kind, what, self._now, self._now, moment, rings)
+
+    def _rings(self, kind: str, moment: float) -> int:
+        """What people wait for does not let go of her. Her own wishes do, they come
+        back when she is bored."""
+        if moment:
+            return int(moment > self._now)
+        return int(kind == "mean" and begins(self._chat))
 
     def _full(self, moment: float) -> str:
         if not moment:

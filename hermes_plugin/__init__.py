@@ -41,7 +41,7 @@ def register(ctx: Any) -> None:
 
     turns = Turns(str(plugin_data_dir("vanessa")), PLACES)
     bot = Connection(shared.journal, shared.outbox)
-    heart = build_heart(ctx, shared, bot.jobs)
+    heart = build_heart(ctx, shared, turns, bot.jobs)
     tools = Tools(shared, turns)
     her = build_her(ctx, shared, turns, tools, hold_stream=telegram or vrchat)
     register_telegram(ctx, shared, her)

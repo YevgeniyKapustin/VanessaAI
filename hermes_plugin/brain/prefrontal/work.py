@@ -16,6 +16,7 @@ from typing import Any
 from gateway.session_context import get_session_env
 
 from ...spinal_cord.signal import Signal
+from ..thalamus.started import came_back
 
 _SHELF = "vanessa_work_left"
 _MAX_JOBS = 256
@@ -79,7 +80,8 @@ class Work:
         key = get_session_env("HERMES_SESSION_KEY")
         if not key:
             return
-        asked = "\n".join(f"{m.sender_name}: {m.text[:300]}" for m in messages)
+        written = "\n".join(f"{m.sender_name}: {m.text[:300]}" for m in messages)
+        asked = came_back() or written
         self._jobs[key] = Job(asked)
         self._jobs.move_to_end(key)
         while len(self._jobs) > _MAX_JOBS:

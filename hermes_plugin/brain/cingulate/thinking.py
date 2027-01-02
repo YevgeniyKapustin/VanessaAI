@@ -22,6 +22,7 @@ from ..broca.unsaid import Unsaid
 from ..cortex.inside import Inside
 from ..hypothalamus import boredom
 from ..prefrontal.identity import identity
+from .back import Back
 from .chats import occupied
 from .own_turn import OwnTurn
 from .piece import Piece
@@ -49,6 +50,7 @@ class Thinking:
         inside: Inside,
         wandering: Wandering,
         own: OwnTurn,
+        back: Back,
         llm: Any,
     ) -> None:
         self._db = db
@@ -57,6 +59,7 @@ class Thinking:
         self._inside = inside
         self._wandering = wandering
         self._own = own
+        self._back = back
         self._llm = llm
         self._beat = time.time()
         self._failed = 0.0
@@ -126,10 +129,12 @@ class Thinking:
         self._follow(thought, pull, pieces, now)
 
     def _pieces(self, now: float, tone: Tone) -> tuple[int, list[Piece]]:
-        """What she has just done comes alone, with its number; else she wanders."""
+        """What she has just done comes alone, with its number, and so does what she
+        has promised. Else she wanders."""
         unfelt = self._inside.stream.unfelt()
         if unfelt is None:
-            return 0, self._wandering.drawn(now, tone)
+            promised = self._wandering.promised(now)
+            return 0, [promised] if promised else self._wandering.drawn(now, tone)
         number, pull, came = unfelt
         came = came or "it came to nothing"
         text = f"you went after what pulled you: {pull}. What came of it: {came}"
@@ -138,12 +143,18 @@ class Thinking:
     def _follow(self, thought: str, pull: str, pieces: list[Piece], now: float) -> None:
         self._inside.stream.add(thought, pull)
         logger.info("thought: %s", "pulls her" if pull else "passes")
-        if pull:
+        if pull and not self._goes_back(thought, pull, pieces):
             missed = tuple(piece for piece in pieces if piece.chat)
             self._own.start(thought, pull, self._wandering.at_it(), now, missed)
             return
-        # It came to her mind, as its moment asked.
+        # It came to her mind, as it was to.
         self._inside.mind.came_up(piece.number for piece in pieces if piece.number)
+
+    def _goes_back(self, thought: str, pull: str, pieces: list[Piece]) -> bool:
+        """What she means to do in a chat is done in that talk."""
+        if len(pieces) != 1 or not (pieces[0].number and pieces[0].at):
+            return False
+        return self._back.start(pieces[0].at, thought, pull)
 
     def _before_eyes(self, pieces: list[Piece], now: float, tone: Tone) -> str:
         came = "\n".join(f"- {piece.text}" for piece in pieces)

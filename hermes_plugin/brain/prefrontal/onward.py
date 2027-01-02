@@ -16,7 +16,8 @@ import logging
 from typing import Any
 
 from ..broca.reply import SILENT
-from ..thalamus.turns import GO_ON, Turns, nobody_wrote
+from ..thalamus.started import GO_ON, nobody_wrote
+from ..thalamus.turns import Turns
 from .work import Work
 
 logger = logging.getLogger(__name__)

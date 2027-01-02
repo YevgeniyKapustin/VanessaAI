@@ -6,6 +6,8 @@ need the talk in between.
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from ...core.messages import ContextMessage
 from ...db import Database
 from ...spinal_cord.signal import Signal
@@ -96,6 +98,18 @@ class Journal:
     def log(self, chat_id: int, limit: int) -> list[ContextMessage]:
         """The last messages and reactions, for the reply prompt."""
         return self._select(chat_id, limit, (*_TALK, "reaction"))
+
+    def heard_last(self, chat_id: int, asked: Collection[int]) -> ContextMessage | None:
+        """The newest of her own words there and of these messages to her."""
+        marks = ", ".join("?" for _ in asked)
+        rows = self._db.rows(
+            f"SELECT {COLUMNS} FROM messages WHERE chat_id = ? "  # noqa: S608 - constants only
+            f"AND (role = 'assistant' OR role = 'user' AND message_id IN ({marks})) "
+            "ORDER BY id DESC LIMIT 1",
+            chat_id,
+            *asked,
+        )
+        return to_context(rows[0]) if rows else None
 
     def active_chats(self, since: float, besides: int) -> list[int]:
         """Chats with talk after ``since``, the liveliest first."""

@@ -92,6 +92,20 @@ def _pictures(event: Any) -> tuple[str, ...]:
     return tuple(url for url, kind in pairs if kind.startswith("image/"))
 
 
+def name_pictures(event: Any) -> None:
+    """The event as a plain text with the files of its pictures, in Hermes' own words.
+
+    She opens them with her tool: a picture itself would wait for the end of her work.
+    """
+    pictures = _pictures(event)
+    if not pictures or len(pictures) < len(event.media_urls):
+        return
+    named = "\n".join(f"[Image attached at: {path}]" for path in pictures)
+    event.text = f"{event.text or ''}\n\n{named}".strip()
+    event.media_urls, event.media_types = [], []
+    event.message_type = type(event.message_type)("text")
+
+
 def from_event(event: Any, bot: BotIdentity) -> Signal | None:
     """None when the event has no chat or no sender (service updates)."""
     source, raw = event.source, event.raw_message

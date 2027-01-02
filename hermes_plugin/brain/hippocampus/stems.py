@@ -65,3 +65,10 @@ def alike(one: str, other: str, aside: frozenset[str] = frozenset()) -> float:
     first, second = stems(one) - aside, stems(other) - aside
     common = len(first & second)
     return common / min(len(first), len(second)) if common > 1 else 0.0
+
+
+def told(one: str, other: str) -> float:
+    """From 0 to 1: how much of the first text the other one tells."""
+    first = stems(one)
+    common = len(first & stems(other))
+    return common / len(first) if common > 1 else 0.0

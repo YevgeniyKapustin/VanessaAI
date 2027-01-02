@@ -60,12 +60,17 @@ def _hint(args: Any) -> str:
     return line[:_HINT]
 
 
-def noted(text: str | None, said: str | None, work: str | None) -> str:
+def noted(
+    text: str | None, said: str | None, work: str | None, shown: str = ""
+) -> str:
     """The message as it comes to her turn, with what she already said to it.
 
     ``work``: the turn that runs takes the message up in the middle of it.
+    ``shown``: what the pictures sent before it show.
     """
     text = text or ""
+    if shown:
+        text = f"{text}\n\n[Pictures in the chat shortly before it. {shown}]"
     if said:
         return f"{text}\n\n[You already wrote in the chat: {said}]"
     return f"{text}\n\n{_MEANWHILE}" if work else text

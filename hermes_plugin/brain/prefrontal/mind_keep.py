@@ -12,13 +12,14 @@ from datetime import datetime, tzinfo
 from ...core.moments import moment_ahead
 from ...spinal_cord.reach import begins
 from ..hippocampus.intentions import Held, Intentions
-from ..hippocampus.stems import alike
+from ..hippocampus.stems import told
 from .thought_shape import Line, Thought
 from .thought_values import plain, referred
 
 _LENGTH = 300
-# So much in common makes it the same thing in other words. What is left of a work is
-# told anew each time, and its steps and numbers are others.
+# When so much of an item is told again, it is the same thing in other words. What is
+# left of a work is told anew each time, and its steps and numbers are others. A line
+# about one half of an item leaves it as it is, or the other half would be lost.
 _SAME, _SAME_WORK = 0.6, 0.4
 
 
@@ -78,7 +79,7 @@ class Keeping:
             return
         held = [h for h in self._memory.of(self._chat, self._now) if h.kind == "mean"]
         old = [h for h in held if h.number == number] or [
-            h for h in held if alike(h.what, what) >= _SAME_WORK
+            h for h in held if told(h.what, what) >= _SAME_WORK
         ]
         if old:
             self._change(old[0], "mean", what, 0.0)
@@ -118,7 +119,7 @@ class Keeping:
         # On another day or with another number it is another thing.
         if held.moment and new.moment and held.moment != new.moment:
             return False
-        return _numbers(held.what) == _numbers(what) and alike(held.what, what) >= _SAME
+        return _numbers(held.what) == _numbers(what) and told(held.what, what) >= _SAME
 
     def _change(self, held: Held, kind: str, what: str, moment: float) -> None:
         # Copied as she was shown it, it is the same to a letter.

@@ -31,7 +31,7 @@ class Signal:
     reply_to_sender_id: int | None = None
     reply_to_sender_name: str | None = None
     reply_to_text: str | None = None
-    # A turn may take it up long after: a photo waits for the end of her work.
+    # A turn may take it up long after: a file waits for the end of her work.
     sent_at: datetime | None = None
     # Files with the pictures that came with it.
     pictures: tuple[str, ...] = ()

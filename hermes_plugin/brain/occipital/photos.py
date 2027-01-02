@@ -83,18 +83,32 @@ class Album:
 
     def show(self, message: Signal) -> tuple[str, ...]:
         """She answers now: the fresh pictures of the chat she has not seen."""
-        chat_id, own = message.chat_id, len(message.pictures)
-        room = max(_MAX_SHOWN - own, 0)
+        own, older = self._unseen(message)
+        self._shown[message.chat_id] = frozenset(row[0] for row in (*own, *older))
+        self._db.write("UPDATE photos SET seen = 1 WHERE chat_id = ?", message.chat_id)
+        return tuple(str(self._folder / row[1]) for row in older)
+
+    def tell(self, message: Signal) -> str:
+        """The same in words, for the middle of her work: no picture gets in there.
+
+        One not described yet stays for the next time.
+        """
+        own, older = self._unseen(message)
+        told = [row for row in older if row[3]]
+        for number, *_ in (*own, *told):
+            self._db.write("UPDATE photos SET seen = 1 WHERE id = ?", number)
+        return "; ".join(f"{sender}: {caption}" for _, _, sender, caption in told)
+
+    def _unseen(self, message: Signal) -> tuple[list[tuple], list[tuple]]:
+        """Of this very message, and the ones before it, the oldest first."""
         rows = self._db.rows(
-            "SELECT id, file FROM photos WHERE chat_id = ? AND seen = 0 "
-            "AND created_at > ? ORDER BY id DESC",
-            chat_id,
+            "SELECT id, file, sender_name, caption FROM photos "
+            "WHERE chat_id = ? AND seen = 0 AND created_at > ? ORDER BY id DESC",
+            message.chat_id,
             time.time() - _FRESH_SECONDS,
         )
-        self._shown[chat_id] = frozenset(row[0] for row in rows[: own + room])
-        self._db.write("UPDATE photos SET seen = 1 WHERE chat_id = ?", chat_id)
-        older = reversed(rows[own : own + room])
-        return tuple(str(self._folder / file) for _, file in older)
+        own = len(message.pictures)
+        return rows[:own], rows[own : max(own, _MAX_SHOWN)][::-1]
 
     def listing(self, chat_id: int, query: str) -> list[Photo]:
         """The last pictures of the chat and older ones that match the words."""

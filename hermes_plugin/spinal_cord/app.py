@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import replace
 from typing import Any
 
 from ..access.policy import called_names, check_tool, full_access
@@ -29,20 +29,9 @@ from ..shared import Shared
 from .body import Body
 from .notices import Notices
 from .signal import Signal
+from .taken import Taken
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class Taken:
-    """What became of a signal; with ``reply`` her turn begins."""
-
-    reply: bool
-    reason: str
-    # A line she has already said to it.
-    said: str | None = None
-    # Files of older pictures she has not seen yet.
-    pictures: tuple[str, ...] = ()
 
 
 class Vanessa:
@@ -88,9 +77,11 @@ class Vanessa:
         if not verdict.reply:
             await self._gestures.react(body, message, verdict.reaction)
             return Taken(reply=False, reason=verdict.reason)
-        pictures = self._album.show(message)
         self._turns.open(Turn(message, body, asyncio.get_running_loop()))
-        return Taken(reply=True, reason=verdict.reason, said=said, pictures=pictures)
+        taken = Taken(reply=True, reason=verdict.reason, said=said)
+        if work:
+            return replace(taken, shown=self._album.tell(message))
+        return replace(taken, pictures=self._album.show(message))
 
     async def quiet(self, here: Signal, body: Body, why: str) -> None:
         """Nobody speaks where she is with somebody: she may, or may move."""

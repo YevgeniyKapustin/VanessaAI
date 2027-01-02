@@ -285,6 +285,8 @@ your own on top of it without the owner's agreement.
   changes only what it names: a new line adds, `#12` in front changes that item, only
   DONE removes. The same thing in other words is the item she has. Unused, an item fades,
   and to be shown it is no use.
+  A line about one half of an item leaves it whole: on 2027-01-02 "the Rat" wiped off "the
+  Rat, then the cards against the table", and that work was told as done.
   One may have its WHEN: at that moment a thought comes with it, once, and what she
   does about it is hers. Chat 0 holds what she means to do for herself. Any talk also
   shows two of what she means to do in other chats,
@@ -308,6 +310,10 @@ your own on top of it without the owner's agreement.
   once (seen live right after a restart; Hermes knows the talk then, `Outbox.way`). Until
   then such a thing lay in the draw with old talks and notes, and she said "I am at it" with
   nothing behind it. What she means to do for herself still comes with boredom alone.
+- What is written to her in the middle of her work gets to her at once, with a picture too.
+  Hermes lets only a plain text in there, so a picture goes as its file, which she opens with
+  her tool, and one sent before it goes in words (`Album.tell`). On 2027-01-02 somebody
+  else's picture was put to a plain text, and it got its answer 27 minutes later.
 - Nothing of her work is seen before its end. Rules in the prompt did not make her write
   earlier; the end of every request does, it says what the chat has seen of her last,
   how long ago and who is left not knowing, in a group too (`hypothalamus/waiting.py`). With

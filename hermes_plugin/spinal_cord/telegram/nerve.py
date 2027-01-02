@@ -18,6 +18,7 @@ from ..platforms import TELEGRAM
 from ..signal import Signal
 from .body import TelegramBody
 from .heard import heard
+from .inbound import name_pictures
 from .setup import open_groups
 from .stickers import Pack
 from .typing_hold import held
@@ -61,8 +62,11 @@ class Nerve:
         taken = await self._her.take(message, body, work)
         if not taken.reply:
             return {**_SKIP, "reason": taken.reason}
-        # A plain text goes into the turn that runs, a picture waits for its end.
-        event.text = noted(event.text, taken.said, None if event.media_urls else work)
+        if work:
+            name_pictures(event)
+        # Hermes lets only a plain text into the turn that runs, the rest waits for its end.
+        midway = None if event.media_urls else work
+        event.text = noted(event.text, taken.said, midway, taken.shown)
         event.media_urls.extend(taken.pictures)
         event.media_types.extend("image/jpeg" for _ in taken.pictures)
         # She may still choose silence after reading the context.

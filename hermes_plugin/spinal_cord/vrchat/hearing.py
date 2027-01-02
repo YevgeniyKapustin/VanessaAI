@@ -1,7 +1,5 @@
-"""Her ears there: clips become words, and what is said on belongs together.
-
-Words are made of a clip while the next one is still spoken: a pause inside a thought
-does not cut it in two.
+"""Her ears there: a phrase becomes words while it is spoken, and what is said on belongs
+together: a pause inside a thought does not cut it in two.
 """
 
 from __future__ import annotations
@@ -27,23 +25,37 @@ class Hearing:
         self.own_voice = OwnVoice()
         # She has heard something and has not made up her mind yet.
         self.busy = False
-        self._clips: asyncio.Queue[bytes] = asyncio.Queue()
+        self._phrases: asyncio.Queue[ears.Phrase] = asyncio.Queue()
+        # The one that is spoken now.
+        self._now: ears.Phrase | None = None
+        self._ended = 0.0
         self._words: asyncio.Queue[str] = asyncio.Queue()
 
-    def clip(self, sound: bytes) -> None:
-        self._clips.put_nowait(sound)
+    def begins(self) -> None:
+        """Somebody has begun to speak."""
+        self._company.voice()
+        self._now = ears.Phrase()
+        self._phrases.put_nowait(self._now)
+
+    def sound(self, piece: bytes) -> None:
+        if self._now is not None:
+            self._now.add(piece)
+
+    def ends(self) -> None:
+        if self._now is not None:
+            self._now.end()
+        self._now, self._ended = None, time.monotonic()
 
     async def listen(self) -> None:
         """One after another: words keep their order."""
         while True:
-            clip = await self._clips.get()
-            begun = time.monotonic()
-            said = await ears.words(clip)
+            phrase = await self._phrases.get()
+            said = await self._in_words(phrase)
             logger.info(
-                "heard: %d KB of sound became words in %.1f s, %d more wait",
-                len(clip) // 1024,
-                time.monotonic() - begun,
-                self._clips.qsize(),
+                "heard: %d KB of sound, its words %.1f s after the end, %d more wait",
+                len(phrase.sound) // 1024,
+                time.monotonic() - self._ended,
+                self._phrases.qsize(),
             )
             if self.own_voice.hears(said):
                 logger.info("her own voice came back to her")
@@ -51,6 +63,13 @@ class Hearing:
             if said:
                 self._words.put_nowait(said)
             self._company.words(said)
+
+    async def _in_words(self, phrase: ears.Phrase) -> str:
+        try:
+            return await ears.words(phrase)
+        except Exception:
+            logger.warning("what was said was not heard", exc_info=True)
+            return ""
 
     async def pass_on(self) -> None:
         while True:

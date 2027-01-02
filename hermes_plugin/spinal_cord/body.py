@@ -97,8 +97,20 @@ class Body(Protocol):
         """Questions to ask next, under the answer Hermes is about to send."""
 
 
+class Voice(Protocol):
+    """Her answer said aloud while she is still writing it."""
+
+    async def say(self, sentence: str) -> bool:
+        """False: somebody else has the word, no more of it is heard."""
+
+    def done(self) -> None:
+        """All of it is there."""
+
+
 class Walking(Body, Protocol):
-    """Of a place with ``gestures``."""
+    """Of a place with ``gestures``, where people hear each other."""
+
+    def voice(self) -> Voice: ...
 
     async def move(self, how: str, **more: Any) -> bool:
         """One move of ``motor_cortex/moves.py``, done to the end."""

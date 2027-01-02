@@ -9,6 +9,7 @@ from typing import Any
 from ..brain.hippocampus.journal import Journal
 from .attach import play, split, upload
 from .body import VoiceNote
+from .reach import is_heard
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +70,13 @@ class Outbox:
             logger.warning("not sent: chat=%s error=%s", chat_id, sent.error_kind)
             return None
         message_id = int(sent.message_id)
-        self._journal.add_own(chat_id, text, message_id)
+        self._keep(chat_id, text, message_id)
         return message_id
+
+    def _keep(self, chat_id: int, text: str, message_id: int) -> None:
+        """Aloud, it is known only later how much of it has been heard."""
+        if not is_heard(chat_id):
+            self._journal.add_own(chat_id, text, message_id)
 
     async def share(self, chat_id: int, text: str) -> int | None:
         """``post`` that also sends the files the text names, after its words.

@@ -1,116 +1,129 @@
-"""Her voice there: the phrase is made by Hermes' own speech and goes as it is made."""
+"""What she says there: one thing after another, and each only till she is cut short."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import re
-import time
-from collections import deque
-from collections.abc import Iterator
-from concurrent.futures import Future
-from typing import Any
+from contextlib import suppress
+from itertools import count
+from typing import Protocol
 
 from ...brain.temporal.own_voice import OwnVoice
 from .company import Company
 from .link import Link, Told
-from .packing import Packing
+from .utterance import Part, Utterance
+from .voice import sound
 
 logger = logging.getLogger(__name__)
 
-# A piece of her voice is there by then, and so many seconds of it may be on the way.
-_SEND, _AHEAD = 10.0, 2.0
 # What the voice performs and does not say: [laughs].
 _ACTED = re.compile(r"\s*\[[^\[\]\n]*\]")
-_SAMPLE, _PAIR = 2, 4
+# A body that does not tell when it has said all: so much longer nobody waits for it.
+_LATE = 5.0
+
+
+class Mind(Protocol):
+    """Of her own voice she has to know how far it has come."""
+
+    def says(self, words: str) -> None: ...
+
+    def said(self, words: str, left: str) -> None: ...
 
 
 class Mouth:
-    def __init__(self, link: Link, company: Company, own_voice: OwnVoice) -> None:
+    def __init__(
+        self, link: Link, company: Company, own_voice: OwnVoice, mind: Mind
+    ) -> None:
         self._link = link
         self._own_voice = own_voice
         self._company = company
-        self._phrases: asyncio.Queue[str] = asyncio.Queue()
+        self._mind = mind
+        self._numbers = count(1)
+        self._waiting: asyncio.Queue[Utterance] = asyncio.Queue()
+        self._now: Utterance | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self._now is not None or not self._waiting.empty()
 
     def say(self, text: str) -> bool:
-        """One phrase after another. False when there is nobody to say it with."""
+        """After all she is saying already. False: there is nobody to say it with."""
         if not self._link.up:
             return False
-        self._phrases.put_nowait(text)
+        one = self._next()
+        one.add(text)
+        one.end()
         return True
+
+    async def instead(self) -> Utterance:
+        """Something else came to her: what she was saying is dropped."""
+        if self._now is not None:
+            self._stop(self._now)
+            await self._link.tell(op="hush")
+        return self._next()
+
+    def over(self, told: Told) -> None:
+        """Her body has said it all, or somebody made it stop."""
+        one = self._now
+        if one is None or told["number"] != one.number:
+            return
+        if told["cut"] and not one.cut:
+            self._stop(one)
+        one.over(float(told["played"]))
+
+    def gone(self) -> None:
+        """There is no body any more to say it."""
+        if self._now is not None:
+            self._stop(self._now)
+            self._now.over(0.0)
 
     async def run(self) -> None:
         while True:
-            text = await self._phrases.get()
+            one = self._now = await self._waiting.get()
             await self._company.free()
-            words = _ACTED.sub("", text).strip()
-            self._own_voice.says(words)
-            await self._link.tell(op="say", text=words)
-            loop, lasts = asyncio.get_running_loop(), 0.0
             try:
-                lasts = await asyncio.to_thread(self._voice, text, loop)
+                await self._speak(one)
             except Exception:
-                logger.warning("no voice came", exc_info=True)
-            if not lasts:
-                # A phrase is not lost with the voice: it stands above her head.
-                await self._link.tell(op="write", text=words)
-            self._company.speaks(lasts)
-            await self._link.tell(op="said")
+                logger.warning("she could not say it", exc_info=True)
+            self._now = None
+            self._company.spoke()
 
-    def _voice(self, text: str, loop: asyncio.AbstractEventLoop) -> float:
-        """Runs aside: the sound comes in pieces while it is still being made.
+    def _next(self) -> Utterance:
+        one = Utterance(next(self._numbers))
+        self._waiting.put_nowait(one)
+        return one
 
-        How many seconds it lasts.
-        """
-        voice = _streamer()
-        if voice is None:
-            logger.warning("no voice that streams is set in Hermes, only words go")
-            return 0.0
-        begun, first, lasts = time.monotonic(), 0.0, 0.0
-        packing, on_way = Packing(), deque[tuple[Future[Told | None], float]]()
-        for piece in _even(voice.stream(text)):
-            sound = {"rate": voice.sample_rate, **packing.pack(piece)}
-            told = self._link.ask(_SEND, op="sound", **sound)
-            seconds = len(piece) / _SAMPLE / voice.sample_rate
-            on_way.append((asyncio.run_coroutine_threadsafe(told, loop), seconds))
-            first = first or time.monotonic() - begun
-            if not _arrived(on_way, _AHEAD):
-                logger.warning("the line is too thin for her voice")
-                break
-            lasts += seconds
-        _arrived(on_way, 0.0)
-        logger.info(
-            "said: %.1f s of voice, its first sound after %.1f s, all there in %.1f s",
-            lasts,
-            first,
-            time.monotonic() - begun,
-        )
-        return lasts
+    def _stop(self, one: Utterance) -> None:
+        """With all that was to come behind it."""
+        one.stop()
+        with suppress(asyncio.QueueEmpty):
+            while True:
+                one.drop(self._waiting.get_nowait())
 
+    async def _speak(self, one: Utterance) -> None:
+        while (part := await one.next()) is not None:
+            await self._voice(one, part)
+        lasts = sum(part.seconds for part in one.parts)
+        if one.begun:
+            await self._link.tell(op="said", number=one.number)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(asyncio.shield(one.played), lasts + _LATE)
+        one.over(lasts)
+        self._mind.said(*one.heard())
 
-def _arrived(on_way: deque[tuple[Future[Told | None], float]], most: float) -> bool:
-    """Waits till no more than ``most`` seconds of her voice are on the way: what she
-    means her body to do goes by the same line, and must not stand behind it. False:
-    a piece has not come there in time."""
-    while on_way and sum(seconds for _, seconds in on_way) > most:
-        if on_way.popleft()[0].result() is None:
-            return False
-    return True
-
-
-def _streamer() -> Any:
-    from speech.synthesis.streaming import resolve_streaming_provider
-    from tools.tts_tool import _load_tts_config
-
-    return resolve_streaming_provider(_load_tts_config())
-
-
-def _even(pieces: Iterator[bytes]) -> Iterator[bytes]:
-    """Samples go by pairs, and a piece may end in the middle of one."""
-    left = b""
-    for piece in pieces:
-        sound = left + piece
-        whole = len(sound) // _PAIR * _PAIR
-        left = sound[whole:]
-        if whole:
-            yield sound[:whole]
+    async def _voice(self, one: Utterance, part: Part) -> None:
+        words = _ACTED.sub("", part.text).strip()
+        self._own_voice.says(words)
+        self._mind.says(part.text)
+        one.begun = True
+        await self._link.tell(op="say", number=one.number, text=words)
+        loop = asyncio.get_running_loop()
+        try:
+            await asyncio.to_thread(sound, self._link, one, loop)
+        except Exception:
+            logger.warning("no voice came", exc_info=True)
+        part.whole = not one.cut
+        if part.whole and not part.seconds:
+            # A phrase is not lost with the voice: it stands above her head.
+            await self._link.tell(op="write", text=words)

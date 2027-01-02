@@ -24,6 +24,7 @@ from ...spinal_cord.body import Place
 from ...spinal_cord.reach import is_heard
 from ...spinal_cord.signal import Signal, answers_other
 from ..brainstem.alarm import Alarm
+from ..broca.talking import Talking
 from ..cortex.context import TurnContext
 from ..cortex.inside import Inside
 from ..motor_cortex.move_words import known
@@ -100,8 +101,16 @@ class Look:
         self._inside = inside
         self._alarm = alarm
 
-    async def glance(self, message: Signal, work: str | None = None) -> Glance:
-        """Any failure lets the message pass: silence is the safe side."""
+    async def glance(
+        self,
+        message: Signal,
+        work: str | None = None,
+        talking: Talking | None = None,
+    ) -> Glance:
+        """Any failure lets the message pass: silence is the safe side.
+
+        ``talking``: where she is heard, her words are said while she looks.
+        """
         live = is_heard(message.chat_id)
         content = self._context.glance(message)
         if draws := self._inside.draws([message], self._inside.tone()):
@@ -111,32 +120,41 @@ class Look:
             content += f"\n\n<your_work>\n{work}\n</your_work>{_BUSY}"
         else:
             content += _ASK_LIVE if live else _ASK
-        answer = await self._decided(message, _LIVE if live else _WRITTEN, content)
+        rules = _LIVE if live else _WRITTEN
+        answer = await self._decided(message, rules, content, talking)
         if answer is None:
             return FAILED
         return _read(answer, message, live=live, busy=bool(work))
 
-    async def quiet(self, here: Signal, why: str) -> Glance:
+    async def quiet(self, here: Signal, why: str, talking: Talking | None) -> Glance:
         """Nobody speaks where she is with somebody: what comes to her then."""
         content = self._context.glance(here) + _ASK_QUIET.format(why=why)
-        answer = await self._decided(here, _QUIET, content)
+        answer = await self._decided(here, _QUIET, content, talking)
         return FAILED if answer is None else spoken(answer)
 
-    async def _decided(self, message: Signal, rules: Path, content: str) -> str | None:
+    async def _decided(
+        self, message: Signal, rules: Path, content: str, talking: Talking | None
+    ) -> str | None:
         system = f"{identity()}\n\n{_rules(message.place, rules)}"
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": content},
         ]
         try:
-            result = await self._llm.acomplete(
-                messages, timeout=_TIMEOUT, purpose="look"
-            )
+            text = await self._answer(messages, talking)
         except Exception as error:
             logger.warning("look failed, letting the message pass", exc_info=True)
             await self._alarm.failed(error)
             return None
         self._alarm.worked()
-        answer, stirred = self._inside.stir(message, (result.text or "").strip())
+        answer, stirred = self._inside.stir(message, text.strip())
         logger.info("look %s: %s / %s", message.message_id, answer[:160], stirred)
         return answer
+
+    async def _answer(
+        self, messages: list[dict[str, str]], talking: Talking | None
+    ) -> str:
+        if talking is not None:
+            return await talking.answer(messages, _TIMEOUT)
+        result = await self._llm.acomplete(messages, timeout=_TIMEOUT, purpose="look")
+        return result.text or ""

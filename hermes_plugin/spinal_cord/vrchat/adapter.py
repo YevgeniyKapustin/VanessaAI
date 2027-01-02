@@ -19,7 +19,7 @@ from ..body import Picture
 from ..platforms import VRCHAT
 from .company import Company
 from .hearing import Hearing
-from .link import Link
+from .link import Link, Told
 from .mouth import Mouth
 from .nerve import Nerve
 from .place import ROOM, TITLE
@@ -45,9 +45,9 @@ class VRChat(BasePlatformAdapter):
         self.company = Company()
         self._hearing = Hearing(self.company, self._heard)
         self._jobs: list[asyncio.Task[None]] = []
-        self._senses = Senses(room, self.company, self._hearing)
-        self.link = Link(self._senses.take)
-        self._mouth = Mouth(self.link, self.company, self._hearing.own_voice)
+        self.link = Link(self._told)
+        self.mouth = Mouth(self.link, self.company, self._hearing.own_voice, room)
+        self._senses = Senses(room, self.company, self._hearing, self.mouth)
 
     async def connect(self, *, is_reconnect: bool = False) -> bool:
         del is_reconnect
@@ -57,7 +57,7 @@ class VRChat(BasePlatformAdapter):
             logger.exception("the line for her body did not open")
             return False
         hearing = self._hearing
-        jobs = (self._mouth.run, hearing.listen, hearing.pass_on, self._beside)
+        jobs = (self.mouth.run, hearing.listen, hearing.pass_on, self._beside)
         self._jobs = [asyncio.create_task(self._scoped(job)) for job in jobs]
         self._room.enter(self)
         self._mark_connected()
@@ -79,7 +79,7 @@ class VRChat(BasePlatformAdapter):
         metadata: dict[str, Any] | None = None,
     ) -> SendResult:
         del chat_id, reply_to, metadata
-        if not self._mouth.say(content):
+        if not self.mouth.say(content):
             return SendResult(success=False, error="her body is not there")
         return SendResult(success=True, message_id=_number())
 
@@ -123,6 +123,9 @@ class VRChat(BasePlatformAdapter):
         async with profile_scope(self._home):
             await job()
 
+    def _told(self, told: Told) -> None:
+        self._senses.take(told)
+
     async def _heard(self, said: str) -> None:
         await self.handle_message(await self._event(said))
 
@@ -145,8 +148,9 @@ class VRChat(BasePlatformAdapter):
             await self._quiet(self.company.presses(alertness, _BEAT))
 
     def _is_taken(self) -> bool:
-        """She answers, a turn of hers goes on, or there is nobody to speak to."""
-        taken = self._hearing.busy or bool(self._active_sessions)
+        """She answers or speaks, a turn of hers goes on, or nobody is there."""
+        hers = self._hearing.busy or self.mouth.busy
+        taken = hers or bool(self._active_sessions)
         return taken or not (self.link.up and self._room.space.together)
 
     async def _quiet(self, why: str) -> None:

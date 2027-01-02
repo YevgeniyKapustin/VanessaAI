@@ -13,6 +13,8 @@ from ..body import Picture
 from .company import Company
 from .hearing import Hearing
 from .link import Told
+from .mouth import Mouth
+from .packing import unpacked
 from .room import Room
 
 logger = logging.getLogger(__name__)
@@ -33,11 +35,14 @@ def picture(told: Told) -> Picture:
 
 
 class Senses:
-    def __init__(self, room: Room, company: Company, hearing: Hearing) -> None:
+    def __init__(
+        self, room: Room, company: Company, hearing: Hearing, mouth: Mouth
+    ) -> None:
         self._room = room
         self._space: Space = room.space
         self._company = company
         self._hearing = hearing
+        self._mouth = mouth
         # How awake her body knows her to be; None: not yet told.
         self.awake: float | None = None
         self._space.sight.startles = company.moved
@@ -47,8 +52,10 @@ class Senses:
             "here": self._here,
             "able": self._room.able,
             "gone": self._gone,
-            "voice": self._voice,
-            "heard": self._heard,
+            "voice": lambda _: self._hearing.begins(),
+            "sound": self._sound,
+            "heard": lambda _: self._hearing.ends(),
+            "over": self._mouth.over,
             "seen": self._seen,
             "where": self._where,
             "held": lambda told: self._space.held(stand(told)),
@@ -66,14 +73,13 @@ class Senses:
         logger.info("her body is here")
 
     def _gone(self, _told: Told) -> None:
+        self._hearing.ends()
+        self._mouth.gone()
         self._space.leave()
         logger.info("her body is gone")
 
-    def _voice(self, _told: Told) -> None:
-        self._company.voice()
-
-    def _heard(self, told: Told) -> None:
-        self._hearing.clip(base64.b64decode(told["wav"]))
+    def _sound(self, told: Told) -> None:
+        self._hearing.sound(unpacked(told["packed"], told["last"], told["size"]))
 
     def _seen(self, told: Told) -> None:
         self._space.look(picture(told))

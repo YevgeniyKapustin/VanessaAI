@@ -15,6 +15,7 @@ from typing import Any
 
 from ...access.policy import full_access
 from ...spinal_cord.body import Body
+from ...spinal_cord.reach import is_heard
 from ...spinal_cord.signal import Signal
 from ..hippocampus.answers import Answers
 from ..hippocampus.journal import Journal
@@ -24,7 +25,8 @@ from ..prefrontal.thought import Thought
 from ..thalamus.turns import Turn
 from .files import for_guest, without_paths
 from .reply import SILENT, parse
-from .text_format import polish
+from .talking import Talking
+from .text_format import polish, polish_aloud
 from .voice_notes import VoiceNotes, without_notes
 
 logger = logging.getLogger(__name__)
@@ -38,12 +40,11 @@ _PAUSE_SECONDS = 0.9
 _NO_PHOTO = "The picture did not go through."
 
 
-def _busy_text(message: Signal, line: str | None) -> str:
-    if not line:
-        return ""
+def _line(message: Signal, line: str, *, aloud: bool = False) -> str:
     if not full_access(message.sender_id):
         line = for_guest(line)
-    return polish(line, None if message.private else message.sender_name)
+    name = None if message.private else message.sender_name
+    return polish_aloud(line, name) if aloud else polish(line, name)
 
 
 class Delivery:
@@ -77,16 +78,24 @@ class Delivery:
             return unsent or SILENT
         name = None if turn.message.private else turn.message.sender_name
         blocks = [polish(block, name) for block in reply.blocks]
-        self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
+        if not is_heard(chat_id):
+            # Aloud, it is known only later how much of it has been heard.
+            self._journal.add_own(chat_id, without_paths("\n\n".join(blocks)))
         last = "\n".join(filter(None, (self._send_blocks(turn, blocks), unsent)))
         self._answers.add(session_id, last, whole)
         known = partial(self._journal.ids_after, chat_id)
         turn.body.offer(last, reply.chips, known)
         return last
 
+    def aloud(self, body: Any, message: Signal) -> Talking | None:
+        """Where people hear her: her quick look says its words by itself."""
+        if not is_heard(message.chat_id):
+            return None
+        return Talking(body.voice(), partial(_line, message, aloud=True))
+
     async def say(self, body: Body, message: Signal, line: str | None) -> str | None:
         """A short line from her quick look while her long turn goes on."""
-        text = _busy_text(message, line)
+        text = _line(message, line) if line else ""
         if not text:
             return None
         try:

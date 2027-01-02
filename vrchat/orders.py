@@ -13,17 +13,13 @@ from vrchat.eyes import Eyes
 from vrchat.guise import GUISES, Guise
 from vrchat.head import Head
 from vrchat.line import Line
-from vrchat.mouth import Mouth
 from vrchat.now import Now
 from vrchat.people import SIGHT
-from vrchat.unpacking import unpacked
+from vrchat.speaking import Speaking
 from vrchat.way import Way
 from vrchat.where import Whereabouts
 
 logger = logging.getLogger(__name__)
-
-# A sample of a voice, in bytes.
-_SAMPLE = 2
 
 
 class Orders:
@@ -33,7 +29,7 @@ class Orders:
         *,
         guise: Guise,
         now: Now,
-        mouth: Mouth,
+        speaking: Speaking,
         eyes: Eyes,
         box: Box,
         head: Head,
@@ -45,7 +41,7 @@ class Orders:
         self._line = line
         self._guise = guise
         self._now = now
-        self._mouth = mouth
+        self._speaking = speaking
         self._eyes = eyes
         self._box = box
         self._head = head
@@ -57,7 +53,9 @@ class Orders:
         """Till the line ends."""
         known = {
             "say": self._say,
-            "sound": self._sound,
+            "sound": self._speaking.sound,
+            "said": self._speaking.said,
+            "hush": lambda _: self._speaking.hush(),
             "move": lambda order: self._aside(self._move(order)),
             "reach": lambda order: self._aside(self._reach(order)),
             "look": lambda order: self._aside(self._look(order["id"])),
@@ -76,18 +74,9 @@ class Orders:
             await self._line.tell("seen", jpeg=seen, wide=self._eyes.wide, **how)
 
     def _say(self, order: dict[str, Any]) -> None:
-        logger.info("says: %s", order["text"])
+        self._speaking.say(order)
         self._now.has_thought()
         self._box.thinking(on=False)
-
-    def _sound(self, order: dict[str, Any]) -> None:
-        pcm = unpacked(order["packed"], order["last"], order["size"])
-        if not self._now.speaks:
-            logger.info("her voice begins")
-        self._now.says(len(pcm) / _SAMPLE / order["rate"])
-        self._mouth.say(order["rate"], pcm)
-        # The next piece waits for it: so nothing piles up on a thin line.
-        self._aside(self._line.tell("did", id=order["id"]))
 
     def _wakes(self, order: dict[str, Any]) -> None:
         logger.info("awake: %.1f", order["level"])

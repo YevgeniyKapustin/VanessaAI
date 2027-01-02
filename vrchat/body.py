@@ -13,6 +13,7 @@ from vrchat import game, room
 from vrchat.balance import Balance, Stand
 from vrchat.box import Box
 from vrchat.ears import Ears
+from vrchat.echo import Echo
 from vrchat.eyes import Eyes
 from vrchat.feelers import Feelers
 from vrchat.gaze import Gaze
@@ -20,11 +21,13 @@ from vrchat.guise import Guise
 from vrchat.head import Head
 from vrchat.legs import Legs
 from vrchat.line import Line, open_line
+from vrchat.listening import Listening
 from vrchat.mouth import Mouth
-from vrchat.now import THINKS, Now
+from vrchat.now import Now
 from vrchat.orders import Orders
 from vrchat.osc import Osc
 from vrchat.people import Person, friend
+from vrchat.speaking import Speaking
 from vrchat.standing import Standing
 from vrchat.stride import Stride
 from vrchat.way import Way
@@ -42,10 +45,10 @@ class Body:
         self._line = line
         self._pid = pid
         self._eyes = eyes = Eyes(pid)
-        self._now = now = Now()
+        now = Now()
         osc = Osc()
         self._legs = legs = Legs(osc)
-        self._box = box = Box(osc)
+        box = Box(osc)
         self._guise = guise = Guise(osc, pid)
         self._feelers = feelers = Feelers()
         self._balance = balance = Balance(feelers.take)
@@ -56,11 +59,13 @@ class Body:
             head, lambda: way.follows, lambda told: line.tell("where", **told)
         )
         self._standing = Standing(way, head, now, where)
+        self._echo = echo = Echo()
+        speaking = Speaking(line, mouth, now, echo, self._do)
         self._orders = Orders(
             line,
             guise=guise,
             now=now,
-            mouth=mouth,
+            speaking=speaking,
             eyes=eyes,
             box=box,
             head=head,
@@ -68,7 +73,9 @@ class Body:
             where=where,
             aside=self._do,
         )
-        self._loop = asyncio.get_running_loop()
+        self._listening = Listening(
+            line, now, box, heed=self._heed, hush=speaking.hush, aside=self._do
+        )
         self._doing: set[asyncio.Task[Any]] = set()
 
     async def live(self) -> None:
@@ -78,11 +85,12 @@ class Body:
         await self._line.tell("here", **shows)
         logger.info("she is here")
         stop = threading.Event()
-        ears = Ears(self._from_ears(self._voice), self._from_ears(self._phrase))
+        ears = Ears(self._listening, self._echo)
         hearing = asyncio.create_task(asyncio.to_thread(ears.listen, self._pid, stop))
         does = (
             self._till_the_game_ends(),
             self._orders.obey(),
+            self._listening.live(),
             self._balance.live(),
             self._feelers.live(lambda: self._balance.stand, self._line.tell),
             self._standing.live(),
@@ -104,24 +112,6 @@ class Body:
             self._way.stay()
             self._legs.stand()
             await asyncio.wait({hearing})
-
-    def _from_ears(self, heard: Any) -> Any:
-        """The ears have a thread of their own."""
-        return lambda what: self._loop.call_soon_threadsafe(heard, what)
-
-    def _voice(self, side: float) -> None:
-        """Somebody begins to speak: she turns to them and looks."""
-        self._now.listens = True
-        self._do(self._line.tell("voice"))
-        self._do(self._heed(side))
-
-    def _phrase(self, clip: bytes) -> None:
-        logger.info("heard %.1f s", len(clip) / 32000)
-        self._now.heard()
-        self._box.thinking(on=True)
-        # Nothing may come of it.
-        self._loop.call_later(THINKS, lambda: self._box.thinking(on=self._now.thinks))
-        self._do(self._line.tell("heard", wav=clip))
 
     async def _heed(self, side: float) -> None:
         await self._way.heed(side)

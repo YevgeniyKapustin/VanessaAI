@@ -6,6 +6,29 @@ from typing import Any
 
 from ...brain.cortex.bearings import Spot
 from ..body import Known, Picture
+from .mouth import Mouth
+from .utterance import Utterance
+
+
+class Flowing:
+    """Sentences of one answer, each to be said while she thinks of the next."""
+
+    def __init__(self, body: RoomBody, mouth: Mouth) -> None:
+        self._body = body
+        self._mouth = mouth
+        self._one: Utterance | None = None
+
+    async def say(self, sentence: str) -> bool:
+        if self._one is None:
+            # Whoever has gone on is not talked over.
+            if not await self._body.free():
+                return False
+            self._one = await self._mouth.instead()
+        return self._one.add(sentence)
+
+    def done(self) -> None:
+        if self._one is not None:
+            self._one.end()
 
 
 class RoomBody:
@@ -14,6 +37,8 @@ class RoomBody:
     def __init__(self, event: Any, adapter: Any) -> None:
         self._event = event
         self._adapter = adapter
+        # What they had said by then: it is that she answers.
+        self._since = adapter.company.phrases
 
     @property
     def address(self) -> dict[str, Any]:
@@ -55,7 +80,10 @@ class RoomBody:
         return await self._adapter.reach(way=way, **how)
 
     async def free(self) -> bool:
-        return await self._adapter.company.free()
+        return await self._adapter.company.free(self._since)
+
+    def voice(self) -> Flowing:
+        return Flowing(self, self._adapter.mouth)
 
     async def look(self) -> str:
         return await self._adapter.look()

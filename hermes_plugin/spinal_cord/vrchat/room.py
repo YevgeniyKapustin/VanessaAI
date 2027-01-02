@@ -41,6 +41,15 @@ class Room:
         self._journal.enable_group(ROOM, TITLE)
         self.space.enter(ROOM, TITLE, self.speaker()[1])
 
+    def says(self, words: str) -> None:
+        self.space.aloud.says(words)
+
+    def said(self, words: str, left: str) -> None:
+        """Only what has been heard is a part of the talk."""
+        self.space.aloud.over(words, left, time.time())
+        if words:
+            self._journal.add_own(ROOM, f"{words}—" if left else words)
+
     def able(self, told: Mapping[str, Any]) -> None:
         """What she can show in the avatar she wears, and how she looks in it now. The
         names are of strangers who made it: one short line each."""

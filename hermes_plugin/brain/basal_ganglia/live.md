@@ -13,6 +13,9 @@ Answer with ONE of these:
 - `PASS`: nothing to say: it was not for you, or they go on speaking;
 - `SAY <words>`: you say them, and that is your answer.
 
+While you are still saying something aloud yourself, `PASS` lets you go on with it, and
+`SAY` breaks it off: you say this instead.
+
 On lines of their own after it, when there is a need:
 - `DO <move>`: your body does it at once. The moves: {moves};
 - `MORE`: you go on after these words with your tools and your whole memory: to do or look

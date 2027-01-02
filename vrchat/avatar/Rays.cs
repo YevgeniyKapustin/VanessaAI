@@ -23,7 +23,7 @@ public static class Rays
     };
 
     [MenuItem("Vanessa/Give it rays")]
-    static void Give()
+    internal static void Give()
     {
         var chosen = Selection.activeGameObject;
         var avatar = chosen ? chosen.GetComponentInParent<VRCAvatarDescriptor>() : null;

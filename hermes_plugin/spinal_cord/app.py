@@ -27,7 +27,6 @@ from ..brain.thalamus.turns import Turn, Turns, going_on, is_background_result
 from ..shared import Shared
 from .body import Body
 from .notices import Notices
-from .reach import is_heard
 from .signal import Signal
 
 logger = logging.getLogger(__name__)
@@ -63,8 +62,7 @@ class Vanessa:
         self._tiredness = shared.inside.tiredness
         self._work = Work()
         self._notices = Notices()
-        # Kept, or the loop may drop it half way.
-        self._moving: asyncio.Task[None] | None = None
+        self._moving: asyncio.Task[None] | None = None  # kept, or the loop drops it
 
     def register(self, ctx: Any, *, hold_stream: bool) -> None:
         """The hold stops the live text in every chat of the profile, an app's too."""
@@ -81,11 +79,11 @@ class Vanessa:
         """``work`` notes her turn running in this chat now, if any."""
         if not message.is_edit:
             self._album.add(message)
-        verdict = await self._gate.judge(message, work)
-        # With what she has heard or seen in it.
-        message = verdict.heard or message
+        talking = None if work else self._delivery.aloud(body, message)
+        verdict = await self._gate.judge(message, work, talking)
+        message = verdict.heard or message  # with what she has heard or seen in it
         # Before a turn of hers, or all she has to say to it.
-        said = await self._act(body, message, verdict)
+        said = await self._act(body, message, verdict, aloud=bool(talking))
         if not verdict.reply:
             await self._gestures.react(body, message, verdict.reaction)
             return Taken(reply=False, reason=verdict.reason)
@@ -95,17 +93,19 @@ class Vanessa:
 
     async def quiet(self, here: Signal, body: Body, why: str) -> None:
         """Nobody speaks where she is with somebody: she may, or may move."""
-        await self._act(body, here, await self._gate.quiet(here, why))
+        verdict = await self._gate.quiet(here, why, self._delivery.aloud(body, here))
+        await self._act(body, here, verdict, aloud=True)
 
-    async def _act(self, body: Body, message: Signal, verdict: Verdict) -> str | None:
-        """Her line, and her move with it. Whoever has gone on is not talked over."""
+    async def _act(
+        self, body: Body, message: Signal, verdict: Verdict, *, aloud: bool
+    ) -> str | None:
+        """Her move and her line. ``aloud``: it has been said already."""
         if verdict.moves:
             self._moving = asyncio.create_task(
                 at_once(body, message.place, self._space, verdict.moves)
             )
-        if verdict.line and is_heard(message.chat_id) and not await body.free():
-            return None
-        return await self._delivery.say(body, message, verdict.line)
+        line = verdict.line
+        return line if aloud else await self._delivery.say(body, message, line)
 
     def on_turn_start(
         self, session_id: str = "", platform: str = "", sender_id: str = "", **_: Any

@@ -89,14 +89,19 @@ your own on top of it without the owner's agreement.
   (`cortex/beside.py`): on 2027-01-02 she turned herself, was not told so, and took it that
   the other had run off. So near that the name is above her sight, her body goes by memory
   and does not spin round to look for them.
-- The line to her body may be thin. Her voice goes packed (`spinal_cord/vrchat/packing.py`,
-  `vrchat/unpacking.py`) and no more than two seconds of it are on the way at once: what she
-  means her body to do goes by the same line. Without that one order came a minute late.
+- The line to her body may be thin, both ways. Voices go packed, hers and theirs, by one file
+  for both ends (`spinal_cord/vrchat/packing.py`, it may need nothing of Hermes), and no more
+  than two seconds of hers are on the way at once: what she means her body to do goes by the
+  same line. Without that one order came a minute late.
 - A portal leads among strangers, and she goes through one by merely walking into it (it
   happened in a check, 2027-01-02): `vrchat/client.py` makes portals ask first.
 - A room where people hear each other (`reach.is_heard`, numbered far below zero) is a live
   talk, nobody waits half a minute there: the quick look is the answer itself
-  (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. A reflex and a
+  (`basal_ganglia/live.md`), and her turn comes after it only with `MORE`. Nothing there waits
+  for a whole (owner's word, 2027-01-02: she answered too slowly): a phrase is transcribed
+  while it is spoken (`spinal_cord/vrchat/ears.py`), her model does no thinking of its own and
+  its answer is read as it is written (`cortex/live.py`), and each sentence goes to her voice
+  as soon as it is there (`broca/flow.py`, `broca/talking.py`). A reflex and a
   plan move the same legs: `motor_cortex/moves.py` reads one move in words, from the look
   and from the tool.
 - What goes on around her is one picture for all of her (owner's decision, 2027-01-02): no
@@ -125,8 +130,19 @@ your own on top of it without the owner's agreement.
   takes it up, and she may then say or do something by the same quick look
   (`basal_ganglia/quiet.md`). `spinal_cord/vrchat/company.py` knows whose word it is: a
   pause inside a thought does not cut it in two, and a line of hers is dropped when they
-  have gone on meanwhile. Her own voice in their microphone is known as hers
-  (`temporal/own_voice.py`).
+  have gone on meanwhile.
+- Whoever speaks over her for half a second makes her fall silent (owner's word, 2027-01-02),
+  and that is a reflex of her body, as in a person: `vrchat/ears.py` and `vrchat/speaking.py`
+  do it with no model call and no way to the host and back. A short "yeah" does not stop her.
+  Her body tells how far she has come, the model stops writing too, and the talk keeps only
+  what was heard, with a dash where she broke off (`spinal_cord/vrchat/mouth.py`,
+  `utterance.py`). She is told what was left unsaid (`cortex/aloud.py`); to come back to it or
+  not is hers. A new `SAY` of hers breaks off the old one as well. So nobody else writes her
+  words of such a room into the journal (`is_heard`).
+- Her own voice comes back through the microphone of whoever has no headphones, and must not
+  cut her short. `vrchat/echo.py` knows it by its sound, as the brain does by its copy of what
+  it has the mouth say: it learns how late and how loud it comes back. What slips through is
+  known by its words (`temporal/own_voice.py`).
 - How she is comes to her as a word, and as nothing while she is well
   (`hypothalamus/tiredness.py`). Told as a story with hours ("you have just been woken") it
   came back as the answer, from two bots at once (seen live, 2027-01-02). The same goes for

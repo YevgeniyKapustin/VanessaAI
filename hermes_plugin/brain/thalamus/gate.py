@@ -23,6 +23,7 @@ from ...config.owners import is_owner
 from ...spinal_cord.signal import Signal
 from ..amygdala.stir import Stir
 from ..basal_ganglia.look import Look
+from ..broca.talking import Talking
 from ..hippocampus.journal import Journal
 from ..occipital.photos import Album
 from ..temporal.people import Archive
@@ -63,10 +64,16 @@ class Gate:
         self._stir = stir
         self._parts = build_parts()
 
-    async def judge(self, message: Signal, work: str | None = None) -> Verdict:
+    async def judge(
+        self,
+        message: Signal,
+        work: str | None = None,
+        talking: Talking | None = None,
+    ) -> Verdict:
         """Record the message, then decide whether it reaches her turn.
 
-        work notes her turn running in this chat now, if any.
+        work notes her turn running in this chat now, if any; talking says her words
+        aloud where she is heard.
         """
         if message.is_edit:
             self._journal.edit(message)
@@ -74,7 +81,7 @@ class Gate:
         self._journal.add_user(message)
         if self._is_met(message):
             self._archive.meet(message.sender_id, message.sender_name)
-        verdict = await self._decide(message, work)
+        verdict = await self._decide(message, work, talking)
         self._journal.judged(
             message,
             replied=verdict.reply or bool(verdict.line),
@@ -91,9 +98,9 @@ class Gate:
         )
         return verdict
 
-    async def quiet(self, here: Signal, why: str) -> Verdict:
+    async def quiet(self, here: Signal, why: str, talking: Talking | None) -> Verdict:
         """Nobody has said anything: nothing to record and nothing to let through."""
-        glance = await self._look.quiet(here, why)
+        glance = await self._look.quiet(here, why, talking)
         return Verdict(
             reply=False, reason=glance.reason, line=glance.line, moves=glance.moves
         )
@@ -109,15 +116,19 @@ class Gate:
         """She spoke in answer to it: only real answers count for the fuse."""
         self._parts.note_reply(message)
 
-    async def _decide(self, message: Signal, work: str | None) -> Verdict:
+    async def _decide(
+        self, message: Signal, work: str | None, talking: Talking | None
+    ) -> Verdict:
         if message.private or message.is_command:
             return await self._owner_only(message)
         blocked = self._bot_blocked(message)
         if blocked:
             return Verdict(reply=False, reason=blocked)
-        return await self._heard(message, work)
+        return await self._heard(message, work, talking)
 
-    async def _heard(self, message: Signal, work: str | None) -> Verdict:
+    async def _heard(
+        self, message: Signal, work: str | None, talking: Talking | None
+    ) -> Verdict:
         """A message of a group: her look, when it gets that far."""
         if is_passed_by(message, self._journal):
             return Verdict(reply=False, reason="not_called")
@@ -125,7 +136,7 @@ class Gate:
             if not self._attention.catches(message, work):
                 return Verdict(reply=False, reason="unnoticed")
             message = await self._senses.take_in(message)
-        glance = await self._look.glance(message, work)
+        glance = await self._look.glance(message, work, talking)
         self._attention.looked(message.chat_id, glance)
         return Verdict(
             reply=glance.speak,

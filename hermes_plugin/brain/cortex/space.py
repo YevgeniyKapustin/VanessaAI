@@ -17,6 +17,7 @@ from ...spinal_cord.body import Picture
 from ..hippocampus.floor import Ray
 from ..hippocampus.worlds import Worlds
 from ..occipital.sight import Sight
+from .aloud import Aloud
 from .bearings import Stand, ago
 from .beside import Beside, Where
 from .others import Others
@@ -41,6 +42,7 @@ class Move:
 class Space:
     def __init__(self, sight: Sight, worlds: Worlds) -> None:
         self.sight = sight
+        self.aloud = Aloud()
         self.worlds = worlds
         # Her body has told how it stands.
         self._stands = False
@@ -64,6 +66,7 @@ class Space:
     def leave(self) -> None:
         self._chat, self._beside, self._stands = 0, Beside(), False
         self._moves.clear()
+        self.aloud.forget()
         self.sight.forget()
         self.worlds.leave()
 
@@ -126,6 +129,7 @@ class Space:
             self._by(name, now) if self.together else "",
             _WALKS if self._beside.where.walks else "",
             self._done(now),
+            self.aloud.told(now),
             self.sight.told(now),
         ]
         return _block("\n".join(filter(None, parts)))

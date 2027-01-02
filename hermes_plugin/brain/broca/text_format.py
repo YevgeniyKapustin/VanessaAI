@@ -112,6 +112,10 @@ def strip_trailing_periods(text: str) -> str:
 
 def polish(text: str, sender_name: str | None = None) -> str:
     """One chat block, ready to send."""
-    plain = strip_leading_address(text, sender_name)
-    plain = plain_dashes(strip_trailing_periods(plain))
+    return polish_aloud(strip_trailing_periods(text), sender_name)
+
+
+def polish_aloud(text: str, sender_name: str | None = None) -> str:
+    """One sentence for her voice: it needs the period to know where it ends."""
+    plain = plain_dashes(strip_leading_address(text, sender_name))
     return capitalize_sentences(plain)

@@ -1,7 +1,8 @@
-"""Her voice made four times smaller for the way: a thin line must not hold her up.
+"""A voice made four times smaller for the way: a thin line must not hold a talk up.
 
-It is ADPCM: of each sample goes only how far it is from the one before, in four bits. The
-body unpacks it by the same steps (``vrchat/unpacking.py``).
+It is ADPCM: of each sample goes only how far it is from the one before, in four bits. Her
+body packs what she hears and unpacks what she says by this same file, so nothing here may
+need Hermes.
 """
 
 from __future__ import annotations
@@ -44,3 +45,18 @@ class Packing:
         self._last = max(_QUIETEST, min(_LOUDEST, last))
         self._size = max(0, min(len(_STEPS) - 1, self._size + _NEXT[code]))
         return code if off >= 0 else code | 8
+
+
+def unpacked(packed: str, last: int, size: int) -> bytes:
+    """Samples of 16 bits; ``last`` and ``size``: where the piece before has ended."""
+    sound = array("h")
+    for pair in base64.b64decode(packed):
+        for code in (pair & 15, pair >> 4):
+            step, far = _STEPS[size], code & 7
+            gone = (step >> 3) + (step * far >> 2)
+            last = max(
+                _QUIETEST, min(_LOUDEST, last - gone if code & 8 else last + gone)
+            )
+            size = max(0, min(len(_STEPS) - 1, size + _NEXT[far]))
+            sound.append(last)
+    return sound.tobytes()

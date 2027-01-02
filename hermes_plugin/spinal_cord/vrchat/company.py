@@ -17,13 +17,15 @@ _CAUGHT = 8.0
 class Company:
     def __init__(self) -> None:
         self._silent = asyncio.Event()
+        # How many they have said, for as long as she lives there.
+        self.phrases = 0
         self.alone()
 
     def alone(self) -> None:
         """Her body has just come or gone: nobody is in the middle of a word."""
         self._silent.set()
         self._speaking = 0
-        self._phrases = self._begun = 0
+        self._begun = 0
         self._since = time.time()
         self._news, self._caught = "", 0.0
 
@@ -44,23 +46,24 @@ class Company:
         """What a voice has come to; empty: it was only a noise."""
         self._speaking = max(0, self._speaking - 1)
         if said:
-            self._phrases += 1
+            self.phrases += 1
             self._begun, self._news = 0, ""
             self._since = time.time()
         if not self._speaking:
             self._silent.set()
 
-    def speaks(self, seconds: float) -> None:
-        """Her own voice takes so long."""
-        self._since = max(self._since, time.time()) + seconds
+    def spoke(self) -> None:
+        """She has just fallen silent herself."""
+        self._since = time.time()
 
-    async def free(self) -> bool:
-        """Once nobody speaks. False when they have gone on meanwhile."""
-        before = self._phrases
+    async def free(self, since: int | None = None) -> bool:
+        """Once nobody speaks. False when they have gone on, since now or since there
+        were so many ``phrases``."""
+        before = self.phrases if since is None else since
         with suppress(TimeoutError):
             async with asyncio.timeout(_LONGEST):
                 await self._silent.wait()
-        return self._phrases == before
+        return self.phrases == before
 
     def presses(self, alertness: float, beat: float) -> str:
         """What makes her speak or move by herself now; empty: nothing yet."""

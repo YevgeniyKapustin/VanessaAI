@@ -6,6 +6,7 @@ import ctypes
 import logging
 import queue
 import threading
+from contextlib import suppress
 from ctypes import wintypes as w
 
 logger = logging.getLogger(__name__)
@@ -69,19 +70,34 @@ class Mouth:
         self._cable: w.HANDLE | None = None
         self._rate = 0
         self._missed = False
-        self._pieces: queue.Queue[tuple[int, bytes]] = queue.Queue()
+        # None: not a sound more of what there is.
+        self._pieces: queue.Queue[tuple[int, bytes] | None] = queue.Queue()
         threading.Thread(target=self._run, daemon=True).start()
 
     def say(self, rate: int, sound: bytes) -> None:
         self._pieces.put((rate, sound))
 
+    def hush(self) -> None:
+        """At once, in the middle of a word too."""
+        with suppress(queue.Empty):
+            while True:
+                self._pieces.get_nowait()
+        self._pieces.put(None)
+
     def _run(self) -> None:
         playing: list[_Header] = []
         while True:
-            rate, sound = self._pieces.get()
-            if cable := self._for(rate):
+            piece = self._pieces.get()
+            if piece is None:
+                self._reset()
+            elif cable := self._for(piece[0]):
                 playing = [header for header in playing if not _gone(cable, header)]
-                playing.append(_play(cable, sound))
+                playing.append(_play(cable, piece[1]))
+
+    def _reset(self) -> None:
+        """Windows lets go of all it has not played."""
+        if self._cable is not None:
+            ctypes.windll.winmm.waveOutReset(self._cable)
 
     def _for(self, rate: int) -> w.HANDLE | None:
         """The cable open for this kind of sound; None while there is none."""

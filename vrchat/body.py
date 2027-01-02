@@ -90,8 +90,8 @@ class Body:
             line, now, box, heed=self._heed, hush=speaking.hush, aside=self._do
         )
         self._doing: set[asyncio.Task[Any]] = set()
-        # The world she is in, and the avatar.
-        self._here = ("", "")
+        # How many times she has come in somewhere, and the avatar.
+        self._here = (0, "")
 
     async def live(self) -> None:
         await self._guise.learn()
@@ -136,10 +136,11 @@ class Body:
 
     async def _with(self, there: dict[str, Any]) -> None:
         """Who is in the room now."""
-        here = (there["world"], there["avatar"])
+        here = (there["entered"], there["avatar"])
         if here != self._here:
             self._here = here
             self._legs.forget()
+            self._head.comes_in()
         self._head.alone = not there["people"]
         self._sight.known = tuple(there["people"])
         if self._head.alone:

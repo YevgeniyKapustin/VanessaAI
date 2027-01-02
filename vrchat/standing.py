@@ -26,6 +26,8 @@ _LOOKS_AWAY, _SHIFTS, _NODS, _MOVES = 11.0, 10.0, 4.5, 1.1
 _ASIDE, _HELD = (20.0, 45.0), (0.6, 2.2)
 _FOOT = (0.08, 0.16)
 _CHANCE = SystemRandom()
+# Her head hangs so far down in sleep.
+_NODS_OFF = -25.0
 
 
 class Standing:
@@ -62,12 +64,16 @@ class Standing:
     async def _moment(self) -> bool:
         person = await self._head.look()
         if self._now.asleep:
-            await self._head.hang()
+            await self._hang()
         elif person is None:
             await self._seek()
         elif not await keep(self._head, person):
             await self._small(person)
         return True
+
+    async def _hang(self) -> None:
+        if self._head.up > _NODS_OFF / 2:
+            await self._head.tilt(_NODS_OFF - self._head.up)
 
     async def _seek(self) -> None:
         if self._head.lost:

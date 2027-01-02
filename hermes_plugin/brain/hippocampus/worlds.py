@@ -14,7 +14,7 @@ from collections import deque
 from collections.abc import Mapping
 
 from ...db import Database
-from ..cortex.bearings import Spot, Stand, ago, side
+from ..cortex.bearings import Spot, Stand, ago, around, side
 from ..occipital.things import Scene, Sighting
 from .recognition import recognised
 from .world import World
@@ -32,7 +32,8 @@ _BY = 1.6
 _MISSED = 900.0
 # Just known again she may still be so wrong: metres, and degrees.
 _OFF, _TURNED = 1.5, 15.0
-_QUARTER = 90
+# Of her four sides, and a ray that goes so much aside of one tells of it.
+_SIDES, _ASIDE = (0, 90, 180, 270), 16.0
 
 
 class Worlds:
@@ -87,7 +88,12 @@ class Worlds:
             for metres, name, spot in near[:_MOST]
             if metres < _NEAR
         ]
-        parts = (self._old(now), _listed(there), self._new(now), _free(self.now.round))
+        parts = (
+            self._old(now),
+            _listed(there),
+            self._new(now),
+            _free(self.now.round, stand),
+        )
         return "\n".join(filter(None, parts))
 
     def by(self, spot: Spot | None, now: float) -> str:
@@ -151,13 +157,13 @@ def _listed(there: list[str]) -> str:
     )
 
 
-def _free(round_her: Mapping[int, float]) -> str:
+def _free(round_her: Mapping[float, float], stand: Stand) -> str:
     """What she feels of the walls on her four sides, where her body has rays."""
-    sides = [
-        f"{side(degrees)} {_far(metres)}"
-        for degrees, metres in sorted(round_her.items())
-        if degrees % _QUARTER == 0
-    ]
+    sides = []
+    for degrees in _SIDES:
+        aside = {abs(around(way - stand.heading - degrees)): way for way in round_her}
+        if aside and min(aside) < _ASIDE:
+            sides.append(f"{side(degrees)} {_far(round_her[aside[min(aside)]])}")
     return f"The walls, as you feel them: {', '.join(sides)}." if sides else ""
 
 

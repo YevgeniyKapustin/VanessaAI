@@ -85,7 +85,11 @@ your own on top of it without the owner's agreement.
   world she comes anew, and the map begins anew till she knows it.
 - A mirror looks like one more room, and things out of it stood on her map. Where her rays feel
   a wall, what seems to be behind it goes on no map (`Floor.hides`), her eyes are told of the
-  wall, and she looks on her other sides before she goes there.
+  wall, and she looks on her other sides before she goes there. Three metres off her rays end
+  so far apart that she saw through between them: three in a row on one straight line are one
+  wall for her eyes (`Floor.sheer`), not for her feet.
+- Nobody but her moves her head, so a floor that says it is held quite another way is no floor:
+  by a tree its branches were taken for one, and she stared at the sky (`vrchat/head.py`).
 - She says a word before her body has done the move, as a person does. So she is told what her
   body is not done with yet, and a move that fails comes to her mind by itself
   (`Space.fails`): without that she said "I am hidden" while she still walked, and never took

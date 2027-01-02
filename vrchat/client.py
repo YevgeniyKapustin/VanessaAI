@@ -60,6 +60,8 @@ _HERS = {
 _KEPT = Path(__file__).with_name("yours.json")
 # The game reads the last of them as she comes to a world; she may have to sign in first.
 _LONGEST, _SETTLED, _STEP = 300.0, 20.0, 2.0
+# A client that is not up after so long will not come: yours started at the same moment.
+_UP, _TRIES = 60.0, 3
 
 
 def start() -> None:
@@ -68,31 +70,46 @@ def start() -> None:
     if game.process() is not None:
         logger.info("her client is open already")
         return
+    if not any(_opens(settings) for _ in range(_TRIES)):
+        logger.warning("her client does not start")
+
+
+def _opens(settings: Settings) -> bool:
+    """False: it has not come up at all."""
     _lay_hers(settings)
+    started = time.time()
     try:
-        started = time.time()
         subprocess.Popen([_GAME / "launch.exe", *_OPTIONS], cwd=_GAME)  # noqa: S603
         logger.info("her client starts; do not open yours yet")
-        _wait(started)
+        up = _wait(started)
     finally:
         _bring_back(settings)
+    if not all(map(is_hers, _fresh(started))):
+        logger.warning("yours has started with her microphone: close it, open it again")
     logger.info("your settings are back, you may open yours")
+    return up
 
 
-def _wait(started: float) -> None:
+def _wait(started: float) -> bool:
     while not _has_come(started) and time.time() < started + _LONGEST:
+        if time.time() > started + _UP and not any(map(is_hers, _fresh(started))):
+            return False
         time.sleep(_STEP)
     time.sleep(_SETTLED)
+    return True
 
 
 def _has_come(started: float) -> bool:
     """She stands in a world: the game writes it to the log of that start."""
-    fresh = (log for log in LOGS.glob("output_log_*.txt") if born(log) > started)
     return any(
         _ARRIVED in log.read_text(encoding="utf-8", errors="replace")
-        for log in fresh
+        for log in _fresh(started)
         if is_hers(log)
     )
+
+
+def _fresh(started: float) -> list[Path]:
+    return [log for log in LOGS.glob("output_log_*.txt") if born(log) > started]
 
 
 def _lay_hers(settings: Settings) -> None:

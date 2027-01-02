@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
@@ -29,8 +30,9 @@ _CLOSE, _LATELY = 1.6, 20.0
 _LOWEST, _DOWN, _ABOUT, _TRIES, _WAIT = -78.0, -30.0, 15.0, 4, 2.0
 # So long with neither the floor nor anybody before her eyes: does she hold her head right?
 _LOST = 45.0
-# It hangs so far down in sleep.
-_NODS_OFF = -25.0
+# Nobody but her moves her head, so what tells more degrees than that from how she holds it
+# is no floor: a bush or a bank of sand looks like one.
+_AGREES = 12.0
 
 
 class Head:
@@ -123,7 +125,7 @@ class Head:
 
     def _feel(self, up: float | None, person: Person | None) -> None:
         """How her head is held. With no floor in sight: by how far they slid."""
-        if up is not None:
+        if up is not None and abs(up - self._tilt) < _AGREES:
             self._tilt, self._moved = up, False
             self._sure_at = time.monotonic()
         elif person is not None and person.size:
@@ -167,6 +169,10 @@ class Head:
         self._sure_at = time.monotonic()
         await self.level()
 
+    def comes_in(self) -> None:
+        """Somewhere else, and the game may hold her head another way there."""
+        self._sure_at = self._seen_at = -math.inf
+
     @property
     def lost(self) -> bool:
         """She may stare at the ceiling and not know it."""
@@ -178,11 +184,6 @@ class Head:
             return False
         await self.tilt(-self._tilt)
         return True
-
-    async def hang(self) -> None:
-        """Asleep."""
-        if self._tilt > _NODS_OFF / 2:
-            await self.tilt(_NODS_OFF - self._tilt)
 
     async def regain(self) -> Seen | None:
         """They may have come close a moment ago."""

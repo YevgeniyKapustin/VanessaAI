@@ -34,8 +34,8 @@ class World:
     name: str = ""
     things: list[Thing] = field(default_factory=list)
     floor: Floor = field(default_factory=Floor)
-    # How far off a wall is now: degrees to her right, and metres; inf: none is felt.
-    round: dict[int, float] = field(default_factory=dict)
+    # How far off a wall is: which way it is in the world, and metres; inf: none is felt.
+    round: dict[float, float] = field(default_factory=dict)
     # How she stood when she came, and how she stands now; None: not told yet.
     entry: Stand | None = None
     stand: Stand | None = None
@@ -56,7 +56,8 @@ class World:
         self.round = {}
         for ray in rays:
             metres = ray.metres if ray.hits else math.inf
-            self.round[ray.side] = min(metres, self.round.get(ray.side, math.inf))
+            way = stand.heading + ray.side
+            self.round[way] = min(metres, self.round.get(way, math.inf))
 
     def take(self, stand: Stand, seen: list[Sighting]) -> None:
         """What one look has shown of it."""

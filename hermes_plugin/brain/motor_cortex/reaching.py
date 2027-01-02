@@ -34,6 +34,11 @@ _BLIND = "your eyes show nothing"
 _NOT_SEEN = "you have looked on every side and do not see it"
 _HELD = "something is in the way"
 ENDED = "you did something else meanwhile"
+# How far it has come.
+_FROM_MEMORY = "you go to where you remember it"
+_SEES = "you see it and go there"
+_LOOKS = "you do not see it yet and look round for it"
+_LOOKS_ON = "it is nowhere near, you look for it farther on"
 
 
 async def up_to(body: Walking, space: Space, move: Move) -> str:
@@ -70,6 +75,8 @@ class _Reaching:
         self._sides, self._farther = [*_ROUND], _FARTHER * self._walks
         # What she has seen only behind a wall: in a mirror, or over a fence.
         self._beyond: Spot | None = None
+        # She may have it in mind by another name.
+        self._by_name = True
 
     async def go(self) -> str:
         known = self._space.sight.remembered(self._move.to)
@@ -79,6 +86,7 @@ class _Reaching:
     async def _remembers(self, thing: Sighting) -> str | None:
         """Where she has it in mind: she goes there without a look. What holds her close
         to a thing she remembers only roughly may be the thing itself."""
+        self._space.at_it(_FROM_MEMORY)
         unsure = thing.rough if thing.rough > _ROUGHLY else 0.0
         for _ in range(_STRIDES):
             left = await self._go(thing.spot, _BEFORE + unsure)
@@ -100,10 +108,20 @@ class _Reaching:
         picture = await self._body.picture()
         if picture is None:
             return _BLIND
-        point = await self._space.sight.find(picture.jpeg, self._move.to)
+        found = await self._space.sight.find(
+            picture.jpeg, self._move.to, by_name=self._by_name
+        )
         if self._space.ways != self._way:
             return ENDED
-        return await (self._to(picture, point) if point else self._turn())
+        if isinstance(found, str):
+            return await self._known_as(found)
+        return await (self._to(picture, found) if found else self._turn())
+
+    async def _known_as(self, name: str) -> str | None:
+        """What she was told to go to she has seen and called otherwise."""
+        self._by_name = False
+        known = self._space.sight.remembered(name)
+        return await (self._remembers(known) if known else self._turn())
 
     async def _to(self, picture: Picture, point: Point) -> str | None:
         to, metres = depth(picture, point)
@@ -111,6 +129,7 @@ class _Reaching:
         if self._sides and self._space.worlds.now.floor.hides(to.place, there):
             self._beyond = self._beyond or there
             return await self._turn()
+        self._space.at_it(_SEES)
         return await self._stride(there, metres)
 
     async def _stride(self, there: Spot, metres: float) -> str | None:
@@ -132,6 +151,7 @@ class _Reaching:
     async def _turn(self) -> str | None:
         """To another side: it is not before her, or only behind a wall."""
         if self._sides:
+            self._space.at_it(_LOOKS)
             await self._body.move("turn", degrees=self._sides.pop(0))
             return None
         there, self._beyond = self._beyond, None
@@ -145,6 +165,7 @@ class _Reaching:
         """Nowhere round her: a few steps on she may see it."""
         if not self._farther:
             return _NOT_SEEN
+        self._space.at_it(_LOOKS_ON)
         self._sides, self._farther = [*_ROUND], self._farther - 1
         here = self._space.sight.stand
         # The way she looked first is as good as any.

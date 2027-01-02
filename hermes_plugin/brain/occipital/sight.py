@@ -103,8 +103,12 @@ class Sight:
         view = self._before() or next(reversed(self._views), None)
         return view.text if view else ""
 
-    async def find(self, picture: bytes, what: str) -> Point | None:
-        return await find(self._glance, picture, what)
+    async def find(
+        self, picture: bytes, what: str, *, by_name: bool
+    ) -> Point | str | None:
+        """``by_name``: also what she remembers under another name, and then that one."""
+        known = self._worlds.named_otherwise(what) if by_name else ()
+        return await find(self._glance, picture, what, known)
 
     def remembered(self, what: str) -> Sighting | None:
         """Where she has a thing in mind."""

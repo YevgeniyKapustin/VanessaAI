@@ -17,6 +17,7 @@ from ...db import Database
 from ..cortex.bearings import Spot, Stand, ago, around, side
 from ..occipital.things import Scene, Sighting
 from .recognition import recognised
+from .stems import stems
 from .world import World
 from .world_text import read, written
 
@@ -76,6 +77,12 @@ class Worlds:
     def expected(self, stand: Stand) -> list[str]:
         """What she has seen from about here."""
         return [thing.name for thing in self.now.seen_from(stand)][:_MOST]
+
+    def named_otherwise(self, what: str) -> list[str]:
+        """The names of all she has in mind there but those with these words."""
+        now, named = time.time(), stems(what)
+        names = (thing.name for thing in self.now.things if thing.comes(now))
+        return [name for name in dict.fromkeys(names) if not named & stems(name)]
 
     def told(self, stand: Stand, now: float) -> str:
         near = sorted(

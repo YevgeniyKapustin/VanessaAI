@@ -30,6 +30,8 @@ class Mind(Protocol):
 
     def said(self, words: str, left: str) -> None: ...
 
+    async def sounded(self, error: Exception | None, *, mute: bool) -> None: ...
+
 
 class Mouth:
     def __init__(
@@ -87,6 +89,7 @@ class Mouth:
             except Exception:
                 logger.warning("she could not say it", exc_info=True)
             self._now = None
+            self._own_voice.over()
             self._company.spoke()
 
     def _next(self) -> Utterance:
@@ -118,12 +121,16 @@ class Mouth:
         self._mind.says(part.text)
         one.begun = True
         await self._link.tell(op="say", number=one.number, text=words)
-        loop = asyncio.get_running_loop()
+        loop, failed = asyncio.get_running_loop(), None
         try:
             await asyncio.to_thread(sound, self._link, one, loop)
-        except Exception:
+        except Exception as error:
             logger.warning("no voice came", exc_info=True)
+            failed = error
         part.whole = not one.cut
-        if part.whole and not part.seconds:
+        if not part.whole:
+            return
+        if mute := not part.seconds:
             # A phrase is not lost with the voice: it stands above her head.
             await self._link.tell(op="write", text=words)
+        await self._mind.sounded(failed, mute=mute)

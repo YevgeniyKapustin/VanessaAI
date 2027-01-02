@@ -6,6 +6,7 @@ ears bring. Without it she would answer herself wherever the other has no headph
 
 from __future__ import annotations
 
+import math
 import time
 from collections import deque
 
@@ -15,21 +16,41 @@ from ..hippocampus.stems import words
 _KEPT = 45.0
 # So much of what she hears are words she has just said: it is her own voice.
 _HERS = 0.7
-# A word or two anybody may say after her.
-_LEAST = 3
+# A word or two anybody may say after her, but not while she says them herself: what she
+# has said is so long on its way to the other and back.
+_LEAST, _BACK = 3, 2.0
 
 
 class OwnVoice:
     def __init__(self) -> None:
-        self._said: deque[tuple[float, frozenset[str]]] = deque(maxlen=8)
+        self._said: deque[tuple[float, list[str]]] = deque(maxlen=8)
+        # What she has said without a pause, and when she fell silent; inf: she speaks.
+        self._now: list[list[str]] = []
+        self._over = -math.inf
 
     def says(self, text: str) -> None:
-        self._said.append((time.time(), frozenset(words(text))))
+        said = words(text)
+        self._now = [*self._now, said] if self.sounds else [said]
+        self._said.append((time.time(), said))
+        self._over = math.inf
 
-    def hears(self, text: str) -> bool:
-        """It is herself she hears."""
+    def over(self) -> None:
+        self._over = time.time()
+
+    @property
+    def sounds(self) -> bool:
+        """What comes to her ears now may be her own."""
+        return time.time() < self._over + _BACK
+
+    def hears(self, text: str, *, over_hers: bool) -> bool:
+        """It is herself she hears. ``over_hers``: it began while she could hear herself."""
         heard, since = words(text), time.time() - _KEPT
-        hers = frozenset().union(*(said for at, said in self._said if at > since))
         if len(heard) < _LEAST:
-            return False
+            return over_hers and any(_runs(heard, said) for said in self._now)
+        hers = {word for at, said in self._said if at > since for word in said}
         return sum(word in hers for word in heard) >= _HERS * len(heard)
+
+
+def _runs(heard: list[str], said: list[str]) -> bool:
+    """One word after another, as she has said them."""
+    return bool(heard) and f" {' '.join(heard)} " in f" {' '.join(said)} "

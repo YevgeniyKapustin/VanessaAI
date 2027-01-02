@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
+from ...brain.brainstem.alarm import VOICE, Alarm
 from ...config.settings import settings
 from ...shared import Shared
 from ..body import Place
@@ -33,6 +34,8 @@ class Room:
         self.space = shared.inside.space
         self.face = shared.inside.feelings.face
         self.place: Place = PLACE
+        owner = min(settings.owner_ids, default=0)
+        self._alarm = Alarm(shared.outbox.post, owner, VOICE)
 
     def enter(self, adapter: Any) -> None:
         """The channel is on: she can speak there first."""
@@ -57,6 +60,15 @@ class Room:
         self.space.aloud.over(words, left, time.time())
         if words:
             self._journal.add_own(ROOM, f"{words}—" if left else words)
+
+    async def sounded(self, error: Exception | None, *, mute: bool) -> None:
+        """Whether her voice has come. Of a service that gives none her owner has to
+        know: she says it there above her head, where nobody may be looking."""
+        self.space.aloud.mute = mute
+        if error:
+            await self._alarm.failed(error)
+        elif not mute:
+            self._alarm.worked()
 
     def able(self, told: Mapping[str, Any]) -> None:
         """What she can show in the avatar she wears, and how she looks in it now. The

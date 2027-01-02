@@ -40,7 +40,7 @@ class Hearing:
     def begins(self) -> None:
         """Somebody has begun to speak."""
         self._company.voice()
-        self._now = ears.Phrase()
+        self._now = ears.Phrase(over_hers=self.own_voice.sounds)
         self._phrases.put_nowait(self._now)
 
     def sound(self, piece: bytes) -> None:
@@ -63,7 +63,7 @@ class Hearing:
                 time.monotonic() - self._ended,
                 self._phrases.qsize(),
             )
-            if self.own_voice.hears(said):
+            if self.own_voice.hears(said, over_hers=phrase.over_hers):
                 logger.info("her own voice came back to her")
                 said = ""
             if said:

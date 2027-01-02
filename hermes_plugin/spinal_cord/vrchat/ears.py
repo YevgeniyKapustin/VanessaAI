@@ -24,7 +24,9 @@ _SOUND = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
 class Phrase:
     """What somebody is saying, piece by piece."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, over_hers: bool = False) -> None:
+        """``over_hers``: she was speaking herself when it began."""
+        self.over_hers = over_hers
         self.sound = bytearray()
         self._pieces: asyncio.Queue[bytes | None] = asyncio.Queue()
 

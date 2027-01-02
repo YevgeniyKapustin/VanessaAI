@@ -9,6 +9,7 @@ from .bearings import ago
 
 # It is on her tongue so long.
 _KEPT = 120.0
+_MUTE = "Your voice does not sound now: your words only stand above your head."
 
 
 class Aloud:
@@ -18,6 +19,8 @@ class Aloud:
     def forget(self) -> None:
         self._now = self._said = self._left = ""
         self._at = 0.0
+        # Her last words made no sound.
+        self.mute = False
 
     def says(self, words: str) -> None:
         """These words begin to sound, behind those before them."""
@@ -28,6 +31,10 @@ class Aloud:
         self._now, self._said, self._left, self._at = "", said, left, now
 
     def told(self, now: float) -> str:
+        mute = _MUTE if self.mute else ""
+        return "\n".join(filter(None, (mute, self._words(now))))
+
+    def _words(self, now: float) -> str:
         if self._now:
             return f"You are saying aloud just now: «{self._now}»"
         if not self._left or now - self._at > _KEPT:

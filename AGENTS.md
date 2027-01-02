@@ -93,7 +93,11 @@ your own on top of it without the owner's agreement.
   believed each nod left her a little off, and all she saw stood at a wrong place. So a floor
   that says quite another thing is believed when it says the same from a second place.
 - What is nowhere round her she looks for farther on, where she has not been
-  (`motor_cortex/onward.py`), and only then says that it is not there.
+  (`motor_cortex/onward.py`), and only then says that it is not there. Her friend's word for
+  a thing may be another than hers (he said «ёлка», on her map it was «ель»): the same look
+  that seeks it is asked for its name among those she remembers.
+- She told what had not happened (on 2027-01-02: "here it is", "I have run into it"), so she
+  is told how far her body has come with a move (`Space.at_it`), not only that it is on.
 - She says a word before her body has done the move, as a person does. So she is told what her
   body is not done with yet, and a move that fails comes to her mind by itself
   (`Space.fails`): without that she said "I am hidden" while she still walked, and never took
@@ -204,7 +208,11 @@ your own on top of it without the owner's agreement.
 - Her own voice comes back through the microphone of whoever has no headphones, and must not
   cut her short. `vrchat/echo.py` knows it by its sound, as the brain does by its copy of what
   it has the mouth say: it learns how late and how loud it comes back. What slips through is
-  known by its words (`temporal/own_voice.py`).
+  known by its words (`temporal/own_voice.py`), a word or two only when she could hear herself
+  just then. `_OVER` in `vrchat/echo.py` is a bargain: lower, and bad speakers cut her short;
+  higher, and she is slow to fall silent.
+- When no voice comes, she is told so, and her owner gets one message (`alarm.py`): on
+  2027-01-02 the credits were spent, and she went on talking without a sound.
 - How she is comes to her as a word, and as nothing while she is well
   (`hypothalamus/tiredness.py`). Told as a story with hours ("you have just been woken") it
   came back as the answer, from two bots at once (seen live, 2027-01-02). The same goes for

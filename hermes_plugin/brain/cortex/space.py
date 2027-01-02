@@ -57,6 +57,8 @@ class Space:
         self._moves: deque[Move] = deque(maxlen=_MOVES)
         # What her body is in the middle of, and since when.
         self._doing: list[tuple[str, float]] = []
+        # How far the last of these has come; empty: it is not known.
+        self._at_it = ""
         # How many times she has come into a world.
         self._entered = 0
         # Called when a move she meant has not come off.
@@ -114,7 +116,12 @@ class Space:
     def begins(self, what: str, *, way: bool) -> None:
         """A move of her own. ``way``: it leads her somewhere."""
         self._doing.append((what[:_SHORT], time.time()))
+        self._at_it = ""
         self.ways += way
+
+    def at_it(self, how: str) -> None:
+        """What her body is at just now on the way she is on."""
+        self._at_it = how
 
     def did(self, what: str, *, walked: bool, failed: str) -> None:
         """And the end of it."""
@@ -176,7 +183,10 @@ class Space:
         fresh = [move.told(now) for move in self._moves if now - move.at < _RECENT]
         did = f"Your body did: {'; '.join(fresh)}." if fresh else ""
         doing = [f"`{what}`, begun {ago(now - at)}" for what, at in self._doing]
-        still = f"Your body is not done yet with {'; '.join(doing)}." if doing else ""
+        how = f": {self._at_it}" if self._at_it else ""
+        still = (
+            f"Your body is not done yet with {'; '.join(doing)}{how}." if doing else ""
+        )
         return "\n".join(filter(None, (did, still)))
 
 

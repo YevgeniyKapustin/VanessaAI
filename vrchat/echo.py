@@ -27,8 +27,9 @@ _ALIKE, _AS_LATE, _ALONE = 0.55, 0.38, 0.66
 # She learns it so fast, and believes it from here on. It may be so many frames off.
 _LEARNS, _KNOWS, _OFF = 0.12, 0.3, 2
 # Of the last so many frames: louder than her echo would be now, in natural logarithms of
-# power, and somebody speaks over it. In a room a sound dies away by so much a frame.
-_LATELY, _OVER, _DIES, _HOLDS = 8, 1.2, 0.3, 12
+# power, and somebody speaks over it: bad speakers and a microphone that evens a voice out
+# change that much by themselves. In a room a sound dies away by so much a frame.
+_LATELY, _OVER, _DIES, _HOLDS = 8, 1.6, 0.3, 12
 # She has spoken for so many frames and nothing has come back: they wear headphones.
 _NOTHING = 100
 # What is so much quieter than the loudest, in natural logarithms, is no voice.

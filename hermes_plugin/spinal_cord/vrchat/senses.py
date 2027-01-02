@@ -46,6 +46,7 @@ class Senses:
         # How awake her body knows her to be; None: not yet told.
         self.awake: float | None = None
         self._space.sight.startles = company.moved
+        self._space.fails = company.failed
 
     def take(self, told: Told) -> None:
         known = {
@@ -108,5 +109,6 @@ class Senses:
 
     def _with(self, told: Told) -> None:
         world, avatar = str(told["world"]), str(told["avatar"])
-        if news := self._space.room(world, avatar, dict(told["people"])):
+        entered = int(told.get("entered", 0))
+        if news := self._space.room(world, avatar, dict(told["people"]), entered):
             self._company.moved(news)

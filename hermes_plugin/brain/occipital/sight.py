@@ -18,7 +18,7 @@ from ...spinal_cord.body import Picture
 from ..cortex.bearings import Spot, Stand, ago, around, side
 from ..hippocampus.stems import stems
 from ..hippocampus.worlds import Worlds
-from .depth import Point
+from .depth import FARTHEST, Point
 from .finding import Describe, asked, find
 from .things import Scene, Sighting, read
 
@@ -41,6 +41,12 @@ _KNOWN = (
     "From here they have seen before: {names}. Use the same names; for one of these that "
     "somebody or something hides write `<name>: hidden`, and for one that is not there "
     "any more `<name>: gone`."
+)
+
+
+_WALL = (
+    "\nStraight before them, {metres:.1f} m off, stands a wall: what seems to be beyond it "
+    "is in a mirror or in a picture."
 )
 
 
@@ -144,8 +150,10 @@ class Sight:
     async def _take_in(self, picture: Picture, whom: str) -> None:
         place, stand = self._place, picture.stand
         names = ", ".join(self._worlds.expected(stand))
-        question = _RULES.replace("{whom}", whom).replace(
-            "{known}", _KNOWN.replace("{names}", names) if names else ""
+        question = (
+            _RULES.replace("{whom}", whom)
+            .replace("{known}", _KNOWN.replace("{names}", names) if names else "")
+            .replace("{wall}", self._wall(stand))
         )
         try:
             scene = read(await asked(self._glance, picture.jpeg, question))
@@ -155,8 +163,15 @@ class Sight:
         if place == self._place:
             self._know(picture, scene)
 
+    def _wall(self, stand: Stand) -> str:
+        """She feels one where she looks: her eyes alone take a mirror for a room."""
+        metres = self._worlds.now.floor.wall(stand.place, stand.ahead(FARTHEST))
+        return _WALL.format(metres=metres) if metres else ""
+
     def _know(self, picture: Picture, scene: Scene) -> None:
-        stand, seen = picture.stand, list(scene.placed(picture))
+        stand, floor = picture.stand, self._worlds.now.floor
+        placed = scene.placed(picture)
+        seen = [one for one in placed if not floor.hides(stand.place, one.spot)]
         others = [v for v in self._views if abs(stand.to(v.spot)[0]) > _SAME]
         view = View(stand, scene.phrase, time.time(), placed=bool(seen))
         self._views = [*others, view]

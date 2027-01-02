@@ -14,7 +14,8 @@ Answer with ONE of these:
 - `SAY <words>`: you say them: a sentence or two.
 
 On a line of its own after it, or alone:
-- `DO <move>`: your body does it at once. The moves: {moves}.
+- `DO <move>`: your body begins it while you speak, and what came of it you
+  learn only afterwards. The moves: {moves}.
 
 Nobody sees this one, and most moments have none:
 - `FELT: <what, in a few words>, <good or bad> <1 to 5>`, when something in this moment

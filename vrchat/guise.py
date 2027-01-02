@@ -18,7 +18,7 @@ from vrchat.osc import Osc
 logger = logging.getLogger(__name__)
 
 # What it does here, as her mind calls it.
-GUISES = ("switch", "size", "wear")
+GUISES = ("dress", "size", "wear")
 _BEAT = 5.0
 # The game needs so long to tell what it has just been told.
 _TAKES = 0.7
@@ -74,15 +74,17 @@ class Guise:
             await tell(told)
 
     async def do(self, how: str, **more: Any) -> bool:
-        ways = {"switch": self._switch, "size": self._size, "wear": self._wear}
+        ways = {"dress": self._dress, "size": self._size, "wear": self._wear}
         return await ways[how](**more)
 
-    async def _switch(self, name: str) -> bool:
-        if name not in self.now.things:
+    async def _dress(self, names: list[str], *, on: bool) -> bool:
+        """All of them on, or all off."""
+        if not all(name in self.now.called for name in names):
             return False
-        on = not self.now.things[name]
-        self._osc.send(f"/avatar/parameters/{name}", on)
-        return await self._till(lambda: self.now.things.get(name) == on, _TAKES)
+        for name in names:
+            self._osc.send(f"/avatar/parameters/{self.now.called[name]}", on)
+        so = dict.fromkeys(names, on)
+        return await self._till(lambda: so.items() <= self.now.things.items(), _TAKES)
 
     async def _size(self, way: str) -> bool:
         """``usual``: as the avatar is made."""

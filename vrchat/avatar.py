@@ -11,6 +11,7 @@ from typing import Any
 
 from vrchat import shows as able
 from vrchat.legs import HEAD
+from vrchat.parts import in_words
 
 _NETSTAT = (r"C:\Windows\System32\netstat.exe", "-ano", "-p", "TCP")
 _HERE, _OK, _WAIT = "127.0.0.1:", 200, 1.0
@@ -22,7 +23,7 @@ _SIZE = "ScaleFactor"
 # What the game may both tell and take, and that is on or off.
 _BOTH, _SWITCH = 3, ("T", "F")
 # These are about how the avatar moves by itself, nothing that people see on her.
-_INNER = ("VisemeControl", "EmotesControl", "BlinkEnable")
+_INNER = ("VisemeControl", "EmotesControl", "BlinkEnable", "ON")
 # And these are what she feels with: `feelers.py`, `touch.py`.
 _SENSES = ("Ray_", "Touch_")
 # The names are of those who made the avatar.
@@ -43,6 +44,8 @@ class Avatar:
     poses: tuple[str, ...] = ()
     # What of it can be switched, and whether it is switched now.
     things: dict[str, bool] = field(default_factory=dict)
+    # What the avatar calls each of these itself.
+    called: dict[str, str] = field(default_factory=dict)
 
 
 def worn(port: int) -> Avatar | None:
@@ -52,6 +55,7 @@ def worn(port: int) -> Avatar | None:
         return None
     avatar = told.get("CONTENTS", {})
     shows = avatar.get("parameters", {}).get("CONTENTS", {})
+    things = dict(_things(shows)[:_MOST])
     return Avatar(
         number=str(_value(avatar, "change", "")),
         height=float(_value(avatar, "eyeheight", USUAL)),
@@ -59,7 +63,8 @@ def worn(port: int) -> Avatar | None:
         gestures=Avatar.gestures + able.gestures(shows),
         faces=able.faces(shows),
         poses=able.poses(shows),
-        things=dict(_things(shows)[:_MOST]),
+        things={in_words(name): on for name, on in things.items()},
+        called={in_words(name): name for name in things},
     )
 
 

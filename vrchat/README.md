@@ -55,7 +55,7 @@ without them she sees only the plates with names.
 1. Make a VRChat account for her. Terms of VRChat (13.2) forbid clients that are not run by
    a person, so this account may be banned. Do not use your own.
    Her eyes: `python -m pip install onnxruntime-directml`, then `python -m vrchat.fetch`
-   brings the two models (95 MB) into `vrchat/models/`.
+   brings the models (110 MB) into `vrchat/models/`.
 2. Install a virtual audio cable, [VB-CABLE](https://vb-audio.com/Cable/), and restart.
 3. On the host: `hermes config set plugins.entries.vanessa.settings.vrchat_port 8790`, then
    restart the gateway.

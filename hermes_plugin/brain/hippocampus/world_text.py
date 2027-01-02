@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from ..cortex.bearings import Spot, Stand
-from .landmark import Thing
+from .landmark import Thing, without_doubles
 from .world import World
 
 
@@ -31,6 +31,7 @@ def read(name: str, text: str) -> World:
         entry=_from(kept["entry"]),
         stand=_from(kept["stand"]),
     )
+    world.things = without_doubles(world.things)
     for which, ground in world.floor.grounds():
         for right, ahead in kept.get(which, ()):
             ground.add((right, ahead))

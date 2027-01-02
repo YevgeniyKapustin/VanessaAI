@@ -17,7 +17,8 @@ While you are still saying something aloud yourself, `PASS` lets you go on with 
 `SAY` breaks it off: you say this instead.
 
 On lines of their own after it, when there is a need:
-- `DO <move>`: your body does it at once. The moves: {moves};
+- `DO <move>`: your body begins it while you speak, and what came of it you
+  learn only afterwards. The moves: {moves};
 - `MORE`: you go on after these words with your tools and your whole memory: to do or look
   up something, to recall, to promise. That takes a while and the other waits, so let
   your words tell it. Your old memories come only then;

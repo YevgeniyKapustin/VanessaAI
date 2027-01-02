@@ -70,8 +70,8 @@ class Room:
             things=tuple(map(_name, things)),
             avatars=tuple(map(_name, told.get("avatars", ()))),
         )
-        switched = [_name(name) for name, on in things.items() if on]
-        self.space.others.looks(float(told.get("size", 1.0)), switched)
+        parts = {_name(name): on for name, on in things.items()}
+        self.space.others.looks(float(told.get("size", 1.0)), parts)
 
     def speaker(self) -> tuple[int, str]:
         owner = min(settings.owner_ids, default=0)

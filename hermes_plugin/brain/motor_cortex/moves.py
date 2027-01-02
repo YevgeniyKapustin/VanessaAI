@@ -16,7 +16,7 @@ from ..cortex.space import Space
 from ..thalamus.turns import Turn, Turns
 from .move import Move
 from .move_words import known, read
-from .reaching import around, up_to
+from .reaching import ENDED, around, up_to
 from .tool_call import ToolError, in_talk
 
 logger = logging.getLogger(__name__)
@@ -28,12 +28,13 @@ _TIMEOUT = 60.0
 # After these she is in another spot.
 _WALKS = ("go", "follow", "walk", "leap")
 # These do not end the way she is on.
-_BESIDE = ("jump", "gesture", "switch", "size", "wear", "write")
+_BESIDE = ("jump", "gesture", "dress", "size", "wear", "write")
 # What her body calls a move to the one who is there, and a walk without an aim.
 _TO_THEM = {"go": "come", "face": "face", "leap": "come"}
 _BLINDLY = {"walk": "go"}
 _FAILED = "it did not come off"
 _BLIND = "your eyes show nothing"
+_UNKNOWN = "your body does not know this"
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +50,7 @@ class Came:
 async def _make(body: Any, space: Space, text: str, move: Move) -> Came:
     """She knows what her own body did."""
     came = Came(_FAILED)
-    space.begins(way=move.how not in _BESIDE)
+    space.begins(text, way=move.how not in _BESIDE)
     try:
         photo = move.how == "photo"
         came = await (_photo if photo else _only)(body, space, move)
@@ -88,18 +89,24 @@ async def _do(body: Any, space: Space, move: Move) -> str:
 async def at_once(
     body: Any, place: Place, space: Space, moves: tuple[str, ...]
 ) -> None:
-    """A reflex: nobody waits for the end of it."""
-    for text in moves:
-        move = read(text, place)
-        if move is None:
-            logger.info("move %r: unknown", text[:40])
-            continue
+    """A reflex: nobody waits for the end of it, but she feels it when it fails."""
+    for text in (one.strip(" .`") for one in moves):
         try:
-            came = await _make(body, space, text.strip(" .`"), move)
+            failed = await _reflex(body, space, text, read(text, place))
         except Exception:
             logger.warning("her body did not move", exc_info=True)
             return
-        logger.info("move %r: %s", text[:40], came.failed or "done")
+        logger.info("move %r: %s", text[:40], failed or "done")
+        # What she has begun instead of it she knows herself.
+        if failed and failed != ENDED:
+            space.fails(f"Your `{text}` has failed: {failed}.")
+
+
+async def _reflex(body: Any, space: Space, text: str, move: Move | None) -> str:
+    if move is not None:
+        return (await _make(body, space, text, move)).failed
+    space.did(text, walked=False, failed=_UNKNOWN)
+    return _UNKNOWN
 
 
 class Moves:
@@ -152,6 +159,6 @@ class Moves:
             return "done" if await body.look() else _BLIND
         move = read(line, place)
         if move is None:
-            return "your body does not know this"
+            return _UNKNOWN
         came = await _make(body, self._space, line.strip("`"), move)
         return came.failed or f"done {came.got}".strip()

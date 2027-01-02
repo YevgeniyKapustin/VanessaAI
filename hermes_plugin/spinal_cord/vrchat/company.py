@@ -33,6 +33,10 @@ class Company:
         """Somebody has come or gone aside: it catches her eye."""
         self._begun, self._news, self._caught = 0, news, _CAUGHT
 
+    def failed(self, news: str) -> None:
+        """A move of her own: it comes to her mind, but it is no word of theirs."""
+        self._news, self._caught = news, _CAUGHT
+
     def stirred(self) -> None:
         """She has moved herself: there is something else before her eyes."""
         self._caught = _CAUGHT

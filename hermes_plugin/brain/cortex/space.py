@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from html import escape
 
@@ -55,8 +55,12 @@ class Space:
         self._beside = Beside()
         self._skin = Skin()
         self._moves: deque[Move] = deque(maxlen=_MOVES)
-        # She is in the middle of a move.
-        self._moving = False
+        # What her body is in the middle of, and since when.
+        self._doing: list[tuple[str, float]] = []
+        # How many times she has come into a world.
+        self._entered = 0
+        # Called when a move she meant has not come off.
+        self.fails: Callable[[str], None] = lambda _news: None
         # How many ways she has begun: a new one ends the one before.
         self.ways = 0
 
@@ -70,6 +74,7 @@ class Space:
         self._chat, self._beside, self._stands = 0, Beside(), False
         self._skin = Skin()
         self._moves.clear()
+        self._doing.clear()
         self.aloud.forget()
         self.sight.forget()
         self.worlds.leave()
@@ -84,10 +89,15 @@ class Space:
         """Somebody is with her, and she does not see them."""
         return self.together and not self._beside.where.seen
 
-    def room(self, world: str, avatar: str, people: Mapping[str, str]) -> str:
-        """Who is in the room. What is news of it; empty: nothing."""
-        if self.others.is_elsewhere(world):
+    def room(
+        self, world: str, avatar: str, people: Mapping[str, str], entered: int
+    ) -> str:
+        """Who is in the room. What is news of it; empty: nothing. ``entered``: how many
+        times she has come in somewhere, it may be the same world again."""
+        if entered != self._entered:
+            self._entered = entered
             self.sight.forget()
+            self.worlds.leave()
         self.worlds.enter(world, self.sight.stand if self._stands else None)
         came = self.others.take(world, avatar, people)
         return f"{self.others.name} has come." if came else ""
@@ -98,18 +108,19 @@ class Space:
         before, self.sight.stand = self.sight.stand, stand
         self._stands = True
         self.worlds.now.walked(stand)
-        news = self._beside.take(where, before, stand, moving=self._moving)
+        news = self._beside.take(where, before, stand, moving=bool(self._doing))
         return news.format(name=self.others.name)
 
-    def begins(self, *, way: bool) -> None:
+    def begins(self, what: str, *, way: bool) -> None:
         """A move of her own. ``way``: it leads her somewhere."""
-        self._moving = True
+        self._doing.append((what[:_SHORT], time.time()))
         self.ways += way
 
     def did(self, what: str, *, walked: bool, failed: str) -> None:
         """And the end of it."""
-        self._moving = False
-        self._moves.append(Move(time.time(), what[:_SHORT], failed))
+        what = what[:_SHORT]
+        self._doing = [one for one in self._doing if one[0] != what]
+        self._moves.append(Move(time.time(), what, failed))
         if walked:
             self._beside.walked()
 
@@ -163,7 +174,10 @@ class Space:
 
     def _done(self, now: float) -> str:
         fresh = [move.told(now) for move in self._moves if now - move.at < _RECENT]
-        return f"Your body did: {'; '.join(fresh)}." if fresh else ""
+        did = f"Your body did: {'; '.join(fresh)}." if fresh else ""
+        doing = [f"`{what}`, begun {ago(now - at)}" for what, at in self._doing]
+        still = f"Your body is not done yet with {'; '.join(doing)}." if doing else ""
+        return "\n".join(filter(None, (did, still)))
 
 
 def _block(text: str) -> str:

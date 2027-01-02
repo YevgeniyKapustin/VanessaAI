@@ -6,10 +6,12 @@ What she does not remember and does not see before her she looks for on each sid
 
 from __future__ import annotations
 
-from ...spinal_cord.body import Walking
+import math
+
+from ...spinal_cord.body import Picture, Walking
 from ..cortex.bearings import Spot
 from ..cortex.space import Space
-from ..occipital.depth import depth
+from ..occipital.depth import Point, depth
 from ..occipital.things import Sighting
 from .move import Move
 from .route import route
@@ -27,7 +29,7 @@ _ROUND = (90.0, 90.0, 90.0)
 _BLIND = "your eyes show nothing"
 _NOT_SEEN = "you do not see it anywhere round you"
 _HELD = "something is in the way"
-_ENDED = "you did something else meanwhile"
+ENDED = "you did something else meanwhile"
 
 
 async def up_to(body: Walking, space: Space, move: Move) -> str:
@@ -61,6 +63,8 @@ class _Reaching:
         self._way = space.ways
         self._walks = move.how != "face"
         self._sides = [*_ROUND]
+        # What she has seen only behind a wall: in a mirror, or over a fence.
+        self._beyond: Spot | None = None
 
     async def go(self) -> str:
         known = self._space.sight.remembered(self._move.to)
@@ -74,7 +78,7 @@ class _Reaching:
         for _ in range(_STRIDES):
             left = await self._go(thing.spot, _BEFORE + unsure)
             if left is None:
-                return _ENDED
+                return ENDED
             if not self._walks or left <= max(_THERE, unsure):
                 return None
         return _HELD
@@ -93,11 +97,16 @@ class _Reaching:
             return _BLIND
         point = await self._space.sight.find(picture.jpeg, self._move.to)
         if self._space.ways != self._way:
-            return _ENDED
-        if point is None:
-            return await self._turn()
+            return ENDED
+        return await (self._to(picture, point) if point else self._turn())
+
+    async def _to(self, picture: Picture, point: Point) -> str | None:
         to, metres = depth(picture, point)
-        return await self._stride(to.ahead(metres), metres)
+        there = to.ahead(metres)
+        if self._sides and self._space.worlds.now.floor.hides(to.place, there):
+            self._beyond = self._beyond or there
+            return await self._turn()
+        return await self._stride(there, metres)
 
     async def _stride(self, there: Spot, metres: float) -> str | None:
         """All the way, or a part of it and another look."""
@@ -105,7 +114,7 @@ class _Reaching:
         near = _BEFORE + (metres - _BEFORE) * (1 - _PART) if far else _BEFORE
         left = await self._go(there, near)
         if left is None:
-            return _ENDED
+            return ENDED
         return None if far or (self._walks and left > _THERE) else ""
 
     async def _go(self, there: Spot, near: float) -> float | None:
@@ -116,8 +125,11 @@ class _Reaching:
         )
 
     async def _turn(self) -> str | None:
-        """To another side: it is not before her."""
+        """To another side: it is not before her, or only behind a wall."""
         if not self._sides:
-            return _NOT_SEEN
+            there, self._beyond = self._beyond, None
+            here = self._space.sight.stand.place
+            far = math.dist(here, there) if there else 0.0
+            return await self._stride(there, far) if there else _NOT_SEEN
         await self._body.move("turn", degrees=self._sides.pop(0))
         return None

@@ -29,6 +29,9 @@ _WALL = 0.12
 # Two rays that end so near to each other have met one wall, and so has one ray from one
 # moment to the next: no door is so narrow.
 _ONE_WALL = 0.7
+# Nobody sees the floor behind a wall: one so near to her she feels for sure, and it is looked
+# for at each so many metres, but for the last of them, where the thing itself stands.
+_SEES, _EACH, _ITSELF = 3.5, 0.1, 1.0
 # The side of a square in metres, and how many of them she keeps.
 _TROD, _WALLS, _SOLID, _CLEAR = (0.4, 1000), (0.25, 1000), (0.12, 6000), (0.4, 4000)
 
@@ -92,6 +95,19 @@ class Floor:
                 self.walls.add(end)
         # Also where she once came through: a door may be shut now.
         self.trod.drop(middle, _GOES_ON)
+
+    def wall(self, here: Spot, there: Spot) -> float | None:
+        """Metres to a wall that stands between; None: she feels none."""
+        to = Stand(Stand(0.0, here).to(there)[0], here)
+        far = min(_SEES, math.dist(here, there) - _ITSELF)
+        steps = (step * _EACH for step in range(3, int(far / _EACH) + 1))
+        return next(
+            (metres for metres in steps if to.ahead(metres) in self.solid), None
+        )
+
+    def hides(self, here: Spot, there: Spot) -> bool:
+        """What she sees there is in a mirror or in a picture."""
+        return self.wall(here, there) is not None
 
     def felt(self, stand: Stand, rays: list[Ray]) -> None:
         before, self.ends = self.ends, {}

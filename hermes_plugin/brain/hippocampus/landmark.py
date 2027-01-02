@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -19,6 +20,12 @@ _SAME, _UNSURE = 1.2, 2.0
 # She sees from about the same spot as before: metres and degrees.
 _HERE, _THERE = 1.5, 30.0
 _VIEWS = 4
+# What she has had only a glimpse of she keeps for hours, not for weeks: it may have been
+# nothing.
+_GLIMPSE = 0.02
+# The word for what a thing is like, not for what it is; but «здание» is a thing.
+_LIKE = re.compile("(?:[ыио]й|[ая]я|[ое]е|[ыи]е)$")
+_STILL_THING = re.compile("[аеи]ние$")
 
 
 @dataclass(slots=True)
@@ -37,7 +44,7 @@ class Thing:
         return kind(self.name)
 
     def held(self, now: float) -> float:
-        return held(now - self.at, self.seen)
+        return held(now - self.at, self.seen if self.seen > 1 else _GLIMPSE)
 
     def comes(self, now: float) -> bool:
         """She has it in mind without seeing it."""
@@ -54,6 +61,13 @@ class Thing:
         self.at, self.seen, self.missed = now, self.seen + 1, 0
         self.views = [*self.views, stand][-_VIEWS:]
 
+    def joins(self, other: Thing) -> None:
+        """The other one was this one too."""
+        seen = self.seen + other.seen
+        views, at = [*other.views, *self.views], max(self.at, other.at)
+        self.again(Sighting(other.name, other.spot, other.rough), views[-1], at)
+        self.seen, self.views = seen, views[-_VIEWS:]
+
     def lay(self, shift: Shift) -> None:
         self.spot = shift.spot(self.spot)
         self.views = [shift.stand(view) for view in self.views]
@@ -65,7 +79,27 @@ class Thing:
 
 def kind(name: str) -> str:
     """Its noun: the rest of a name comes now so and now otherwise."""
-    return stem(next(iter(words(name)), ""))
+    said = words(name)
+    nouns = (w for w in said if _STILL_THING.search(w) or not _LIKE.search(w))
+    return stem(next(nouns, next(iter(said), "")))
+
+
+def without_doubles(things: list[Thing]) -> list[Thing]:
+    """A thing that has come on her map twice is one again. Two that she has seen at one
+    look are two."""
+    left: list[Thing] = []
+    for thing in sorted(things, key=lambda thing: -thing.seen):
+        one = next((one for one in left if _is_double(one, thing)), None)
+        if one is None:
+            left.append(thing)
+        else:
+            one.joins(thing)
+    return left
+
+
+def _is_double(one: Thing, other: Thing) -> bool:
+    near = math.dist(one.spot, other.spot) < _SAME + one.rough + other.rough
+    return near and one.kind == other.kind and not set(one.views) & set(other.views)
 
 
 def known_again(

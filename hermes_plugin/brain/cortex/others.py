@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 
 from ..hippocampus.stems import stems
 from .bearings import ago
@@ -23,8 +23,9 @@ class Others:
         """``name``: whom she talks with there, as she knows them."""
         self.name = name
         self._world = self._avatar = ""
-        # How many times larger than usual she is, and what she has switched.
-        self._size, self._switched = 1.0, ""
+        # How many times larger than usual she is, and what of her avatar is on or off.
+        self._size = 1.0
+        self._parts: Mapping[str, bool] = {}
         # None: nobody has told her yet.
         self._people: dict[str, str] | None = None
         self._came = self._left = 0.0
@@ -43,10 +44,6 @@ class Others:
         names = stems(" ".join((self.name, *(self._people or ()))))
         return called in _THEM or bool(names & stems(called))
 
-    def is_elsewhere(self, world: str) -> bool:
-        """It is another world than the one she was in."""
-        return bool(self._world) and world[:_LONGEST] != self._world
-
     def take(self, world: str, avatar: str, people: Mapping[str, str]) -> bool:
         """The room as it is now. True when somebody has come in."""
         before, now = self._people, time.time()
@@ -61,9 +58,9 @@ class Others:
         self._left = now if before.keys() - self._people.keys() else self._left
         return came
 
-    def looks(self, size: float, switched: Iterable[str]) -> None:
+    def looks(self, size: float, parts: Mapping[str, bool]) -> None:
         """How she herself looks there."""
-        self._size, self._switched = size, ", ".join(switched)
+        self._size, self._parts = size, parts
 
     def told(self, now: float) -> str:
         """In words for her."""
@@ -72,10 +69,15 @@ class Others:
         return " ".join(filter(None, (world, avatar, self._own(), self._who(now))))
 
     def _own(self) -> str:
-        switched = f"Switched in it: {self._switched}." if self._switched else ""
-        if _USUAL[0] < self._size < _USUAL[1]:
-            return switched
-        return f"You are {self._size:.1f} times your usual size. {switched}".strip()
+        usual = _USUAL[0] < self._size < _USUAL[1]
+        size = "" if usual else f"You are {self._size:.1f} times your usual size."
+        on, off = (self._those(on=on) for on in (True, False))
+        return " ".join(
+            filter(None, (size, on and f"On: {on}.", off and f"Off: {off}."))
+        )
+
+    def _those(self, *, on: bool) -> str:
+        return ", ".join(name for name, is_on in self._parts.items() if is_on == on)
 
     def for_eyes(self) -> str:
         """Whom her eyes may meet, for the one that puts the picture in words."""

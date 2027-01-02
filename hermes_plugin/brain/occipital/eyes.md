@@ -1,9 +1,10 @@
-This is what somebody sees with their own eyes in a virtual world. {whom}
+This is what somebody sees with their own eyes in a virtual world. {whom}{wall}
 Say in one Russian phrase of at most 300 characters what is there: people and what they
-do, things, screens, mirrors, the readable text. Call a person by the name over their
+do, things, screens, mirrors, the readable text. Of what is only in a mirror say that it
+is in the mirror. Call a person by the name over their
 head; the signs beside that name are of no matter. The one who looks is in the picture
-only in a mirror. The buttons at its edges are not in the world, leave them out. No intro,
-no quotes.
+only in a mirror. The buttons at its edges and an open menu of the game are not in the
+world, leave them out. No intro, no quotes.
 
 Then the things by which one finds the way there, up to eight, never people or what is in
 a mirror, each on a line of its own, like `диван красный: 420 730`. First a short Russian

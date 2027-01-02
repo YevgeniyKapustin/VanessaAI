@@ -77,6 +77,22 @@ your own on top of it without the owner's agreement.
   when she is back she knows it again by three things that stand as she remembers
   (`hippocampus/recognition.py`). What is gone is believed only after two looks that say
   so, else each slip of the model is news to her.
+- All of that is thought on the loop of the gateway, so it has to be quick: till 2027-01-02
+  `recognition.py` tried every pair of things and stood the whole host for 20 seconds after a
+  look, both bots. Only what she saw last speaks there, and so many ways at most. A thing she
+  had only a glimpse of is gone the next day, and one that came on the map twice is one again.
+  The log of the game counts her comings in (`vrchat/room.py`): into another room of the same
+  world she comes anew, and the map begins anew till she knows it.
+- A mirror looks like one more room, and things out of it stood on her map. Where her rays feel
+  a wall, what seems to be behind it goes on no map (`Floor.hides`), her eyes are told of the
+  wall, and she looks on her other sides before she goes there.
+- She says a word before her body has done the move, as a person does. So she is told what her
+  body is not done with yet, and a move that fails comes to her mind by itself
+  (`Space.fails`): without that she said "I am hidden" while she still walked, and never took
+  it back (2027-01-02).
+- She says `put on` and `take off`, never `switch`: by that word she took off the skirt she
+  meant to put on. What the author of the avatar calls a part is put in words by
+  `vrchat/parts.py`.
 - In an avatar with rays (`vrchat/avatar/Rays.cs`) she feels the walls round her, as with a
   lidar: `vrchat/feelers.py` tells it as she moves, `hippocampus/floor.py` keeps what stands
   there apart from what has held her (a ray at her chest goes over a sofa and must not wipe
@@ -239,6 +255,8 @@ your own on top of it without the owner's agreement.
 - A turn whose last request failed has no thought: `spinal_cord/notices.py` knows it by
   Hermes' hooks and lets its notice go out as it is. Given to her voice, it came back as
   a made up answer that said the thing was done (seen live).
+- No example words in `broca/aloud.md`: with «ну» and «короче» in it half of her lines began
+  so, and with five tags named nearly each had one.
 - Rules of how she talks stand in `broca/*.md` and in the part `# Voice` of
   `prefrontal/persona.md`; her cortex is given neither.
 - The thought never goes to the chat, also when no words came. Every text of hers

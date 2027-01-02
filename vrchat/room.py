@@ -38,6 +38,8 @@ class Room:
         self._log = log
         self._read = 0
         self._me = self._world = ""
+        # How many times she has come into a world: also into another room of the same one.
+        self._entered = 0
         self._there: set[str] = set()
         self._worn: dict[str, str] = {}
 
@@ -54,6 +56,7 @@ class Room:
             await asyncio.to_thread(self._go_on)
             now = {
                 "world": self._world,
+                "entered": self._entered,
                 "avatar": self._worn.get(self._me, ""),
                 "people": self.others,
             }
@@ -87,6 +90,7 @@ class Room:
     ) -> None:
         if world or out:
             self._world = world or ""
+            self._entered += bool(world)
             self._there.clear()
         self._there |= {came} if came else set()
         self._there -= {gone} if gone else set()

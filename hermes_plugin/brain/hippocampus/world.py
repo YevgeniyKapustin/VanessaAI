@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from ..cortex.bearings import Shift, Stand, around
 from ..occipital.things import Scene, Sighting
 from .floor import Floor, Ray
-from .landmark import Thing, kind, known_again
+from .landmark import Thing, kind, known_again, without_doubles
 from .stems import stems
 
 # Her steps are off by so much of the way, and her turns by so much of the turn.
@@ -70,6 +70,7 @@ class World:
             for one in seen
             if id(one) not in taken
         ]
+        self.things = without_doubles(self.things)
         self.things.sort(key=lambda thing: -thing.held(now))
         del self.things[_THINGS:]
 

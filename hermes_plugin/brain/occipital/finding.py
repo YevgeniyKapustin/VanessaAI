@@ -23,9 +23,9 @@ type Describe = Callable[[Path, str], Awaitable[str]]
 type Point = tuple[float, float]
 
 
-async def find(describe: Describe, picture: bytes, what: str) -> Point | None:
+async def find(glance: Describe, picture: bytes, what: str) -> Point | None:
     """None when it is not in the picture."""
-    answer = await asked(describe, picture, _ASKED.replace("{what}", what))
+    answer = await asked(glance, picture, _ASKED.replace("{what}", what))
     logger.info("where is %r: %s", what[:40], answer[:60])
     point = _POINT.search(answer)
     if point is None:

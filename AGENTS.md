@@ -62,7 +62,8 @@ your own on top of it without the owner's agreement.
   2027-01-02). How that is done is her body's, as in a person, so no seconds, degrees or
   steps in `motor_cortex/move_words.py`. A friend is found by the yellow name on the plate
   (`vrchat/people.py`) with no model call. A thing is found by one short question to the
-  model about the picture (`occipital/finding.py`), her feet go a stride and she looks again
+  model about the picture (`occipital/finding.py`), with its thinking off (`Writer.glance`),
+  since with it a look took up to 36 seconds; her feet go a stride and she looks again
   (`motor_cortex/reaching.py`); what is not before her she looks for, first where she
   remembers it. The stride itself, a jump over what holds her and a step round it are
   `vrchat/stride.py`.

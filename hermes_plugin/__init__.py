@@ -33,6 +33,7 @@ def register(ctx: Any) -> None:
     quiet = (QUIET if telegram else {}) | (wanted() if vrchat else {})
     set_up_hermes(quiet, STOCK)
     shared = build_shared(ctx.llm, settings)
+    shared.writer.register(ctx)
     if telegram:
         prepare_telegram(ctx, shared)
     else:

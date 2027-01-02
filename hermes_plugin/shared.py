@@ -72,7 +72,7 @@ def build_shared(llm: Any, settings: Settings) -> Shared:
         mind=Mind(db, zone),
         said=InitiativeLog(db),
         reminded=Reminded(),
-        space=Space(Sight(writer.describe, album.take)),
+        space=Space(Sight(writer.describe, writer.glance, album.take)),
     )
     recall = Recall(db, journal, archive, zone, days)
     return Shared(

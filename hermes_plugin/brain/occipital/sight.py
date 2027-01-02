@@ -46,9 +46,11 @@ class View:
 
 
 class Sight:
-    def __init__(self, describe: Describe, keep: Callable[[bytes], Path]) -> None:
+    def __init__(
+        self, describe: Describe, glance: Describe, keep: Callable[[bytes], Path]
+    ) -> None:
         """``keep``: a photo of hers, and the file it is in then."""
-        self._describe = describe
+        self._describe, self._glance = describe, glance
         self.keep = keep
         # Where she stands now and how she is turned.
         self.stand = Stand()
@@ -80,7 +82,7 @@ class Sight:
         return view.text if view else ""
 
     async def find(self, picture: bytes, what: str) -> Point | None:
-        return await find(self._describe, picture, what)
+        return await find(self._glance, picture, what)
 
     def side_of(self, what: str) -> float | None:
         """Where she remembers to have seen a thing, in degrees to her right."""
